@@ -2,7 +2,27 @@
 // UNE PARTIE ENTRE DEUX BOTS (utilisé par l'arène, les tests, plus tard le self-play)
 // ============================================================
 
-import { newGame, toReplay, actionToString } from '../engine/index.js';
+import { newGame, toReplay, actionToString, HERO_TYPES, RUNE_LIST, isGenericHero, Rng } from '../engine/index.js';
+
+/**
+ * Composition aléatoire reproductible (sans draft) : un héros à kit personnalisé par rôle et par
+ * équipe, héros tous différents, rune au hasard. Sert aux arènes « miroir » : les deux bots
+ * jouent tour à tour CHAQUE composition, ce qui retire la chance du draft de la mesure.
+ */
+export function randomSetup(seed) {
+  const rng = new Rng((seed * 2654435761) >>> 0);
+  const used = new Set(), teams = [[], []], runes = {};
+  for (const role of ['solo', 'roam', 'mage', 'dpt', 'support']) {
+    const pool = Object.keys(HERO_TYPES).filter(id => HERO_TYPES[id].roleId === role && !isGenericHero(id));
+    for (const t of teams) {
+      const free = pool.filter(id => !used.has(id));
+      const id = free[rng.int(free.length)];
+      used.add(id); t.push(id);
+      runes[id] = RUNE_LIST[rng.int(RUNE_LIST.length)].id;
+    }
+  }
+  return { teams, runes };
+}
 
 /**
  * Joue une partie complète (draft compris).
@@ -15,8 +35,8 @@ import { newGame, toReplay, actionToString } from '../engine/index.js';
  * @returns {{ winner: 0|1|null, turns, actions, illegal, thinkMs: [number, number], replay }}
  */
 export function playMatch(bots, opts) {
-  const { seed, timeBudgetMs, maxActions = 20000 } = opts;
-  const g = newGame({ seed });
+  const { seed, timeBudgetMs, maxActions = 20000, setup = null } = opts;
+  const g = newGame({ seed, setup });
   bots.forEach(b => b.newGame(seed));
   const thinkMs = [0, 0], decisions = [0, 0], illegal = [0, 0];
   let n = 0, aborted = false;

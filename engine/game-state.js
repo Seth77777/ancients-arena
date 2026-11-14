@@ -3063,6 +3063,8 @@ export class GameState {
         caster.position = { x: wx, y: wy };
         this._checkBrownCollection(caster);
         this._checkTrap(caster);
+        // Correctif de plantage : lanceur tué par un piège à l'arrivée → pas de DoT
+        if (!caster.position) break;
         // Appliquer DOT aux ennemis à ≤ 3 cases (manhattan)
         const dotDmgPerTurn = Math.floor(spell.baseDamage + this._effectiveAP(caster) * spell.apRatio);
         const dotTargets = this._getEnemies(caster.playerIdx).filter(e =>
@@ -3372,7 +3374,8 @@ export class GameState {
           this._checkTrap(caster);
           if (caster.roleId === 'roam') this._checkBrownCollection(caster);
           // Rollback — dégâts AoE autour du point de réapparition
-          if (spell.damageType && spell.baseDamage) {
+          // (correctif de plantage : rien si le lanceur a été tué par un piège à l'arrivée)
+          if (spell.damageType && spell.baseDamage && caster.position) {
             const _rbPos = caster.position;
             this._getEnemies(caster.playerIdx).filter(e =>
               e.isAlive && e.position && this._manhattan(_rbPos, e.position) <= 3
@@ -3822,6 +3825,8 @@ export class GameState {
           ).forEach(e => {
             // Avancer vers le centre case par case jusqu'à entrer dans le glyphe
             for (let _step = 0; _step < 6; _step++) {
+              // Correctif de plantage : ennemi mort pendant l'attraction d'un autre → ignoré
+              if (!e.position) break;
               const dx = gx - e.position.x, dy = gy - e.position.y;
               if (dx === 0 && dy === 0) break;
               const mdx = Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx) : 0;
@@ -3850,6 +3855,9 @@ export class GameState {
         const chosenDir = (target.dx !== undefined && target.dy !== undefined) ? { dx: target.dx, dy: target.dy } : null;
         const myGlyphs = this.glyphs.filter(g => g.playerIdx === caster.playerIdx && g.type === 'pain');
         enemies.forEach(enemy => {
+          // Correctif de plantage : un ennemi tué pendant la poussée d'un autre (piège...) n'a
+          // plus de position — il n'est pas repoussé
+          if (!enemy.position) return;
           let pushDir;
           if (chosenDir) {
             pushDir = chosenDir;
@@ -5373,6 +5381,8 @@ export class GameState {
     if (!hero || !hero.position) return;
     // Lame d'eau : déclenchement à l'entrée
     this._checkLameEauZone(hero);
+    // Correctif de plantage : la Lame d'eau a pu tuer le héros (plus de position)
+    if (!hero.position) return;
     const idx = this.traps.findIndex(t =>
       t.x === hero.position.x && t.y === hero.position.y && t.playerIdx !== hero.playerIdx
     );

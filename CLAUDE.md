@@ -137,6 +137,48 @@ Replay : `{ format: "ancients-arena-replay", version: 1, seed, setup, actions, r
 - **Avantage du premier joueur** : en miroir greedy-greedy, J1 gagne 42 parties décisives sur 60
   (≈ 70 %). Toujours alterner les camps (gating Phase 5 compris).
 
+- Arène `--setup` (« miroir ») : compositions tirées de la graine, sans draft ; les deux bots
+  jouent chacun les deux équipes d'une paire. À utiliser pour mesurer la qualité de JEU (la
+  variance due au draft aléatoire est énorme : ±25 points de score d'une graine à l'autre).
+- `node tools/compare.js <adversaire> <variante1> <variante2>... [--games 40] [--seed] [--time]`
+  compare des variantes en miroir (spécifications du registre, ex. `planner:threatScale=1.5`).
+
+### Planificateur de tour (Phase 3)
+
+- `ai/eval/threat.js` — carte de menace : par ennemi, distance de marche (Dial, murs) +
+  attaques dispo au prochain tour (recharge selon l'ordre de jeu, mana) avec les vrais dégâts
+  du moteur (`_calcSpellDmg`, `_reduceDmg`) ; case menacée si distance ≤ PM + portée. LoS
+  ignorée (prudent). Calibrée par `tools/check-threat.js` (menace prédite vs PV réellement perdus).
+- `ai/eval/evaluate.js` + **`ai/config/eval-weights.json`** (tous les poids) — évaluation de
+  fin de tour : PV (concave, exposant 0,6 → concentration du feu), héros vivants, or + objets,
+  zones de gold, soin de zone anticipé (appliqué à END_TURN), perte attendue sous la menace
+  (courbe calée : PV perdus ≈ 0,22·r, P(mort) ≈ 0,3·(r−1)), potentiel offensif symétrique,
+  potentiels d'approche des zones et de chasse (corrigent l'horizon d'un seul tour), poids
+  qui évoluent avec le tour (or de moins en moins utile, chasse croissante).
+- `ai/planner/turn-planner.js` — beam search sur le tour du héros courant : élagage des
+  destinations (cases d'attaque / zones / moins menacées / près des alliés / vers la cible la
+  plus faible / soin), sorts sur case seulement près d'une cible pertinente, 2 meilleurs achats ;
+  fusion des états identiques (`turnSignature`, la 1re occurrence = plan le plus court) ;
+  évaluation « si je termine ici » à chaque nœud ; RNG du clone re-tiré (aucune lecture des
+  critiques futurs) ; budget de temps.
+- `ai/bots/planner-bot.js` — joue le plan action par action, replanifie si l'état réel s'écarte
+  de la prévision (critique, effet aléatoire). Options à plat : `beamWidth`, `maxDepth`,
+  `timeBudgetMs`, `moves*`, et tout poids de `eval-weights.json` (ex. `planner:huntWeight=0.8`).
+- `ai/eval/items.js` — **conseiller d'achat** (idée de l'utilisateur : les nuls venaient de
+  builds inadaptés). Chaque achat possible est appliqué sur un clone, puis on compare le profil
+  du héros : dégâts/tour contre l'équipe adverse réelle (vrais ratios, recharges, mana,
+  critique, pénétrations) et PV effectifs face au mélange physique/magique adverse ; poids
+  défensif selon le rôle. Le planificateur explore les 2 meilleurs achats selon ce conseiller
+  (`buyRule=cost` = ancienne règle « le plus cher », gardée par le GreedyBot). Effet mesuré
+  (miroir, 40 parties, 60 ms) : 61 % → 86 % de score contre greedy, nuls 15 → 5.
+  Limite : les passifs spéciaux des objets (codés au cas par cas) ne sont pas modélisés.
+- `node tools/rune-stats.js [arena]` — score par (rôle, rune) à partir des replays (runes
+  tirées au hasard par les bots de référence). ~50 parties par couple : encore trop bruité
+  pour une table de runes fiable (à produire en Phase 4/5).
+- Réglage (Phase 3) par arènes miroir de 40 parties à 60 ms : agressivité dès le début, chasse
+  0,6, or/zones moins valorisés, prudence ×1,5. La cohésion (pénalité d'isolement) n'a pas aidé
+  (laissée à 0).
+
 ## Correctifs de règles validés par l'utilisateur
 
 - (après Phase 1) `quackshot_w` « Changement de proie » : ses conditions (cible marquée, autre
@@ -154,6 +196,11 @@ se passe pour le mort.
 - `hornet_q` « Lance Soyeuse » (réactivation) : si les dégâts bonus tuent la cible, Hornet
   n'est pas téléportée.
 - `chronos_q` (échange) sur un Roam tué : `_checkBrownCollection` ignore un héros sans position.
+- (Phase 3) Lame d'eau (Ondine) qui tue un héros à l'entrée : `_checkTrap` s'arrête.
+- (Phase 3) `abyss_w` (Nuisance noire) et Rollback (Chronos) : un lanceur tué par un piège à
+  l'arrivée de son déplacement n'applique pas les dégâts de zone autour de lui.
+- (Phase 3) Vent (`shallah_w`) et Glyphe Ultime (`shallah_r`) de Shallah : un ennemi mort
+  pendant la poussée/l'attraction d'un autre n'est plus déplacé.
 - L'ancien moteur figé (`tests/fixtures/legacy/`) garde l'ancien comportement ; le test de
   cohérence n'y envoie que des actions acceptées, non concernées par ces correctifs.
 - L'utilisateur n'utilise pas l'éditeur de héros : l'IA s'appuie sur `engine/data/` uniquement.
@@ -199,7 +246,9 @@ demanderait une représentation de l'état en tableaux typés, donc de réécrir
 - [x] Phase 0 — audit + suppression de l'ancienne IA
 - [x] Phase 1 — moteur headless `engine/`
 - [x] Phase 2 — bots de référence + arène Elo
-- [ ] Phase 3 — planificateur de tour + évaluation
+- [x] Phase 3 — planificateur de tour + évaluation : **planner contre greedy 96,2 %** (199
+  parties miroir, IC95 92,6–98,1 %, 190V 3N 6D, 39 tours en moyenne, 35 ms/décision).
+  Elo : planner 1593, greedy 1306, random 1000.
 - [ ] Phase 4 — MCTS PUCT
 - [ ] Phase 5 — self-play AlphaZero
 - [ ] Phase 6 — Labo IA

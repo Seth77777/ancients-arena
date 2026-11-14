@@ -5,10 +5,12 @@
 
 import { RandomBot } from './bots/random-bot.js';
 import { GreedyBot } from './bots/greedy-bot.js';
+import { PlannerBot } from './bots/planner-bot.js';
 
 export const BOTS = {
   random: opts => new RandomBot(opts),
   greedy: opts => new GreedyBot(opts),
+  planner: opts => new PlannerBot(opts),
 };
 
 /** Crée un bot à partir d'une spécification "nom" ou "nom:cle=valeur,cle2=valeur2". */

@@ -1,11 +1,17 @@
 {
-  "updated": "2026-11-14T14:24:29.833Z",
+  "updated": "2026-11-14T17:09:42.240Z",
   "ratings": [
+    {
+      "bot": "planner",
+      "elo": 1593,
+      "games": 398,
+      "score": 0.8404522613065326
+    },
     {
       "bot": "greedy",
       "elo": 1306,
-      "games": 200,
-      "score": 0.855
+      "games": 598,
+      "score": 0.39214046822742477
     },
     {
       "bot": "random",

@@ -9,12 +9,12 @@ import { createBot } from '../ai/registry.js';
 
 parentPort.on('message', msg => {
   if (msg.type !== 'game') return;
-  const { index, seed, specs, timeBudgetMs, replayDir, meta } = msg;
+  const { index, seed, specs, timeBudgetMs, replayDir, meta, setup } = msg;
   const file = path.join(replayDir, `game-${String(index).padStart(5, '0')}.json`);
   const t0 = performance.now();
   try {
     const bots = specs.map(s => createBot(s));
-    const r = playMatch(bots, { seed, timeBudgetMs, meta: { index, ...meta } });
+    const r = playMatch(bots, { seed, timeBudgetMs, setup, meta: { index, ...meta } });
     fs.writeFileSync(file, JSON.stringify(r.replay));
     parentPort.postMessage({
       type: 'result', index, seed, specs, winner: r.winner, turns: r.turns, actions: r.actions,

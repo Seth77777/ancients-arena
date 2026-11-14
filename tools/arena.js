@@ -2,8 +2,10 @@
 // ARÈNE — confrontation de deux bots en ligne de commande
 //
 //   node tools/arena.js greedy random [--games 100] [--workers 4] [--seed 1] [--time 100]
-//                       [--out arena] [--quiet]
+//                       [--out arena] [--quiet] [--setup]
 //
+// --setup : compositions « miroir » tirées de la graine (pas de draft) ; les parties 2k et
+//   2k+1 utilisent la même composition, camps inversés → la chance du draft est neutralisée.
 // - Parties jouées en parallèle (worker_threads), camps alternés : les parties 2k et 2k+1
 //   utilisent la même graine avec les camps inversés (réduit la variance).
 // - Chaque partie est sauvegardée en replay : <out>/replays/<run>/game-XXXXX.json
@@ -18,6 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addResult, computeRatings, wilson } from '../ai/elo.js';
 import { createBot } from '../ai/registry.js';
+import { randomSetup } from '../ai/match.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -38,7 +41,7 @@ export function parseArgs(argv) {
  * Lance une arène (utilisable aussi depuis du code : tests, scripts).
  * @returns {Promise<object>} résumé du run
  */
-export async function runArena({ botA, botB, games = 100, workers, seed = 1, timeBudgetMs, out = path.join(ROOT, 'arena'), quiet = false, onProgress }) {
+export async function runArena({ botA, botB, games = 100, workers, seed = 1, timeBudgetMs, out = path.join(ROOT, 'arena'), quiet = false, onProgress, mirror = false }) {
   createBot(botA); createBot(botB); // vérifie les noms avant de lancer quoi que ce soit
   const nWorkers = Math.max(1, Math.min(workers ?? Math.max(1, os.cpus().length - 1), games));
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -49,7 +52,10 @@ export async function runArena({ botA, botB, games = 100, workers, seed = 1, tim
   const tasks = [];
   for (let i = 0; i < games; i++) {
     const specs = i % 2 === 0 ? [botA, botB] : [botB, botA];
-    tasks.push({ type: 'game', index: i, seed: (seed + Math.floor(i / 2)) >>> 0, specs, timeBudgetMs, replayDir, meta: { run: runId } });
+    const pairSeed = (seed + Math.floor(i / 2)) >>> 0;
+    // Miroir : même composition pour la paire de parties, chaque bot joue chaque équipe
+    const setup = mirror ? randomSetup(pairSeed) : null;
+    tasks.push({ type: 'game', index: i, seed: pairSeed, specs, timeBudgetMs, replayDir, setup, meta: { run: runId, mirror } });
   }
   const results = [], crashes = [];
   const t0 = performance.now();
@@ -102,7 +108,7 @@ export async function runArena({ botA, botB, games = 100, workers, seed = 1, tim
   fs.writeFileSync(path.join(out, 'ratings.json'), JSON.stringify({ updated: new Date().toISOString(), ratings }, null, 2));
 
   const summary = {
-    run: runId, botA, botB, games: n, crashes: crashes.length, seed, timeBudgetMs: timeBudgetMs ?? null,
+    run: runId, botA, botB, games: n, crashes: crashes.length, seed, mirror, timeBudgetMs: timeBudgetMs ?? null,
     workers: nWorkers, elapsedS: +elapsed.toFixed(1), gamesPerHour: Math.round(n / elapsed * 3600),
     winRateA: n ? points / n : 0, ci95: [lo, hi], ...s, avgTurns: n ? turns / n : 0,
     msPerDecision: { [botA]: decA ? thinkA / decA : 0, [botB]: decB ? thinkB / decB : 0 },
@@ -138,7 +144,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const summary = await runArena({
     botA: pos[0], botB: pos[1], games: +(o.games ?? 100), workers: o.workers ? +o.workers : undefined,
     seed: +(o.seed ?? 1), timeBudgetMs: o.time ? +o.time : undefined, out: o.out ? path.resolve(o.out) : undefined,
-    quiet: !!o.quiet,
+    quiet: !!o.quiet, mirror: !!o.setup,
   });
   printSummary(summary);
 }

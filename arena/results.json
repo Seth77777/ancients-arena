@@ -5,5 +5,12 @@
     "winsA": 142,
     "winsB": 0,
     "draws": 58
+  },
+  "greedy|planner": {
+    "a": "greedy",
+    "b": "planner",
+    "winsA": 24,
+    "winsB": 295,
+    "draws": 79
   }
 }
