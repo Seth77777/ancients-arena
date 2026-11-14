@@ -201,7 +201,6 @@ class Renderer {
       section.appendChild(grid);
       pool.appendChild(section);
     });
-    if (window.bot) setTimeout(() => window.bot.maybeAct(), 50);
   }
 
   // ============================================================
