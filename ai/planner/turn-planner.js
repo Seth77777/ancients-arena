@@ -65,19 +65,35 @@ export class TurnPlanner {
 
   /**
    * Meilleur plan pour le tour du héros courant.
-   * @returns {{ actions: object[], value, nodes, depth, ms }}
+   * @param {object} [o]
+   * @param {number} [o.timeBudgetMs]
+   * @param {number} [o.topK=0]        si > 0 : renvoie aussi `alternatives`, les K meilleurs plans
+   *                                   menant à des cases de fin de tour DIFFÉRENTES (diversité)
+   * @param {boolean} [o.reroll=true]  re-tirer le RNG du clone (false : l'appelant l'a déjà fait)
+   * @returns {{ actions: object[], value, nodes, depth, ms, alternatives? }}
    */
-  plan(state, { timeBudgetMs } = {}) {
+  plan(state, { timeBudgetMs, topK = 0, reroll = true } = {}) {
     const t0 = performance.now();
     const budget = timeBudgetMs ?? this.p.timeBudgetMs;
     const deadline = t0 + budget;
     const me = state.currentPlayer();
     const hero = state.currentHero;
     const root = state.clone();
-    root.rng = new Rng(this.rng.int(0x7fffffff)); // aléatoire re-tiré : pas d'information future
+    if (reroll) root.rng = new Rng(this.rng.int(0x7fffffff)); // aléatoire re-tiré : pas d'information future
     const ev = s => this.evaluator.evaluate(s, me);
 
+    // Meilleur plan par case de fin de tour (pour topK)
+    const byCell = topK > 0 ? new Map() : null;
+    const record = (s, actions, value) => {
+      if (!byCell) return;
+      const h = s.players[hero.playerIdx].heroes[hero.slotIdx];
+      const k = h.position ? h.position.y * 64 + h.position.x : -1;
+      const cur = byCell.get(k);
+      if (!cur || value > cur.value + this.p.epsilon) byCell.set(k, { actions, value });
+    };
+
     let best = { actions: [], sigs: [], value: ev(root) };
+    record(root, [], best.value);
     let beam = [{ s: root, actions: [], sigs: [] }];
     const seen = new Set([turnSignature(root)]);
     let nodes = 1, depth = 0, timeUp = false;
@@ -98,6 +114,7 @@ export class TurnPlanner {
           const value = ev(c);
           // À valeur égale, on garde le plan déjà trouvé (plus court)
           if (value > best.value + this.p.epsilon) best = { actions, sigs, value };
+          record(c, actions, value);
           // Le tour du héros s'est terminé (mort, fin de partie...) : pas d'extension
           if (c.isTerminal() || c.currentHero !== c.players[hero.playerIdx].heroes[hero.slotIdx]) continue;
           children.push({ s: c, actions, sigs, value });
@@ -111,7 +128,13 @@ export class TurnPlanner {
     if (!plan.length || plan[plan.length - 1].type !== 'END_TURN') plan.push({ type: 'END_TURN' });
     this.lastStats = { value: best.value, nodes, depth: depth - 1, ms: performance.now() - t0 };
     // sigs[i] = signature attendue APRÈS actions[i] (permet de détecter un écart à l'exécution)
-    return { actions: plan, sigs: best.sigs, ...this.lastStats };
+    const res = { actions: plan, sigs: best.sigs, ...this.lastStats };
+    if (byCell) {
+      const endTurn = a => (a.length && a[a.length - 1].type === 'END_TURN') ? a : [...a, { type: 'END_TURN' }];
+      res.alternatives = [...byCell.values()].sort((x, y) => y.value - x.value).slice(0, topK)
+        .map(x => ({ actions: endTurn(x.actions), value: x.value }));
+    }
+    return res;
   }
 
   /** Actions candidates (élaguées) depuis l'état s, pour le héros du plan. */

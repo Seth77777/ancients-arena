@@ -249,6 +249,17 @@ demanderait une représentation de l'état en tableaux typés, donc de réécrir
 - [x] Phase 3 — planificateur de tour + évaluation : **planner contre greedy 96,2 %** (199
   parties miroir, IC95 92,6–98,1 %, 190V 3N 6D, 39 tours en moyenne, 35 ms/décision).
   Elo : planner 1593, greedy 1306, random 1000.
-- [ ] Phase 4 — MCTS PUCT
+- [ ] Phase 4 — MCTS PUCT — **EN COURS (pause le 2026-11-14)**. Code : `ai/mcts/mcts.js`
+  (PUCT, élargissement progressif, TT sur transitions déterministes, déterminisation du RNG,
+  reroot, analysis()), `ai/mcts/generators.js` (A = macro-actions, B = plans de tour + rollout
+  d'un tour par le planificateur rapide), `ai/bots/mcts-bot.js` (`mcts`, `mcts:mode=macro`),
+  `tests/mcts.test.mjs` (pas encore lancé). Résultats contre planner (miroir, 20 parties) :
+  plan 300 ms 47,5 % ; plan 1 s 47,5 % ; plan 1 s simulations bon marché 37,5 % ; macro 300 ms
+  20 % (42 % sans rollout). Conclusion provisoire : la qualité des plans/ripostes compte plus
+  que le nombre de simulations. Test en cours au moment de la pause :
+  `node tools/compare.js planner "mcts:k=4,rolloutBudgetMs=40" "mcts:k=4,rolloutBudgetMs=40,rolloutTurns=2" --games 40 --seed 5500 --time 1000`
+  Pistes suivantes : riposte adverse plus forte / sur plusieurs héros, réutilisation d'arbre
+  en mode plan, recherche parallèle ; puis courbe force/temps 100 ms / 1 s / 5 s.
+  Correctif ajouté : héros mort pendant son propre tour → `legalActions` = END_TURN seul.
 - [ ] Phase 5 — self-play AlphaZero
 - [ ] Phase 6 — Labo IA

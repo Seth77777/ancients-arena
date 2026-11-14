@@ -1746,7 +1746,8 @@ export class GameState {
 
   getReachableCells(blockTraps = true) {
     const hero = this.currentHero;
-    if (!hero || this.movementLeft === 0) return [];
+    // (héros mort pendant son propre tour : plus de position, aucun déplacement possible)
+    if (!hero || !hero.position || this.movementLeft === 0) return [];
     const ghost = !!(hero.items.includes('danse_des_morts'));
     this._markHeroBlocks();
     let noExpand = null;

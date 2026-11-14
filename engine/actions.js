@@ -259,6 +259,8 @@ export function legalActions(g, opts = {}) {
   const hero = g.currentHero;
   if (!hero) return out;
   out.push(END_TURN);
+  // Héros mort pendant son propre tour (piège, dégâts de zone...) : il ne peut que finir le tour
+  if (!hero.isAlive || !hero.position) return out;
 
   // Shop (ouvert seulement tant qu'aucune action n'a été faite ce tour)
   if (g.canBuy && g.actionsUsed < MAX_ACTIONS) {
