@@ -615,6 +615,19 @@ window.addEventListener('DOMContentLoaded', () => {
   window.input    = input    = new InputHandler(game, renderer);
   editorUI = new EditorUI();
 
+  // Branchement de l'interface sur le moteur (engine/) : le moteur n'a aucune dépendance au
+  // rendu, il appelle ces crochets quand l'affichage doit suivre (et active alors le timer).
+  game.stats = Stats;
+  game.ui = {
+    refresh()                { renderer.render(); renderer.updateUI(); },
+    openShop()               { renderer.openShop(); },
+    closeShop()              { renderer.closeShop(); },
+    updateTimer(t, paused)   { renderer.updateTimer(t, paused); },
+    appendLog(msg)           { renderer.appendLog(msg); },
+    showGameOver(w, result)  { renderer.showGameOver(w, result); },
+    saveMatch(result)        { MatchHistory.save(result); },
+  };
+
   // ── Menu principal ───────────────────────────────────────
   document.getElementById('btn-menu-draft').addEventListener('click', () => {
     showScreen('draft-screen');
@@ -742,10 +755,10 @@ window.addEventListener('DOMContentLoaded', () => {
       const matchResult = {
         date: new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
         turns: game.globalTurn,
-        winner: game.winner,
+        winner: game.winnerIdx,
         players: game.players.map((p, pi) => ({
           label: `Joueur ${pi + 1}`,
-          won: game.winner === pi,
+          won: game.winnerIdx === pi,
           heroes: p.heroes.map(h => ({
             name: h.name, portrait: h.portrait, colorFill: h.colorFill,
             kills: h.kills || 0, deaths: h.deaths || 0, assists: h.assists || 0,
@@ -759,7 +772,7 @@ window.addEventListener('DOMContentLoaded', () => {
       };
       MatchHistory.save(matchResult);
       showScreen('gameover-screen');
-      renderer.showGameOver(game.winner, matchResult);
+      renderer.showGameOver(game.winnerIdx, matchResult);
       return;
     }
 

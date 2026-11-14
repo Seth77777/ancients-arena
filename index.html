@@ -411,15 +411,14 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script src="js/stats.js"></script>
-  <script src="js/runes.js"></script>
-  <script src="js/heroes.js"></script>
-  <script src="js/equipment.js"></script>
-  <script src="js/editor.js"></script>
-  <script src="js/game.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/input.js"></script>
-  <script src="js/online.js"></script>
-  <script src="js/main.js"></script>
+  <!-- Moteur de jeu (règles, données) : module ES partagé avec Node. Expose ses noms en global
+       pour l'interface. Les scripts UI sont en `defer` : exécutés APRÈS le module, dans l'ordre. -->
+  <script type="module" src="engine/browser.js"></script>
+  <script defer src="js/stats.js"></script>
+  <script defer src="js/editor.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/input.js"></script>
+  <script defer src="js/online.js"></script>
+  <script defer src="js/main.js"></script>
 </body>
 </html>

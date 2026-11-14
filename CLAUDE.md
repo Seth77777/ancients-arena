@@ -4,27 +4,116 @@ MOBA sur plateau (5v5, 30×30, tour par tour) en JS vanilla + serveur Node/Expre
 Chantier en cours : **IA compétitive (planificateur → MCTS PUCT → self-play AlphaZero)**, menée
 phase par phase. À la fin de chaque phase : tests verts, commit, résumé avec métriques, puis
 **attendre la validation de l'utilisateur**. Ne **jamais** modifier les règles du jeu sans demander.
+Code commenté en français.
 
 ## Lancer
 
 | Quoi | Commande |
 |---|---|
 | Jeu (local + online) | `npm start` → http://localhost:3000 |
-| Tests | `npm test` (node:test, fichiers `tests/*.test.js`) |
+| Tous les tests (~2 min) | `npm test` (node:test : `tests/*.test.js`, `tests/*.test.mjs`) |
+| Lint (identifiants non déclarés) | `npm run lint` |
+| Benchmark du moteur | `npm run bench` (ou `node tools/bench.js [secondes]`) |
+| Parties aléatoires | `node tools/random-game.js [n] [graine]` |
+| Diagnostics | `tools/cast-rejections.js` (taux de refus des sorts), `tools/check-aliasing.js`, `tools/debug-side-effects.js`, `tools/profile-trusted.js` + `tools/prof-summary.js <dossier .cpuprofile>` |
 
-## Architecture actuelle
+Le test d'interface (`tests/ui.test.mjs`) pilote Chrome/Edge en headless via `puppeteer-core`
+(aucun navigateur téléchargé ; ignoré si aucun n'est installé).
 
-| Rôle | Fichiers |
-|---|---|
-| Règles + état | `js/game.js` — classe unique `GameState` (draft, tours, déplacement, attaques, sorts, dégâts, shop, fin de partie, `serialize()`/`applySerializedState()`) |
-| Données | `js/heroes.js` (`HERO_TYPES`, 50 héros), `js/equipment.js` (`EQUIPMENT`), `js/runes.js` (`RUNES`), `js/editor.js` (surcharges localStorage appliquées au démarrage) |
-| Rendu / UI | `js/renderer.js` (canvas, draft, shop), `js/input.js`, `js/main.js` (menus, écrans), `index.html`, `style.css` |
-| Online | `server.js` (rooms Socket.io, l'hôte fait autorité et diffuse `serialize()`), `js/online.js` |
-| Stats joueur | `js/stats.js` — `Stats` (winrates héros/objets/runes, KDA) + `MatchHistory` |
+## Architecture
 
-Couplages à casser en Phase 1 (moteur headless) : `game.js` appelle `window.renderer`,
-`Stats.*`, `MatchHistory`, un timer `setInterval`, `addLog` partout ; 13 appels `Math.random()`
-non seedés ; Dijkstra avec tri du tableau à chaque pop et clés string.
+```
+engine/                 MOTEUR — modules ES, aucune dépendance au rendu (Node + navigateur)
+  package.json          { "type": "module" } (le reste du projet reste en CommonJS)
+  game-state.js         règles + état (ex js/game.js) : classe GameState, constantes, carte
+  api.js                API de recherche ajoutée au prototype (clone, legalActions, apply...)
+  actions.js            macro-actions : génération (legalActions) et application (applyAction)
+  clone.js              clone profond rapide, restauration d'instantané, diagnostic d'aliasing
+  hash.js               hash Zobrist 53 bits
+  rng.js                RNG à graine (mulberry32, état = 1 entier)
+  replay.js             newGame / toReplay / fromReplay (format JSON)
+  index.js              point d'entrée (tout ré-exporté)
+  browser.js            pont navigateur : expose le moteur en globals pour l'UI
+  data/                 heroes.js (HERO_TYPES), equipment.js (EQUIPMENT), runes.js (RUNES)
+js/                     INTERFACE (scripts classiques en `defer`, chargés après engine/browser.js)
+  renderer.js, input.js, main.js, editor.js, online.js, stats.js (Stats + MatchHistory)
+server.js               Express (fichiers statiques) + rooms Socket.io (l'hôte fait autorité)
+tools/                  scripts Node (ESM) : bench, parties aléatoires, diagnostics
+tests/                  tests ; tests/fixtures/legacy/ = copie FIGÉE de l'ancien js/game.js + données
+```
+
+Une seule implémentation des règles : `engine/game-state.js`, utilisée par l'UI (via
+`engine/browser.js`, qui expose les mêmes noms globaux qu'avant : `GameState`, `HERO_TYPES`,
+`isWall`...) et par Node. L'UI se branche par deux crochets (voir `js/main.js`) :
+- `game.ui` : `{ refresh, openShop, closeShop, updateTimer, appendLog, showGameOver, saveMatch, onTimeout? }`.
+  Sans `ui` (simulation) : pas de timer de tour, pas de rendu.
+- `game.stats` : collecteur de statistiques (`Stats`), `NULL_STATS` (no-op) par défaut.
+
+### API du moteur (Node : `import { newGame, ... } from './engine/index.js'`)
+
+```js
+const g = newGame({ seed: 42, log: false, setup: null });   // setup = { teams:[[...],[...]], runes } pour sauter le draft
+g.legalActions({ strict: false, excludeGeneric: false });  // actions jouables
+g.apply(action, { trusted: false, undoable: false });       // → true si acceptée (sinon état inchangé)
+g.undo(); g.clone(); g.hash();
+g.isTerminal(); g.winner();          // 0 | 1 | null (nul ou en cours)
+g.currentPlayer(); g.currentUnit();  // joueur 0/1 (draft compris) ; héros dont c'est le tour
+toReplay(g, meta) / fromReplay(json, { upTo })
+```
+
+Actions (objets JSON) : `BAN {hero}`, `PICK {hero, rune}`, `BUY {item}`, `SELL {item}`,
+`MOVE_TO {x,y}` (chemin calculé), `ATTACK {target}`, `CAST {spell, target? | x,y, dx?,dy?}`,
+`WOLF_MOVE {wolf, x,y}`, `END_TURN`. `legalActions()` renvoie toujours `END_TURN` en premier en jeu.
+
+Replay : `{ format: "ancients-arena-replay", version: 1, seed, setup, actions, result, meta }`.
+
+## Décisions prises
+
+- **Phase 0 (2026-11-14)** : ancienne IA entièrement supprimée (`js/bot.js`, `js/nn.js`, `sim/`,
+  `simulations.html`, `data/`, routes `/api/simulations*` et `/api/nn*`, bouton « Jouer vs Bot »).
+  `Stats` réduit aux tables affichées ; purge unique de `arena_stats_v1`. Historique git non réécrit.
+  `D:\AncientsArena-Simulations` (313 Mo) conservé à la demande de l'utilisateur.
+- **Tour 100 = match nul** (règle conservée).
+- **Les 18 héros génériques** (sans kit perso : solo_8-10, roam_7-10, mage_8-10, dpt_7-10,
+  support_7-10) restent draftables par les humains, **jamais par l'IA** :
+  `legalActions({ excludeGeneric: true })`, `isGenericHero(id)`. 32 héros jouables par l'IA.
+- **Phase 1 — moteur headless** :
+  - Modules ES ; dans le navigateur, `engine/browser.js` en `<script type="module">` puis les
+    scripts UI en `defer` (exécutés dans l'ordre du document, après le module).
+  - `Math.random` → `this.rng` (13 appels, remplacés 1 pour 1 : même nombre de tirages, ce qui
+    permet la comparaison exacte avec l'ancien code). Le champ `winner` devient `winnerIdx`
+    (`winner()` est une méthode ; la clé `winner` reste dans `serialize()` pour l'online).
+  - Changements de code **sans effet sur les règles** (tous vérifiés contre l'ancien code par les
+    tests) : `isWall`/`inZone` sur grilles précalculées ; `_dijkstraPath` et
+    `getReachableCells` réécrits (algorithme de Dial, sans chaînes ni tri ; `getReachableCells`
+    ne renvoie plus de doublons) ; `_rangeCells` limité au carré englobant ;
+    `delete hero._skjerPassiveFired` → `= undefined` (garde les objets héros en mode rapide V8) ;
+    sorts des héros et `ZONES` gelés (`Object.freeze`) pour être partagés entre clones.
+  - **Coups pseudo-légaux** (comme aux échecs) : `castSpell` a >100 conditions d'échec internes.
+    `legalActions()` génère les cibles que l'UI propose, avec pré-filtres exacts (« aucune cible
+    dans la zone ») et fusion des coups équivalents (cône/ligne : une action par direction) ;
+    ~1,6 % des actions générées sont encore refusées. `strict: true` filtre par essai sur clone.
+  - **`apply()` est atomique** : un sort refusé ne laisse aucune trace (instantané + restauration).
+    Nécessaire car l'ancien code a au moins un sort refusé avec effet (voir « Particularités »).
+    `apply(a, { trusted: true })` saute l'instantané : à utiliser sur des clones jetables (la
+    recherche applique chaque coup sur le clone qui devient l'état enfant).
+  - Légalité du shop = ce que l'UI permet : achat/vente seulement tant qu'aucune action n'a été
+    faite dans le tour (`canBuy`) ; formes transformées (`notBuyable`) exclues ; PICK exige une rune.
+  - Clone : seuls les héros sont des objets partagés dans l'état (vérifié par test d'aliasing) ;
+    le clone ne garde une table de correspondance que pour eux.
+  - Hash Zobrist : clés pseudo-aléatoires dérivées de (champ, valeur) par mélange murmur3,
+    combinaison commutative (indépendante de l'ordre des clés), calcul à la demande. Ignore
+    journal, RNG, timer, sélections d'interface.
+  - Les surcharges de l'éditeur (localStorage du navigateur) ne s'appliquent PAS au moteur Node :
+    l'IA s'entraîne sur les données de `engine/data/`.
+
+## Particularités des règles actuelles (signalées, non modifiées)
+
+- `quackshot_w` (« Changement de proie ») refusé faute de charges applique quand même le DoT de
+  Torche Sombre à la cible (effet du code de `castSpell`).
+- `_toucherMagiqueReady` (Casque du Nécromentien) est armé au début de tout `castSpell`, même
+  refusé, et reste armé jusqu'aux prochains dégâts magiques.
+- L'écran de fin affiche « Match nul ! (200 tours) » alors que `MAX_TURNS = 100`.
 
 ## Règles (lues dans le code — référence pour le moteur)
 
@@ -34,36 +123,38 @@ non seedés ; Dijkstra avec tri du tableau à chaque pop et clés string.
   Héros mort ou étourdi → sauté.
 - **Ressources par tour** : PM (3-5), max 30 actions, 1 attaque de base (+bonus), chaque sort
   1×/tour (sauf `maxUsesPerTurn`), coût en mana, cooldown en tours globaux. Pas de PA.
-- **Déplacement** : Dijkstra 8 directions, orthogonal 1 PM, diagonal 2 PM ; héros et pièges
-  ennemis bloquants ; **pas de tacle** ; plusieurs déplacements possibles dans le tour.
+- **Déplacement** : 8 directions, orthogonal 1 PM, diagonal 2 PM ; héros et pièges ennemis
+  bloquants ; **pas de tacle** ; plusieurs déplacements possibles dans le tour.
 - **Portée** : Manhattan ; ligne de vue bloquée par les murs ; certains sorts en ligne seulement.
 - **Dégâts** : base + ratios AD/AP, réduction `1 − rés/100` (rés ≤ 80, négative = amplification),
   pénétrations fixes/% ; dégâts bruts, boucliers, vol de vie, DoT, hémorragie, exécution 5 %.
-- **Aléatoire** : critiques des AA (×3,5 / ×4,5), placements (brown spots, batteries, arbres),
-  déplacements forcés (amour fou, poussées), ids des loups. Pas de fourchette de dégâts.
+- **Aléatoire** : critiques (AA ×3,5 / ×4,5 ; Flèches de douleur), placements (brown spots,
+  batteries, arbres), déplacements forcés (amour fou, poussées), ids des loups.
 - **Économie** : 500 g départ ; +200 g/tour global ; +200 g/kill ; zones de gold N 500 / C 500 /
   **S 700**, partagées entre tous les présents (deux équipes), Roam ⅓ de sa part, selon la
   position en fin de tour du héros ; zones de soin près des spawns.
-- **Shop** : achat **seulement avant toute action du tour**, partout ; 6 slots, 1 bottes,
-  1 starter ; recettes avec composants ; revente.
-- **Mort définitive** (pas de respawn). **Victoire** : éliminer les 5 ennemis.
+- **Shop** : achat seulement avant toute action du tour, partout ; 6 slots, 1 bottes, 1 starter ;
+  recettes avec composants ; revente 80 %.
+- **Mort définitive** (pas de respawn). **Victoire** : éliminer les 5 ennemis. Tour 100 : nul.
 - **Information cachée** : aucune.
 
-## Décisions prises
+## Métriques (Phase 1, i7-8550U, 1 cœur, Node 24)
 
-- 2026-11-14 (Phase 0) : ancienne IA entièrement supprimée (`js/bot.js`, `js/nn.js`, `sim/`,
-  `simulations.html`, `data/`, routes `/api/simulations*` et `/api/nn*`, bouton « Jouer vs Bot »).
-  `Stats` réduit aux tables affichées ; purge unique de `arena_stats_v1` (flag
-  `arena_stats_purged_old_ai_v1`). Historique git non réécrit (simple `git rm` du snapshot LFS).
-- **Tour 100 = match nul** (règle conservée telle quelle, choix de simplification).
-- **Les 18 héros génériques** (sans kit perso : solo_8-10, roam_7-10, mage_8-10, dpt_7-10,
-  support_7-10 — noms « Solo 8 »…) restent draftables par les humains mais **ne doivent pas être
-  draftés par l'IA**. 32 héros jouables par l'IA.
+| Mesure | Avant optimisations | Fin Phase 1 |
+|---|---|---|
+| `clone()` | 293 µs | 112 µs (≈ 8 900/s) |
+| `hash()` | 289 µs | 116 µs (≈ 8 600/s) |
+| `legalActions()` | 233 µs | 95 µs (≈ 10 500/s) |
+| `apply()` (atomique / trusted) | 658 µs | 280 / 247 µs (≈ 3 600 / 4 000/s) |
+| Partie aléatoire complète (draft → fin, ~3 000 actions) | 1,07 /s | 2,13 /s |
+
+Limite actuelle : un état = ~600 petits objets (≈ 0,14 µs chacun à copier). Aller plus loin
+demanderait une représentation de l'état en tableaux typés, donc de réécrire les règles.
 
 ## Avancement
 
 - [x] Phase 0 — audit + suppression de l'ancienne IA
-- [ ] Phase 1 — moteur headless `engine/`
+- [x] Phase 1 — moteur headless `engine/`
 - [ ] Phase 2 — bots de référence + arène Elo
 - [ ] Phase 3 — planificateur de tour + évaluation
 - [ ] Phase 4 — MCTS PUCT

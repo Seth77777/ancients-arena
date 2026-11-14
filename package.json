@@ -1,14 +1,22 @@
-﻿{
+{
   "name": "ancients-arena",
   "version": "1.0.0",
   "description": "Ancients Arena — Board MOBA",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "lint": "eslint engine tools tests",
+    "bench": "node tools/bench.js",
+    "random-game": "node tools/random-game.js"
   },
   "dependencies": {
     "express": "^4.18.2",
     "socket.io": "^4.7.2"
+  },
+  "devDependencies": {
+    "eslint": "^9.17.0",
+    "globals": "^15.14.0",
+    "puppeteer-core": "^23.11.1"
   }
 }
