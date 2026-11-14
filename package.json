@@ -6,9 +6,10 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "lint": "eslint engine tools tests",
+    "lint": "eslint engine ai tools tests",
     "bench": "node tools/bench.js",
-    "random-game": "node tools/random-game.js"
+    "random-game": "node tools/random-game.js",
+    "arena": "node tools/arena.js"
   },
   "dependencies": {
     "express": "^4.18.2",

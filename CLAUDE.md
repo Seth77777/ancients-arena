@@ -15,6 +15,8 @@ Code commenté en français.
 | Lint (identifiants non déclarés) | `npm run lint` |
 | Benchmark du moteur | `npm run bench` (ou `node tools/bench.js [secondes]`) |
 | Parties aléatoires | `node tools/random-game.js [n] [graine]` |
+| **Arène** (bot A contre bot B) | `node tools/arena.js greedy random --games 200 [--workers N] [--seed 1] [--time ms] [--out arena]` |
+| Classement Elo actuel | `arena/ratings.json` (recalculé à chaque arène à partir de `arena/results.json`) |
 | Diagnostics | `tools/cast-rejections.js` (taux de refus des sorts), `tools/check-aliasing.js`, `tools/debug-side-effects.js`, `tools/profile-trusted.js` + `tools/prof-summary.js <dossier .cpuprofile>` |
 
 Le test d'interface (`tests/ui.test.mjs`) pilote Chrome/Edge en headless via `puppeteer-core`
@@ -38,7 +40,15 @@ engine/                 MOTEUR — modules ES, aucune dépendance au rendu (Node
 js/                     INTERFACE (scripts classiques en `defer`, chargés après engine/browser.js)
   renderer.js, input.js, main.js, editor.js, online.js, stats.js (Stats + MatchHistory)
 server.js               Express (fichiers statiques) + rooms Socket.io (l'hôte fait autorité)
-tools/                  scripts Node (ESM) : bench, parties aléatoires, diagnostics
+ai/                     IA — modules ES (Node + navigateur), ne dépend que d'engine/
+  bot.js                classe Bot (interface chooseAction), outils communs (draft aléatoire...)
+  bots/random-bot.js    RandomBot
+  bots/greedy-bot.js    GreedyBot (heuristique une-décision-à-la-fois, paramétrable)
+  registry.js           nom → bot ; spécification "nom:cle=valeur,..." (ex. "greedy:killBonus=800")
+  match.js              playMatch(bots, { seed, timeBudgetMs }) → vainqueur + replay
+  elo.js                table des résultats, classement Elo (Bradley-Terry), intervalle de Wilson
+arena/                  results.json + ratings.json (versionnés) ; replays/ (ignoré par git)
+tools/                  scripts Node (ESM) : arène (+ worker), bench, parties aléatoires, diagnostics
 tests/                  tests ; tests/fixtures/legacy/ = copie FIGÉE de l'ancien js/game.js + données
 ```
 
@@ -107,6 +117,26 @@ Replay : `{ format: "ancients-arena-replay", version: 1, seed, setup, actions, r
   - Les surcharges de l'éditeur (localStorage du navigateur) ne s'appliquent PAS au moteur Node :
     l'IA s'entraîne sur les données de `engine/data/`.
 
+### Bots et arène (Phase 2)
+
+- Interface : `bot.chooseAction(state, { timeBudgetMs })` → action acceptée par `state.apply()`.
+  Le bot ne modifie jamais `state` (il clone). `bot.newGame(seed)` en début de partie. Le bot
+  joue aussi le draft ; les bots n'y prennent jamais de héros génériques.
+- Bots de référence : draft **aléatoire commun** (pour comparer le jeu, pas le draft).
+  - `random` : action jouable au hasard, END_TURN avec proba 0,15.
+  - `greedy` : (1) achète l'objet le plus cher abordable ; (2) meilleure attaque/sort évalué
+    sur clone (dégâts pondérés vers la cible la plus faible, kill +500, soins/boucliers alliés) ;
+    (3) se rapproche pour mettre la cible la plus faible à portée ; (4) chasse l'ennemi le plus
+    faible s'il est à ≤ 12 cases (ou dès le tour 25), sinon finit dans la zone de gold la plus
+    rentable ; PV < 30 % → zone de soin.
+- Arène : parties 2k et 2k+1 = même graine, camps inversés. Un nul = ½ point. Toute partie est
+  sauvegardée en replay (`arena/replays/<run>/game-XXXXX.json` + `index.json`) ; une partie qui
+  plante est isolée (`crash-XXXXX.json` avec la pile d'appels et le replay jusqu'à l'erreur).
+- Elo : maximum de vraisemblance (Bradley-Terry) sur TOUTES les parties enregistrées, a priori
+  d'un nul virtuel par paire, ancre `random` = 1000. Un bot contre lui-même n'est pas compté.
+- **Avantage du premier joueur** : en miroir greedy-greedy, J1 gagne 42 parties décisives sur 60
+  (≈ 70 %). Toujours alterner les camps (gating Phase 5 compris).
+
 ## Correctifs de règles validés par l'utilisateur
 
 - (après Phase 1) `quackshot_w` « Changement de proie » : ses conditions (cible marquée, autre
@@ -114,6 +144,16 @@ Replay : `{ format: "ancients-arena-replay", version: 1, seed, setup, actions, r
   effet (avant : DoT de Torche Sombre posé quand même).
 - (après Phase 1) Casque du Nécromentien : un sort refusé ne réarme plus « Toucher Magique ».
 - Écran de fin : « Match nul ! » (le texte disait « 200 tours » alors que la limite est 100).
+
+## Correctifs de plantages (Phase 2, trouvés par l'arène — à confirmer par l'utilisateur)
+
+Un ennemi tué EN PLEIN sort n'a plus de position (`null`) ; trois sorts lisaient quand même
+cette position et faisaient planter la partie (dans l'UI aussi). Comportement choisi : rien ne
+se passe pour le mort.
+- `gabriel_w` « Parole Divine » : un ennemi tué par les dégâts ne reçoit pas root/ralentissement.
+- `hornet_q` « Lance Soyeuse » (réactivation) : si les dégâts bonus tuent la cible, Hornet
+  n'est pas téléportée.
+- `chronos_q` (échange) sur un Roam tué : `_checkBrownCollection` ignore un héros sans position.
 - L'ancien moteur figé (`tests/fixtures/legacy/`) garde l'ancien comportement ; le test de
   cohérence n'y envoie que des actions acceptées, non concernées par ces correctifs.
 - L'utilisateur n'utilise pas l'éditeur de héros : l'IA s'appuie sur `engine/data/` uniquement.
@@ -158,7 +198,7 @@ demanderait une représentation de l'état en tableaux typés, donc de réécrir
 
 - [x] Phase 0 — audit + suppression de l'ancienne IA
 - [x] Phase 1 — moteur headless `engine/`
-- [ ] Phase 2 — bots de référence + arène Elo
+- [x] Phase 2 — bots de référence + arène Elo
 - [ ] Phase 3 — planificateur de tour + évaluation
 - [ ] Phase 4 — MCTS PUCT
 - [ ] Phase 5 — self-play AlphaZero

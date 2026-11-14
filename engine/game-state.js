@@ -2690,7 +2690,9 @@ export class GameState {
             this.addLog(`${caster.name} — Lance Soyeuse (réactivation) : +${bonusDmg} dégâts bonus`);
 
             // Téléporter Hornet sur une case adjacente (non-diagonale) à l'ennemi marqué
-            const adjacentCells = [
+            // (correctif de plantage : si les dégâts bonus ont tué la cible, elle n'a plus de
+            // position — pas de téléportation, l'ancien code levait une erreur)
+            const adjacentCells = !enemy.position ? [] : [
               { x: enemy.position.x, y: enemy.position.y - 1 }, // haut
               { x: enemy.position.x, y: enemy.position.y + 1 }, // bas
               { x: enemy.position.x - 1, y: enemy.position.y }, // gauche
@@ -3757,6 +3759,9 @@ export class GameState {
         // Gabriel — Parole Divine : centre = root, autres cases = slow -2 PM
         if (spell.id === 'gabriel_w') {
           hit.forEach(e => {
+            // Correctif de plantage : un ennemi tué par les dégâts du sort n'a plus de position
+            // (l'ancien code levait une erreur ici) — il ne reçoit simplement pas le debuff.
+            if (!e.isAlive || !e.position) return;
             const dist = Math.abs(e.position.x - x) + Math.abs(e.position.y - y);
             if (!e.debuffContributors) e.debuffContributors = {};
             e.debuffContributors[caster.id] = this.globalTurn;
@@ -5539,6 +5544,9 @@ export class GameState {
   }
 
   _checkBrownCollection(hero) {
+    // Héros mort entre-temps (ex. tué par l'échange de Chronos) : rien à ramasser
+    // (correctif de plantage, même garde que _checkTrap)
+    if (!hero.position) return;
     const key = `${hero.position.x},${hero.position.y}`;
     const idx = this.brownSpots.findIndex(s => `${s.x},${s.y}` === key);
     if (idx === -1) return;

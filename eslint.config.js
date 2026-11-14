@@ -6,7 +6,8 @@ module.exports = [
   // Copie figée de l'ancien moteur (scripts classiques à globales) : référence pour les tests
   { ignores: ['tests/fixtures/**'] },
   {
-    files: ['engine/**/*.js'],
+    // Moteur et IA : doivent tourner dans Node ET dans le navigateur (pas de DOM, pas d'API Node)
+    files: ['engine/**/*.js', 'ai/**/*.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',

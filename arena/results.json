@@ -1,0 +1,9 @@
+{
+  "greedy|random": {
+    "a": "greedy",
+    "b": "random",
+    "winsA": 142,
+    "winsB": 0,
+    "draws": 58
+  }
+}

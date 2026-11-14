@@ -1,0 +1,27 @@
+// ============================================================
+// REGISTRE DES BOTS — nom → fabrique. Utilisé par l'arène (et plus tard le Labo IA).
+// Un nom peut porter des options : "random:endTurnProb=0.3".
+// ============================================================
+
+import { RandomBot } from './bots/random-bot.js';
+import { GreedyBot } from './bots/greedy-bot.js';
+
+export const BOTS = {
+  random: opts => new RandomBot(opts),
+  greedy: opts => new GreedyBot(opts),
+};
+
+/** Crée un bot à partir d'une spécification "nom" ou "nom:cle=valeur,cle2=valeur2". */
+export function createBot(spec, extra = {}) {
+  const [name, args] = spec.split(':');
+  const factory = BOTS[name];
+  if (!factory) throw new Error(`Bot inconnu : ${name} (connus : ${Object.keys(BOTS).join(', ')})`);
+  const opts = { ...extra };
+  if (args) for (const kv of args.split(',')) {
+    const [k, v] = kv.split('=');
+    opts[k] = isNaN(+v) ? v : +v;
+  }
+  const bot = factory(opts);
+  bot.name = spec; // l'identifiant (classement Elo) inclut les options
+  return bot;
+}
