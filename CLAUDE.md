@@ -107,13 +107,16 @@ Replay : `{ format: "ancients-arena-replay", version: 1, seed, setup, actions, r
   - Les surcharges de l'éditeur (localStorage du navigateur) ne s'appliquent PAS au moteur Node :
     l'IA s'entraîne sur les données de `engine/data/`.
 
-## Particularités des règles actuelles (signalées, non modifiées)
+## Correctifs de règles validés par l'utilisateur
 
-- `quackshot_w` (« Changement de proie ») refusé faute de charges applique quand même le DoT de
-  Torche Sombre à la cible (effet du code de `castSpell`).
-- `_toucherMagiqueReady` (Casque du Nécromentien) est armé au début de tout `castSpell`, même
-  refusé, et reste armé jusqu'aux prochains dégâts magiques.
-- L'écran de fin affiche « Match nul ! (200 tours) » alors que `MAX_TURNS = 100`.
+- (après Phase 1) `quackshot_w` « Changement de proie » : ses conditions (cible marquée, autre
+  cible, charges > 0) sont vérifiées AVANT les dégâts — un lancer refusé n'applique plus aucun
+  effet (avant : DoT de Torche Sombre posé quand même).
+- (après Phase 1) Casque du Nécromentien : un sort refusé ne réarme plus « Toucher Magique ».
+- Écran de fin : « Match nul ! » (le texte disait « 200 tours » alors que la limite est 100).
+- L'ancien moteur figé (`tests/fixtures/legacy/`) garde l'ancien comportement ; le test de
+  cohérence n'y envoie que des actions acceptées, non concernées par ces correctifs.
+- L'utilisateur n'utilise pas l'éditeur de héros : l'IA s'appuie sur `engine/data/` uniquement.
 
 ## Règles (lues dans le code — référence pour le moteur)
 

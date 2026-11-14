@@ -198,6 +198,35 @@ test('sorts de zone : pré-filtres et fusion par direction ne perdent aucun coup
   assert.ok(raw > 1000 && recovered > 50, `trop peu de cas testés (${raw} / ${recovered})`);
 });
 
+test('correctifs validés : « Changement de proie » refusé et Casque du Nécromentien sans effet', () => {
+  // Appel direct de castSpell (comme l'interface), sans l'atomicité de apply()
+  const teams = [['solo_1', 'roam_1', 'mage_1', 'dpt_5', 'support_1'], ['solo_2', 'roam_2', 'mage_2', 'dpt_1', 'support_2']];
+  let refused = 0;
+  for (const seed of [91, 92, 93, 94]) {
+    const g = newGame({ seed, setup: { teams, runes: {} } });
+    randomPlayout(g, seed, {
+      maxActions: 2500,
+      onApplied: () => {
+        const h = g.currentHero;
+        if (g.phase !== 'playing' || h?.id !== 'dpt_5') return;
+        const spell = h.spells.find(s => s.id === 'quackshot_w');
+        for (const e of g._getEnemies(h.playerIdx)) {
+          const c = g.clone();
+          c._spellDmgContext = false; c._toucherMagiqueReady = false;
+          // Casque : passif armé par le lancer ; Torche Sombre : DoT posé par les dégâts du sort
+          c.currentHero.items.push('casque_necrometien', 'torche_sombre');
+          const before = c.hash();
+          const ce = c.players.flatMap(p => p.heroes).find(x => x.instanceId === e.instanceId);
+          if (c.castSpell(spell, { hero: ce })) continue;
+          refused++;
+          assert.equal(c.hash(), before, 'un Changement de proie refusé ne doit avoir aucun effet');
+        }
+      },
+    });
+  }
+  assert.ok(refused > 20, `trop peu de lancers refusés testés (${refused})`);
+});
+
 test('draft : l\'IA peut exclure les héros génériques ; PICK exige une rune', () => {
   const g = newGame({ seed: 1 });
   const bans = g.legalActions({ excludeGeneric: true });

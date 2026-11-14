@@ -1291,7 +1291,7 @@ class Renderer {
     const screen = document.getElementById('gameover-screen');
     screen.classList.add('active');
     document.getElementById('gameover-title').textContent =
-      winnerIdx === null ? 'Match nul ! (200 tours)' : `Joueur ${winnerIdx + 1} remporte la partie !`;
+      winnerIdx === null ? 'Match nul !' : `Joueur ${winnerIdx + 1} remporte la partie !`;
     if (matchResult) {
       document.getElementById('gameover-scoreboard').innerHTML = renderScoreboard(matchResult);
     }

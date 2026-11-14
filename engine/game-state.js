@@ -2538,6 +2538,8 @@ export class GameState {
     }
 
     // Passif Toucher Magique (casque_necrometien) — prêt à se déclencher pour ce sort
+    // (valeur précédente gardée : un sort refusé ne doit pas armer le passif — correctif validé)
+    const _prevToucherMagique = this._toucherMagiqueReady;
     this._toucherMagiqueReady = caster.items.includes('casque_necrometien');
 
     let success = true;
@@ -2594,6 +2596,25 @@ export class GameState {
           this.addLog(`${caster.name} → ${spell.name} : la cible n'a pas plus de HP max !`);
           success = false; break;
         }
+        // Quackshot W — Changement de proie : conditions vérifiées AVANT tout effet (correctif
+        // validé par l'utilisateur : auparavant, un lancer refusé appliquait quand même les effets
+        // de dégâts, ex. le DoT de Torche Sombre).
+        let _qwCurrentTarget = null;
+        if (spell.id === 'quackshot_w') {
+          if (!caster.quackshotCurrentTarget) {
+            this.addLog(`${caster.name} → ${spell.name} : aucune cible marquée`); success = false; break;
+          }
+          if (caster.quackshotCurrentTarget === enemy.instanceId) {
+            this.addLog(`${caster.name} → ${spell.name} : sélectionnez une cible différente`); success = false; break;
+          }
+          _qwCurrentTarget = [...this._getEnemies(caster.playerIdx), ...this._getAllies(caster.playerIdx)].find(h => h.instanceId === caster.quackshotCurrentTarget);
+          if (!_qwCurrentTarget || !_qwCurrentTarget.isAlive) {
+            this.addLog(`${caster.name} → ${spell.name} : cible actuelle introuvable`); success = false; break;
+          }
+          if ((caster.quackshotCharges[_qwCurrentTarget.instanceId] || 0) === 0) {
+            this.addLog(`${caster.name} → ${spell.name} : aucune charge à transférer`); success = false; break;
+          }
+        }
         if (spell.splitRawPct) {
           // Dégâts mixtes : splitRawPct% bruts, reste en physiques
           const totalRaw = Math.floor(spell.baseDamage + caster.ad * (spell.adRatio || 0));
@@ -2629,20 +2650,9 @@ export class GameState {
 
         // Quackshot W — Changement de proie : transférer 50% (min 1) des charges de la cible actuelle
         if (spell.id === 'quackshot_w') {
-          if (!caster.quackshotCurrentTarget) {
-            this.addLog(`${caster.name} → ${spell.name} : aucune cible marquée`); success = false; break;
-          }
-          if (caster.quackshotCurrentTarget === enemy.instanceId) {
-            this.addLog(`${caster.name} → ${spell.name} : sélectionnez une cible différente`); success = false; break;
-          }
-          const currentTarget = [...this._getEnemies(caster.playerIdx), ...this._getAllies(caster.playerIdx)].find(h => h.instanceId === caster.quackshotCurrentTarget);
-          if (!currentTarget || !currentTarget.isAlive) {
-            this.addLog(`${caster.name} → ${spell.name} : cible actuelle introuvable`); success = false; break;
-          }
+          // (conditions de validité déjà vérifiées avant les dégâts, voir plus haut)
+          const currentTarget = _qwCurrentTarget;
           const charges = caster.quackshotCharges[currentTarget.instanceId] || 0;
-          if (charges === 0) {
-            this.addLog(`${caster.name} → ${spell.name} : aucune charge à transférer`); success = false; break;
-          }
           const transferred = Math.max(1, Math.floor(charges * 0.5));
           delete caster.quackshotCharges[currentTarget.instanceId];
           caster.quackshotCharges[enemy.instanceId] = (caster.quackshotCharges[enemy.instanceId] || 0) + transferred;
@@ -4151,6 +4161,7 @@ export class GameState {
       this._checkGameOver();
     } else {
       caster.currentMana += _effectiveManaCost; // refund
+      this._toucherMagiqueReady = _prevToucherMagique;
     }
     return success;
   }
