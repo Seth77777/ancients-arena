@@ -15,7 +15,7 @@ import { DEFAULT_WEIGHTS } from '../eval/evaluate.js';
 import { MCTS } from '../mcts/mcts.js';
 import { MacroGenerator, PlanGenerator } from '../mcts/generators.js';
 
-const MCTS_KEYS = ['cPuct', 'valueScale', 'widenC', 'widenAlpha', 'transpositions'];
+const MCTS_KEYS = ['cPuct', 'valueScale', 'widenC', 'widenAlpha', 'transpositions', 'determinizations'];
 const GEN_KEYS = ['k', 'planBudgetMs', 'priorTemp', 'maxEdges', 'rootShare', 'rolloutBudgetMs', 'rolloutTurns'];
 
 export class MCTSBot extends Bot {
@@ -29,7 +29,8 @@ export class MCTSBot extends Bot {
     const g = {};
     for (const k of GEN_KEYS) if (k in opts) g[k] = opts[k];
     this.generator = this.mode === 'macro' ? new MacroGenerator(this.planner, g) : new PlanGenerator(this.planner, g);
-    const m = {};
+    // Nombres aléatoires communs : 2 graines par recherche (meilleur réglage mesuré, Phase 4)
+    const m = { determinizations: 2 };
     for (const k of MCTS_KEYS) if (k in opts) m[k] = opts[k];
     this.mcts = new MCTS({ generator: this.generator, evaluator: this.planner.evaluator, rng: this.rng, ...m });
     this.cache = null;

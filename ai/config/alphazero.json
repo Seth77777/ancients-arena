@@ -1,0 +1,37 @@
+{
+  "_doc": "Configuration du pipeline AlphaZero (tools/az/run.js). Tous les chemins de données sont sur D: (C: est à l'étroit). Format réduit d'abord, puis agrandir en changeant format.roles.",
+  "root": "D:/AncientsArena-AI",
+  "python": "D:/AncientsArena-AI/venv/Scripts/python.exe",
+  "format": { "roles": ["solo", "dpt"] },
+  "workers": 6,
+  "bootstrap": {
+    "_doc": "Génération 0 : imitation du PlannerBot (parties planner contre planner, ε-aléatoire), pour ne pas partir d'un réseau aléatoire sur un CPU de portable.",
+    "games": 300,
+    "epsilon": 0.1,
+    "plannerBudgetMs": 40,
+    "trainSteps": 3000
+  },
+  "selfplay": {
+    "gamesPerGen": 120,
+    "sims": 48,
+    "cPuct": 1.5,
+    "dirichletAlpha": 0.3,
+    "dirichletEps": 0.25,
+    "tempActions": 40,
+    "determinizations": 2,
+    "maxActions": 2500
+  },
+  "train": {
+    "steps": 1500,
+    "batch": 128,
+    "lr": 0.001,
+    "window": 150000,
+    "channels": 32,
+    "blocks": 4
+  },
+  "gating": {
+    "games": 400,
+    "threshold": 0.55,
+    "sims": 24
+  }
+}

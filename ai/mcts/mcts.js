@@ -41,6 +41,7 @@ export class MCTS {
    * @param {number} [o.valueScale=2]   v (unités héros) → P(victoire) = σ(v/valueScale)
    * @param {number} [o.widenC=2] [o.widenAlpha=0.5]  élargissement progressif
    * @param {boolean} [o.transpositions=true]
+   * @param {number} [o.determinizations=0]  > 0 : nombres aléatoires communs (D graines fixes)
    * @param {Rng} [o.rng]
    */
   constructor(o) {
@@ -51,6 +52,7 @@ export class MCTS {
     this.widenC = o.widenC ?? 2;
     this.widenAlpha = o.widenAlpha ?? 0.5;
     this.useTT = o.transpositions ?? true;
+    this.determinizations = o.determinizations ?? 0; // 0 = tirage neuf à chaque simulation
     this.rng = o.rng || new Rng(1);
     this.root = null;
     this.tt = new Map();
@@ -121,9 +123,10 @@ export class MCTS {
   }
 
   /** Une simulation depuis la racine (état racine `rootState`, non modifié). */
-  simulate(rootState) {
+  simulate(rootState, seed) {
     const s = rootState.clone();
-    s.rng = new Rng(this.rng.int(0x7fffffff));     // déterminisation de l'aléatoire
+    // déterminisation de l'aléatoire : graine fournie (nombres aléatoires communs) ou nouvelle
+    s.rng = new Rng(seed ?? this.rng.int(0x7fffffff));
     let node = this.root;
     const path = [];
     let v0;
@@ -176,9 +179,12 @@ export class MCTS {
     if (!this.root) { this.root = new Node(); this.tt.clear(); }
     this.budgetMs = timeBudgetMs;
     const deadline = t0 + timeBudgetMs;
+    // Nombres aléatoires communs : D graines fixes pour toute la recherche, utilisées à tour de
+    // rôle → deux arêtes sœurs sont comparées sous les mêmes tirages (moins de bruit)
+    const pool = this.determinizations > 0 ? Array.from({ length: this.determinizations }, () => this.rng.int(0x7fffffff)) : null;
     let sims = 0, depthSum = 0;
     while (sims < maxSims && (sims < minSims || performance.now() < deadline)) {
-      depthSum += this.simulate(state);
+      depthSum += this.simulate(state, pool ? pool[sims % pool.length] : undefined);
       sims++;
     }
     this.stats = { sims, ms: performance.now() - t0, avgDepth: sims ? depthSum / sims : 0, reused: this.reused || 0 };

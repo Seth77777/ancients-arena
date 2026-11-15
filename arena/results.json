@@ -12,5 +12,26 @@
     "winsA": 24,
     "winsB": 295,
     "draws": 79
+  },
+  "mcts@1000ms|planner": {
+    "a": "mcts@1000ms",
+    "b": "planner",
+    "winsA": 104,
+    "winsB": 93,
+    "draws": 3
+  },
+  "mcts@100ms|planner": {
+    "a": "mcts@100ms",
+    "b": "planner",
+    "winsA": 0,
+    "winsB": 20,
+    "draws": 0
+  },
+  "mcts@5000ms|planner": {
+    "a": "mcts@5000ms",
+    "b": "planner",
+    "winsA": 5,
+    "winsB": 7,
+    "draws": 0
   }
 }

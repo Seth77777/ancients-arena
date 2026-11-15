@@ -4,17 +4,30 @@
 import { parentPort } from 'node:worker_threads';
 import fs from 'node:fs';
 import path from 'node:path';
-import { playMatch } from '../ai/match.js';
+import { createRequire } from 'node:module';
+import { playMatch, playMatchAsync } from '../ai/match.js';
 import { createBot } from '../ai/registry.js';
+import { AZNet } from '../ai/nn/net.js';
 
-parentPort.on('message', msg => {
+// Chargeur de réseaux ONNX (bots "az:model=...") — chargé à la demande, mis en cache
+const require = createRequire(import.meta.url);
+let ort = null;
+const nets = new Map();
+const loadNet = async file => {
+  ort ??= require('onnxruntime-node');
+  if (!nets.has(file)) nets.set(file, await AZNet.load(ort, file, { threads: 1 }));
+  return nets.get(file);
+};
+
+parentPort.on('message', async msg => {
   if (msg.type !== 'game') return;
   const { index, seed, specs, timeBudgetMs, replayDir, meta, setup } = msg;
   const file = path.join(replayDir, `game-${String(index).padStart(5, '0')}.json`);
   const t0 = performance.now();
   try {
-    const bots = specs.map(s => createBot(s));
-    const r = playMatch(bots, { seed, timeBudgetMs, setup, meta: { index, ...meta } });
+    const bots = specs.map(s => createBot(s, { loadNet }));
+    const opts = { seed, timeBudgetMs, setup, meta: { index, ...meta } };
+    const r = bots.some(b => b.async) ? await playMatchAsync(bots, opts) : playMatch(bots, opts);
     fs.writeFileSync(file, JSON.stringify(r.replay));
     parentPort.postMessage({
       type: 'result', index, seed, specs, winner: r.winner, turns: r.turns, actions: r.actions,

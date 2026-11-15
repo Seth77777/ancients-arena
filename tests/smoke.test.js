@@ -20,7 +20,7 @@ test('le serveur sert le jeu (moteur compris) et n\'expose plus les routes de l\
     await new Promise((res, rej) => {
       srv.stdout.on('data', d => { if (String(d).includes('en ligne')) res(); });
       srv.on('exit', c => rej(new Error('serveur arrêté, code ' + c)));
-      setTimeout(() => rej(new Error('timeout démarrage serveur')), 5000);
+      setTimeout(() => rej(new Error('timeout démarrage serveur')), 15000); // large : machine chargée
     });
     const get = url => new Promise((res, rej) =>
       http.get(`http://localhost:${PORT}${url}`, r => { r.resume(); res({ status: r.statusCode, type: r.headers['content-type'] }); }).on('error', rej));

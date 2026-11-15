@@ -179,6 +179,41 @@ Replay : `{ format: "ancients-arena-replay", version: 1, seed, setup, actions, r
   0,6, or/zones moins valorisés, prudence ×1,5. La cohésion (pénalité d'isolement) n'a pas aidé
   (laissée à 0).
 
+### Self-play AlphaZero (Phase 5)
+
+Données lourdes sur **D:\AncientsArena-AI\** (C: n'a que ~7 Go libres) : `venv/` (Python 3.14,
+PyTorch 2.15 CPU, ONNX), `buffer/` (échantillons `.jsonl.gz`), `models/gen-XXXX.{pt,onnx,json}`,
+`state.json` (génération, meilleur modèle, historique Elo/pertes/parties par heure), `log.jsonl`.
+Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
+
+| Quoi | Commande |
+|---|---|
+| Démarrer / reprendre l'entraînement | `node tools/az/run.js --generations 3` (reprise exacte via state.json) |
+| Test du pipeline en quelques minutes | `node tools/az/run.js --quick` (dossier séparé `D:\AncientsArena-AI-quick`) |
+| Benchmark réseau + MCTS | `node tools/az/bench-net.js <modele.onnx>` |
+| Inspecter le buffer | `node tools/az/inspect-buffer.js D:/AncientsArena-AI/buffer` |
+| Arène contre un modèle | `node tools/arena.js "az:model=D:/AncientsArena-AI/models/gen-0003.onnx" planner --setup` (AZBot asynchrone, géré par l'arène) |
+
+- `ai/config/alphazero.json` — format (rôles par équipe, 2v2 solo+DPT au départ), volumes de
+  self-play/entraînement/gating, Dirichlet, température, simulations.
+- `ai/nn/encode.js` — état → 25 plans 30×30 + vecteur global (8 + 10 emplacements de héros),
+  **point de vue canonique** (axe x retourné pour le camp 1 : la carte est symétrique) ;
+  actions → politique factorisée (END, MOVE×case, ATTACK×case, CAST×sort×case, WOLF×case,
+  BUY/SELL×objet) + masque des actions légales.
+- `python/az/model.py` (ResNet 32 canaux × 4 blocs, vecteur global injecté, têtes policy/value),
+  `python/az/train.py` (masque des actions légales, échantillons compactés en NumPy, export ONNX).
+- `ai/nn/net.js` (inférence ONNX, `ort` injecté : onnxruntime-node / -web), `ai/mcts/az-mcts.js`
+  (MCTS asynchrone : prior + valeur du réseau, Dirichlet à la racine, température, CRN),
+  `ai/bots/az-bot.js` (AZBot), `tools/az/{run,worker,pool,common}.js`.
+- Génération 1 = **amorçage par imitation du PlannerBot** (parties planner contre planner,
+  10 % de coups aléatoires) : partir d'un réseau aléatoire coûterait des jours sur ce CPU.
+- Gating : nouveau contre meilleur, camps alternés, même composition par paire, remplacement si
+  score > 55 % ; Elo par génération = Elo du meilleur + 400·log10(score/(1−score)).
+- Format : la carte reste 30×30 (une petite carte demanderait de modifier les murs/zones des
+  règles — à valider par l'utilisateur). 1v1 solo contre solo : toujours nul (inutilisable) ;
+  2v2 solo+DPT : parties décisives d'environ 25 tours. Agrandir = changer `format.roles`.
+- Vitesse mesurée : inférence 2,1 ms, décision MCTS 8/24/48 simulations = 28/82/133 ms.
+
 ## Correctifs de règles validés par l'utilisateur
 
 - (après Phase 1) `quackshot_w` « Changement de proie » : ses conditions (cible marquée, autre
@@ -249,17 +284,21 @@ demanderait une représentation de l'état en tableaux typés, donc de réécrir
 - [x] Phase 3 — planificateur de tour + évaluation : **planner contre greedy 96,2 %** (199
   parties miroir, IC95 92,6–98,1 %, 190V 3N 6D, 39 tours en moyenne, 35 ms/décision).
   Elo : planner 1593, greedy 1306, random 1000.
-- [ ] Phase 4 — MCTS PUCT — **EN COURS (pause le 2026-11-14)**. Code : `ai/mcts/mcts.js`
-  (PUCT, élargissement progressif, TT sur transitions déterministes, déterminisation du RNG,
+- [~] Phase 4 — MCTS PUCT — **critère non atteint, décision utilisateur (2026-11-15) : passer à
+  la Phase 5** (le gain viendra du réseau). Code : `ai/mcts/mcts.js` (PUCT, élargissement
+  progressif, TT sur transitions déterministes, déterminisation + nombres aléatoires communs,
   reroot, analysis()), `ai/mcts/generators.js` (A = macro-actions, B = plans de tour + rollout
-  d'un tour par le planificateur rapide), `ai/bots/mcts-bot.js` (`mcts`, `mcts:mode=macro`),
-  `tests/mcts.test.mjs` (pas encore lancé). Résultats contre planner (miroir, 20 parties) :
-  plan 300 ms 47,5 % ; plan 1 s 47,5 % ; plan 1 s simulations bon marché 37,5 % ; macro 300 ms
-  20 % (42 % sans rollout). Conclusion provisoire : la qualité des plans/ripostes compte plus
-  que le nombre de simulations. Test en cours au moment de la pause :
-  `node tools/compare.js planner "mcts:k=4,rolloutBudgetMs=40" "mcts:k=4,rolloutBudgetMs=40,rolloutTurns=2" --games 40 --seed 5500 --time 1000`
-  Pistes suivantes : riposte adverse plus forte / sur plusieurs héros, réutilisation d'arbre
-  en mode plan, recherche parallèle ; puis courbe force/temps 100 ms / 1 s / 5 s.
-  Correctif ajouté : héros mort pendant son propre tour → `legalActions` = END_TURN seul.
-- [ ] Phase 5 — self-play AlphaZero
+  de 2 tours par le planificateur rapide), `ai/bots/mcts-bot.js` (`mcts` = mode plan par défaut,
+  `mcts:mode=macro`). Granularité retenue : **B (plans de tour)** — macro 20-42 %.
+  Résultat officiel : **mcts contre planner 52,8 %** (200 parties miroir à 1 s, IC95 45,8–59,6 %,
+  Elo 1612 contre 1593) → léger avantage non significatif. Nombres aléatoires communs
+  (`determinizations=2`) : 44,9 % → 53-59 % sur 40 parties. Les simulations moins chères font
+  pire (37,5 %) : la qualité des plans/ripostes compte plus que leur nombre.
+  **Courbe force/temps** (mcts contre planner, miroir) : 100 ms → 0 % (20 parties, Elo 948) ;
+  1 s → 52,8 % (200 parties, Elo 1612) ; 5 s → 41,7 % (12 parties, IC95 19–68 %, Elo 1539).
+  Plafond dès 1 s : le MCTS est limité par l'évaluation, pas par le temps. L'Elo distingue les
+  budgets (`mcts@1000ms`…, voir `eloId` ; `node tools/rebuild-elo.js` reconstruit le classement
+  depuis les index des arènes). Correctif : héros mort pendant son propre tour →
+  `legalActions` = END_TURN seul.
+- [ ] Phase 5 — self-play AlphaZero — pipeline en place (voir « Phase 5 »).
 - [ ] Phase 6 — Labo IA

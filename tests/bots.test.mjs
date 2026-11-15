@@ -16,6 +16,7 @@ import { randomPlayout } from './helpers.mjs';
 test('chaque bot renvoie une action acceptée par les règles, sans modifier l\'état', () => {
   for (const name of Object.keys(BOTS)) {
     const bot = createBot(name);
+    if (bot.async) continue; // AZBot (asynchrone, réseau ONNX) : testé dans tests/az.test.mjs
     for (const seed of [1, 2]) {
       bot.newGame(seed);
       const g = newGame({ seed });

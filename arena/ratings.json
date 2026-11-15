@@ -1,11 +1,23 @@
 {
-  "updated": "2026-11-14T17:09:42.240Z",
+  "updated": "2026-11-15T08:11:46.562Z",
   "ratings": [
+    {
+      "bot": "mcts@1000ms",
+      "elo": 1612,
+      "games": 200,
+      "score": 0.5275
+    },
     {
       "bot": "planner",
       "elo": 1593,
-      "games": 398,
-      "score": 0.8404522613065326
+      "games": 630,
+      "score": 0.7238095238095238
+    },
+    {
+      "bot": "mcts@5000ms",
+      "elo": 1539,
+      "games": 12,
+      "score": 0.4166666666666667
     },
     {
       "bot": "greedy",
@@ -18,6 +30,12 @@
       "elo": 1000,
       "games": 200,
       "score": 0.145
+    },
+    {
+      "bot": "mcts@100ms",
+      "elo": 948,
+      "games": 20,
+      "score": 0
     }
   ]
 }

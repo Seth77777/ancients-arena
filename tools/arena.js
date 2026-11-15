@@ -24,6 +24,17 @@ import { randomSetup } from '../ai/match.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+/**
+ * Identifiant d'un bot dans le classement Elo : la spécification, suffixée du budget de
+ * réflexion pour les bots dont la force en dépend fortement (MCTS, AlphaZero). Le planner
+ * n'est pas suffixé : son beam search s'arrête bien avant le budget (~35 ms par plan), et le
+ * garder sous un seul nom maintient le classement connexe.
+ */
+export function eloId(spec, timeBudgetMs) {
+  if (!timeBudgetMs) return spec;
+  return /^(mcts|az)\b/.test(spec) ? `${spec}@${timeBudgetMs}ms` : spec;
+}
+
 export function parseArgs(argv) {
   const pos = [], o = {};
   for (let i = 0; i < argv.length; i++) {
@@ -101,7 +112,8 @@ export async function runArena({ botA, botB, games = 100, workers, seed = 1, tim
   const table = fs.existsSync(resultsFile) ? JSON.parse(fs.readFileSync(resultsFile, 'utf8')) : {};
   for (const r of results) {
     if (r.specs[0] === r.specs[1]) continue; // un bot contre lui-même n'informe pas le classement
-    addResult(table, r.specs[0], r.specs[1], r.winner === null ? null : r.specs[r.winner]);
+    const id = s => eloId(s, timeBudgetMs);
+    addResult(table, id(r.specs[0]), id(r.specs[1]), r.winner === null ? null : id(r.specs[r.winner]));
   }
   fs.writeFileSync(resultsFile, JSON.stringify(table, null, 2));
   const ratings = computeRatings(table);

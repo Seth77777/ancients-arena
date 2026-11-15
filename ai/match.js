@@ -6,13 +6,14 @@ import { newGame, toReplay, actionToString, HERO_TYPES, RUNE_LIST, isGenericHero
 
 /**
  * Composition aléatoire reproductible (sans draft) : un héros à kit personnalisé par rôle et par
- * équipe, héros tous différents, rune au hasard. Sert aux arènes « miroir » : les deux bots
+ * équipe, héros tous différents, rune au hasard. `roles` permet un format réduit (ex. 2v2
+ * ['solo', 'dpt'] pour le self-play). Sert aux arènes « miroir » : les deux bots
  * jouent tour à tour CHAQUE composition, ce qui retire la chance du draft de la mesure.
  */
-export function randomSetup(seed) {
+export function randomSetup(seed, roles = ['solo', 'roam', 'mage', 'dpt', 'support']) {
   const rng = new Rng((seed * 2654435761) >>> 0);
   const used = new Set(), teams = [[], []], runes = {};
-  for (const role of ['solo', 'roam', 'mage', 'dpt', 'support']) {
+  for (const role of roles) {
     const pool = Object.keys(HERO_TYPES).filter(id => HERO_TYPES[id].roleId === role && !isGenericHero(id));
     for (const t of teams) {
       const free = pool.filter(id => !used.has(id));
@@ -22,6 +23,43 @@ export function randomSetup(seed) {
     }
   }
   return { teams, runes };
+}
+
+/**
+ * Variante asynchrone de playMatch, pour les bots dont chooseAction renvoie une promesse
+ * (AZBot : inférence ONNX). Mêmes règles, même replay.
+ */
+export async function playMatchAsync(bots, opts) {
+  const { seed, timeBudgetMs, maxActions = 20000, setup = null } = opts;
+  const g = newGame({ seed, setup });
+  bots.forEach(b => b.newGame(seed));
+  const thinkMs = [0, 0], decisions = [0, 0], illegal = [0, 0];
+  let n = 0, aborted = false;
+  try {
+    while (!g.isTerminal()) {
+      if (n >= maxActions) { aborted = true; break; }
+      const p = g.currentPlayer();
+      const t0 = performance.now();
+      const a = await bots[p].chooseAction(g, { timeBudgetMs });
+      thinkMs[p] += performance.now() - t0;
+      decisions[p]++;
+      if (!g.apply(a)) {
+        illegal[p]++;
+        g.apply(g.phase === 'playing' ? { type: 'END_TURN' } : g.legalActions()[0]);
+      }
+      n++;
+    }
+  } catch (e) {
+    e.replay = toReplay(g, { bots: bots.map(b => b.name), seed, crashed: true, error: String(e.message) });
+    throw e;
+  }
+  const winner = aborted ? null : g.winner();
+  const replay = toReplay(g, {
+    bots: bots.map(b => b.name), seed, timeBudgetMs: timeBudgetMs ?? null,
+    aborted, illegal, thinkMs: thinkMs.map(Math.round), decisions, ...(opts.meta || {}),
+  });
+  if (aborted) replay.result.winner = null;
+  return { winner, turns: g.globalTurn, actions: n, illegal, thinkMs, decisions, replay };
 }
 
 /**

@@ -65,7 +65,8 @@ export class MacroGenerator {
 }
 
 export class PlanGenerator {
-  constructor(planner, { k = 6, planBudgetMs = 25, rootShare = 0.4, priorTemp = 0.2, rolloutBudgetMs = 10, rolloutTurns = 1 } = {}) {
+  // rolloutTurns = 2 : riposte adverse PUIS héros allié suivant (meilleur réglage mesuré)
+  constructor(planner, { k = 6, planBudgetMs = 25, rootShare = 0.4, priorTemp = 0.2, rolloutBudgetMs = 10, rolloutTurns = 2 } = {}) {
     this.name = 'plan';
     this.planner = planner;
     this.k = k;

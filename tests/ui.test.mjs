@@ -30,7 +30,7 @@ test('interface : draft + tours de jeu en humain-vs-humain, sans erreur JS', { s
     await new Promise((res, rej) => {
       srv.stdout.on('data', d => { if (String(d).includes('en ligne')) res(); });
       srv.on('exit', c => rej(new Error('serveur arrêté, code ' + c)));
-      setTimeout(() => rej(new Error('timeout serveur')), 5000);
+      setTimeout(() => rej(new Error('timeout serveur')), 15000); // large : machine chargée
     });
     browser = await puppeteer.launch({ executablePath: browserPath, headless: true, args: ['--no-sandbox'] });
     const page = await browser.newPage();

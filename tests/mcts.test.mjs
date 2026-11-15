@@ -31,7 +31,8 @@ for (const [name, Gen] of [['macro', MacroGenerator], ['plan', PlanGenerator]]) 
     const psum = root.edges.reduce((s, e) => s + e.prior, 0);
     assert.ok(Math.abs(psum - 1) < 1e-6 || root.edges.length < 2, 'priors normalisés');
     const nsum = root.edges.reduce((s, e) => s + e.N, 0);
-    assert.equal(nsum, root.N, 'N(racine) = somme des visites des arêtes');
+    // la 1re simulation développe la racine sans traverser d'arête
+    assert.equal(nsum, root.N - 1, 'N(racine) = 1 + somme des visites des arêtes');
     for (const e of root.edges) if (e.N) assert.ok(e.W / e.N >= 0 && e.W / e.N <= 1);
     const best = m.bestEdge();
     assert.ok(g.clone().apply(best.actions[0]), 'le coup choisi est jouable');
