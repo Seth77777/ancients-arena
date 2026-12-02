@@ -414,6 +414,11 @@
   <!-- Moteur de jeu (règles, données) : module ES partagé avec Node. Expose ses noms en global
        pour l'interface. Les scripts UI sont en `defer` : exécutés APRÈS le module, dans l'ordre. -->
   <script type="module" src="engine/browser.js"></script>
+  <!-- Langues : packs puis traducteur (voir js/i18n.js), AVANT l'interface -->
+  <script defer src="js/i18n/ko-data.js"></script>
+  <script defer src="js/i18n/ko-ui.js"></script>
+  <script defer src="js/i18n/ko-log.js"></script>
+  <script defer src="js/i18n.js"></script>
   <script defer src="js/stats.js"></script>
   <script defer src="js/editor.js"></script>
   <script defer src="js/renderer.js"></script>

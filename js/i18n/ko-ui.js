@@ -1,0 +1,468 @@
+// ============================================================
+// PACK CORÉEN — interface (index.html, js/*.js, messages du serveur)
+// exact    : texte français complet (espaces normalisés) → traduction
+// patterns : gabarits, voir js/i18n.js ({0} quelconque, {0:n} nombre, {0:s} « s » facultatif ;
+//            côté coréen {0|이} accorde la particule)
+// html     : blocs remplacés en entier (id → HTML)
+// ============================================================
+
+window.I18N_PACKS = window.I18N_PACKS || {};
+(function () {
+  const ko = window.I18N_PACKS.ko = window.I18N_PACKS.ko || { exact: {}, patterns: [], html: {} };
+  ko.title = 'Ancients Arena';
+
+  Object.assign(ko.exact, {
+    // ── Menu principal ──
+    'ver. Alpha 1.2.2 · Patch du 5 Mai 2026': 'ver. Alpha 1.2.2 · 2026년 5월 5일 패치',
+    '⚔ Draft (Local)': '⚔ 드래프트 (로컬)',
+    '🌐 Jouer en ligne': '🌐 온라인 플레이',
+    '📋 Infos Générales': '📋 게임 정보',
+    '📊 Statistiques': '📊 통계',
+    '📜 Historique': '📜 전적',
+    '📖 Règles du jeu': '📖 게임 규칙',
+    '🗒 Patch Notes': '🗒 패치 노트 (프랑스어)',
+    '← Menu': '← 메뉴',
+    '← Retour': '← 뒤로',
+
+    // ── Éditeur (écran non accessible depuis le menu) ──
+    'Éditeur de héros': '영웅 편집기',
+    '💾 Sauvegarder': '💾 저장',
+    '↺ Réinitialiser': '↺ 초기화',
+
+    // ── Draft ──
+    '⚔ PHASE DE BAN': '⚔ 밴 단계',
+    '🏆 PHASE DE SÉLECTION': '🏆 선택 단계',
+    'Bans': '밴',
+    'Picks': '픽',
+    'BANNI': '밴됨',
+    'Rôle pris': '역할 중복',
+    'Choisissez une rune pour': '룬 선택 —',
+    'Confirmer': '확인',
+    'Annuler': '취소',
+
+    // ── Rôles ──
+    'Solo': '솔로', 'SOLO': '솔로', 'solo': '솔로',
+    'Roam': '로머', 'ROAM': '로머', 'roam': '로머',
+    'Mage': '메이지', 'MAGE': '메이지', 'mage': '메이지',
+    'DPT': '딜러', 'dpt': '딜러',
+    'Support': '서포터', 'SUPPORT': '서포터', 'support': '서포터',
+
+    // ── Zones de la carte ──
+    'Zone Nord': '북쪽 구역',
+    'Zone Centre': '중앙 구역',
+    'Zone Sud': '남쪽 구역',
+
+    // ── Écran de jeu ──
+    '⚔ COMBAT': '⚔ 전투',
+    'Inventaire': '인벤토리',
+    'Starter': '시작 아이템',
+    'Bottes': '신발',
+    'Armure / RM': '방어력 / 마법 저항력',
+    'Mana': '마나',
+    'Utilitaire': '유틸리티',
+    'Critique': '치명타',
+    'Multi-AA': '다중 공격',
+    'Survolez un item pour voir ses détails': '아이템에 마우스를 올리면 상세 정보가 표시됩니다',
+    '✕ Fermer': '✕ 닫기',
+    'Déplacer': '이동',
+    'Attaque': '공격',
+    '🛒 Boutique': '🛒 상점',
+    '⏸ Pause': '⏸ 일시정지',
+    '▶ Reprendre': '▶ 재개',
+    'Fin de tour ▶': '턴 종료 ▶',
+    '🏳 Abandonner': '🏳 항복',
+    'Abandonner la partie ?': '항복하시겠습니까?',
+    "L'adversaire remportera la victoire.": '상대가 승리하게 됩니다.',
+    'ÉLIMINÉ': '처치됨',
+    '⏳ Adversaire en train de jouer…': '⏳ 상대가 플레이 중…',
+    'Boutique verrouillée (action déjà effectuée)': '상점 잠김 (이미 행동함)',
+    'Réduction de cooldown': '쿨다운 감소',
+    'Bouclier': '보호막',
+    'Aucun item': '아이템 없음',
+    '❤ HP': '❤ HP',
+    '🔵 Mana': '🔵 마나',
+    'Armure': '방어력',
+    'Résist. Mag': '마법 저항력',
+    'HP max': '최대 HP',
+    'Mana max': '최대 마나',
+    'PM': '이동력',
+    'PO': '사거리',
+    'PM / PO': '이동력 / 사거리',
+    'Vol de vie %': '생명력 흡수 %',
+    'Regen HP': 'HP 재생',
+    'Regen Mana': '마나 재생',
+    'Regen Mana %': '마나 재생 %',
+    'Chance Critique %': '치명타 확률 %',
+    'Attaques/tour': '턴당 공격',
+    'Réduction CD': '쿨다운 감소',
+    'Gold/tour': '턴당 골드',
+    'Efficacité soins %': '회복 효율 %',
+    'Partage gold %': '골드 공유 %',
+    'Mana max/sort': '스킬당 최대 마나',
+    'Armure %': '방어력 %',
+    'Passif': '패시브',
+    'Passif :': '패시브 :',
+    'Rage': '분노',
+    'Attaque renforcée': '강화 공격',
+    '🛡 Armure': '🛡 방어력',
+    '🧿 RésistMag': '🧿 마법 저항력',
+    '🏃 PM': '🏃 이동력',
+    '🎯 PO': '🎯 사거리',
+    '🩸 VolVie': '🩸 생명력 흡수',
+    '💚 RegenHP': '💚 HP 재생',
+    '💙 RegenMana': '💙 마나 재생',
+    '🎲 Crit': '🎲 치명타',
+    '💥 AA/tour': '💥 턴당 공격',
+    '⏬ −CD': '⏬ 쿨다운 감소',
+    '✓ Équipé': '✓ 장착됨',
+    '⚒ Forger': '⚒ 제작',
+    'Starters — 1 maximum par héros': '시작 아이템 — 영웅당 최대 1개',
+    'Déjà 1 starter': '시작 아이템 보유 중',
+    'Aucun item dans cette catégorie.': '이 분류에 아이템이 없습니다.',
+    'instantané': '즉시',
+    'Recette :': '조합법 :',
+    '(composants en inventaire ✓)': '(재료 보유 ✓)',
+    'Déjà utilisé ce tour': '이번 턴에 이미 사용함',
+    'Mana insuffisant': '마나 부족',
+    'Match nul !': '무승부 !',
+    'Fin de partie': '게임 종료',
+    'Rejouer': '다시 하기',
+
+    // Effets d'état (types internes et libellés de DOT)
+    'slow': '둔화', 'stun': '기절', 'root': '속박', 'mute': '침묵', 'hemorrhage': '출혈',
+    'malediction': '저주', 'shield': '보호막',
+    'Nuisance noire': '검은 해악',
+    'Torche Sombre': '어둠의 횃불',
+    'Masque de Larme': '눈물의 가면',
+    'Toucher Sombre': '어둠의 손길',
+    'Instinct Brûlant': '타오르는 본능',
+
+    // ── Infos générales ──
+    '🧙 Héros': '🧙 영웅',
+    '🛡 Items': '🛡 아이템',
+    '✨ Runes': '✨ 룬',
+    'Sorts': '스킬',
+    '♻ Rég. HP': '♻ HP 재생',
+    '💧 Rég. Mana': '💧 마나 재생',
+    '💧 Rég. Mana %': '💧 마나 재생 %',
+    '🔮 RM': '🔮 마법 저항력',
+    '🩸 Vol de vie': '🩸 생명력 흡수',
+    '👟 PM': '👟 이동력',
+    '❤ HP max': '❤ 최대 HP',
+    '🔵 Mana max': '🔵 최대 마나',
+    '⏬ Réd. CD': '⏬ 쿨다운 감소',
+    '🎯 Portée sorts': '🎯 스킬 사거리',
+    '💰 Or/tour': '💰 턴당 골드',
+    '💚 Efficacité soins': '💚 회복 효율',
+    '🤝 Partage or': '🤝 골드 공유',
+    '💧 Mana/sort': '💧 스킬당 마나',
+    '🎯 Crit %': '🎯 치명타 %',
+    '⚡ +1 Att./tour': '⚡ 턴당 공격 +1',
+    'Tout': '전체',
+    'Crit %': '치명타 %',
+    '+1 Att./tour': '턴당 공격 +1',
+    'Tier 1 — Starters': '1티어 — 시작 아이템',
+    'Aucun héros personnalisé défini.': '정의된 영웅이 없습니다.',
+    '0 (utilisable plusieurs fois)': '0 (여러 번 사용 가능)',
+    'CD 0 (utilisable plusieurs fois)': '쿨다운 0 (여러 번 사용 가능)',
+    'Physique': '물리',
+    'Magique': '마법',
+
+    // Cibles des sorts (TARGET_LABELS)
+    'Héros ennemi': '적 영웅',
+    'Héros allié': '아군 영웅',
+    'Soi-même': '자신',
+    'Case libre': '빈 칸',
+    'Zone': '범위',
+    'Zone en losange': '마름모 범위',
+    'Sans cible (portée automatique)': '대상 없음 (자동 범위)',
+    'Dash vers un héros ennemi': '적 영웅에게 돌진',
+    'Dash en ligne droite (traverse les murs)': '직선 돌진 (벽 통과)',
+    'Instantané (sacrifice de PM)': '즉시 발동 (이동력 희생)',
+    'Dash vers un héros allié': '아군 영웅에게 돌진',
+    'Pose un piège sur une case': '칸에 함정 설치',
+    'Zone en ligne droite': '직선 범위',
+    'Pose une glyphe (en ligne droite)': '문양 설치 (직선)',
+    'Zone de poussée (en ligne droite)': '밀어내기 범위 (직선)',
+    'Échange de position avec un héros ennemi': '적 영웅과 위치 교환',
+    'Choisir une destination : pousse un ennemi vers cette case': '목적지 선택 : 적을 그 칸으로 밀어냄',
+    'Pose un mur de 3 cases bloquant la ligne de vue (direction orthogonale)': '시야를 막는 3칸 벽 설치 (상하좌우 방향)',
+    'Échange de position avec un héros allié': '아군 영웅과 위치 교환',
+    'Dash derrière un héros ennemi (ligne droite, portée 3)': '적 영웅 뒤로 돌진 (직선, 사거리 3)',
+    'Zone 3×3 lancée à 2 cases en ligne droite (se déplace chaque tour)': '직선 2칸 앞에 던지는 3×3 범위 (매 턴 이동)',
+    'Dash en ligne droite (max 3 cases)': '직선 돌진 (최대 3칸)',
+    'Dash sur un ennemi lointain (8–10 cases, sans ligne de vue)': '먼 적에게 돌진 (8~10칸, 시야 불필요)',
+    'Zone en cône devant le héros': '영웅 앞 원뿔 범위',
+    'Zone en losange (bombardement sur 3 tours)': '마름모 범위 (3턴 동안 폭격)',
+    'Case adjacente (déplacement sans PM)': '인접 칸 (이동력 소모 없는 이동)',
+    'Zone 1-3-1 — tir critique garanti (portée 5)': '1-3-1 범위 — 치명타 확정 사격 (사거리 5)',
+    'Téléportation sur la batterie active (portée 5, sans ligne de vue)': '활성 배터리로 순간이동 (사거리 5, 시야 불필요)',
+    'Zone 1-3-1 en ligne droite orthogonale (portée 5)': '상하좌우 직선 1-3-1 범위 (사거리 5)',
+    'Invoque un loup sur une case adjacente libre': '비어 있는 인접 칸에 늑대 소환',
+    'Échange de position avec un loup': '늑대와 위치 교환',
+    'Zone en losange (1-3-5-3-1, portée 5)': '마름모 범위 (1-3-5-3-1, 사거리 5)',
+    'Dash 1–2 cases en ligne droite + zone 1-3-1 à 7 cases dans la direction du dash': '직선 1~2칸 돌진 + 돌진 방향 7칸 앞 1-3-1 범위',
+    'Zone perpendiculaire au lancer (3 cases, portée 6 en ligne droite)': '시전 방향에 수직인 범위 (3칸, 직선 사거리 6)',
+    'Rayon en ligne droite sur toute la carte (ignore les obstacles)': '맵 전체를 가로지르는 직선 광선 (장애물 무시)',
+
+    // Passifs des héros (PASSIVE_LABELS)
+    'Roche Solide — Les dégâts physiques subis sont réduits de 25%.': '단단한 바위 — 받는 물리 피해가 25% 감소합니다.',
+    'Instinct de prédateur — En tuant un ennemi, Skjer récupère tout son mana et tous ses points de mouvement, et tous ses cooldowns sont remis à zéro.': '포식자의 본능 — 적을 처치하면 스키에르가 마나와 이동력을 모두 회복하고 모든 쿨다운이 초기화됩니다.',
+    "Surcharge — Chaque ennemi touché par un sort d'Electro lui confère +5 AP (permanent).": '과부하 — 일렉트로의 스킬에 맞은 적 하나당 AP +5 (영구).',
+    'Cohésion — Au début de son tour, Masello gagne +1 PM par allié à moins de 7 cases (distance Manhattan).': '결속 — 턴 시작 시 7칸(맨해튼 거리) 이내의 아군 하나당 마셀로의 이동력 +1.',
+    "Predator Mode — Lorsque Decigeno utilise une action (attaque ou sort), il consomme tous ses PM restants et gagne +15% dégâts par PM consommé jusqu'à la fin du tour.": '프레데터 모드 — 데시제노가 행동(공격 또는 스킬)하면 남은 이동력을 모두 소모하고, 턴이 끝날 때까지 소모한 이동력 1당 피해량 +15%.',
+    'Hémorragie — Chaque sort de Voodoo qui touche un ennemi lui inflige Hémorragie : réduit les soins reçus de 50% (vol de vie inclus) pendant 1 tour.': '출혈 — 부두의 스킬에 맞은 적은 출혈에 걸립니다 : 1턴 동안 받는 회복량 50% 감소(생명력 흡수 포함).',
+    'Soif de Sang — Vadro possède 50% de vol de vie (cumule avec les items).': '피의 갈증 — 바드로는 생명력 흡수 50%를 가집니다(아이템과 중첩).',
+    "Architecte des Glyphes — Lorsque Shallah marche dans une glyphe qu'il a posée, il gagne +1 PM pour ce tour.": '문양 설계자 — 샬라가 자신이 설치한 문양 안으로 걸어 들어가면 이번 턴 이동력 +1.',
+    'Chasseresse — Les attaques de base touchent tous les ennemis à portée (commence à 1 PO ; héros à distance dès 2 PO). Gagne +1 PO toutes les 2 zones marron collectées.': '사냥꾼 — 기본 공격이 사거리 내 모든 적을 맞힙니다(사거리 1에서 시작, 사거리 2부터 원거리 영웅). 전리품 칸 2개를 모을 때마다 사거리 +1.',
+    'Maître du Temps — Chaque sort lancé rapporte 50 PO à Chronos.': '시간의 지배자 — 스킬을 사용할 때마다 크로노스가 50골드를 얻습니다.',
+    "Félin pour l'autre — Quand Shana soigne un allié, elle se soigne aussi du même montant.": '고양이 같은 마음 — 샤나가 아군을 회복시키면 자신도 같은 양만큼 회복합니다.',
+    "Soins Intéressés — Chaque fois qu'Anastasia soigne un héros (allié ou elle-même), elle gagne 50 PO. Elle peut soigner des cibles à pleine vie.": '이해타산 치유 — 아나스타샤가 영웅(아군 또는 자신)을 회복시킬 때마다 50골드를 얻습니다. HP가 가득 찬 대상도 회복시킬 수 있습니다.',
+    "Impulsion — Lorsque Fenino effectue un dash (Sort 1 ou Sort 2), il gagne +1 PM jusqu'à la fin de son tour.": '추진력 — 페니노가 돌진(스킬 1 또는 스킬 2)하면 턴이 끝날 때까지 이동력 +1.',
+    'Dans la chair — Chaque sort de Frigiel inflige 5% des HP max de la cible en dégâts bruts supplémentaires.': '살 속으로 — 프리지엘의 스킬이 대상 최대 HP의 5%만큼 추가 고정 피해를 입힙니다.',
+    "Gros Calibre — Les attaques de base de Stank infligent 50% des dégâts physiques (AA et effets à l'impact) à tous les ennemis dans un rayon de 4 cases autour de la cible.": '대구경 — 스탱크의 기본 공격이 대상 주변 4칸 이내의 모든 적에게 물리 피해(기본 공격과 적중 시 효과)의 50%를 입힙니다.',
+    'Plus forts ensemble — Au début de son tour, Sharagoth gagne un bouclier de 10% de ses HP max par allié présent à moins de 10 cases (Manhattan), pendant 2 tours.': '함께라면 더 강하게 — 턴 시작 시 10칸(맨해튼) 이내의 아군 하나당 샤라고스가 2턴 동안 최대 HP 10%의 보호막을 얻습니다.',
+    'Vaillance — Le premier débuff appliqué à Ondine chaque tour est automatiquement annulé.': '용맹 — 매 턴 옹딘에게 걸리는 첫 약화 효과가 자동으로 취소됩니다.',
+    "Abysses mixtes — Abyss ne peut effectuer qu'une attaque de base par tour. Elle inflige 0,9×AD dégâts physiques + 0,9×AP dégâts magiques + 0,1×AD + 0,1×AP dégâts bruts.": '혼합 심연 — 어비스는 턴당 기본 공격을 한 번만 할 수 있습니다. 기본 공격은 0.9×AD 물리 피해 + 0.9×AP 마법 피해 + 0.1×AD + 0.1×AP 고정 피해를 입힙니다.',
+    "Coups critiques mortels — Chaque tranche de 10 AD donne +5% de dégâts critiques (base 350%). S'applique aux attaques de base et aux Flèches de douleur.": '치명적인 일격 — AD 10당 치명타 피해 +5%(기본 350%). 기본 공격과 고통의 화살에 적용됩니다.',
+    'Batterie — Au début de chaque tour de Pibot, une case ⚡ apparaît à 5 cases ou moins. Passer dessus récupère 50% de la mana manquante.': '배터리 — 피봇의 턴이 시작될 때마다 5칸 이내에 ⚡ 칸이 나타납니다. 그 위를 지나가면 잃은 마나의 50%를 회복합니다.',
+    'Pas Léger — Au début du tour de chaque allié à moins de 7 cases de Gabriel, cet allié gagne +1 PM.': '가벼운 발걸음 — 가브리엘로부터 7칸 이내의 아군은 자기 턴 시작 시 이동력 +1.',
+    "Pierre qui roule — Grolith gagne 70 points de bouclier au début de chaque tour. Ce bouclier n'expire jamais.": '구르는 돌 — 그롤리스는 매 턴 시작 시 보호막 70을 얻습니다. 이 보호막은 사라지지 않습니다.',
+    'Chasse — Noyala gagne +1 PM au début de son tour si elle est adjacente à un mur. Ses loups récupèrent leurs PM à chaque début de son tour.': '사냥 — 턴 시작 시 벽에 인접해 있으면 노얄라의 이동력 +1. 노얄라의 턴이 시작될 때마다 늑대들의 이동력이 회복됩니다.',
+    'Lame Magique — Chaque attaque de base de Salena inflige 0,3×AP dégâts magiques supplémentaires à la cible.': '마법 칼날 — 살레나의 기본 공격이 대상에게 0.3×AP 추가 마법 피해를 입힙니다.',
+    'Amour fou — Si un adversaire contre qui vous avez envoyé une attaque de base au dernier tour vous attaque (sorts + AA), vous ne recevez que 50% des dégâts à la place (applique débuffs).': '미친 사랑 — 지난 턴에 내가 기본 공격한 적이 나를 공격하면(스킬 + 기본 공격) 피해를 50%만 받습니다(약화 효과는 적용됨).',
+    "Marque du Chasseur — Chaque attaque de base ajoute une charge à l'ennemi (cumulable). Changer de cible retire les charges de l'ennemi précédent.": '사냥꾼의 표식 — 기본 공격마다 적에게 스택을 하나 쌓습니다(중첩 가능). 대상을 바꾸면 이전 적의 스택이 사라집니다.',
+    "Suture — Si Hornet n'utilise aucun PM pendant son tour, elle se soigne de 80 + 1×AD HP, retire son hémorragie et gagne +3 PM au prochain tour.": '봉합 — 호넷이 턴 동안 이동력을 전혀 쓰지 않으면 80 + 1×AD HP를 회복하고, 출혈을 제거하며, 다음 턴 이동력 +3.',
+    "Antimagie — 35% des dégâts magiques qu'Egnamita inflige sont convertis en bouclier antimagie permanent (absorbe uniquement les dégâts magiques).": '반마법 — 에그나미타가 입힌 마법 피해의 35%가 영구 반마법 보호막으로 전환됩니다(마법 피해만 흡수).',
+    'Lumière filante — Lorsque Velna effectue un dash, son prochain sort inflige 10% de dégâts magiques supplémentaires.': '유성의 빛 — 벨나가 돌진하면 다음 스킬이 마법 피해를 10% 더 입힙니다.',
+    'Points de rage — Les sorts de Sinys ne coûtent pas de mana. 35% des dégâts encaissés sont stockés comme Rage (barre de mana). La Rage est dépensée et utilisée comme bonus par ses sorts. Sinys perd 10% de sa rage actuelle à chaque début de tour.': '분노 — 시니스의 스킬은 마나를 소모하지 않습니다. 받은 피해의 35%가 분노(마나 바)로 쌓입니다. 분노는 스킬의 추가 효과로 소모됩니다. 시니스는 매 턴 시작 시 현재 분노의 10%를 잃습니다.',
+    'Lion divin — Si Maahes a un bouclier, ses sorts infligent 15% de dégâts supplémentaires.': '신성한 사자 — 마헤스에게 보호막이 있으면 스킬 피해량이 15% 증가합니다.',
+    'Appel de la forêt — Au début de son tour, Sylvia plante 1 (ou plus) arbre(s) dans un rayon de 20 cases. Marcher sur un arbre le consomme : soigne 25% des HP max (50% si hémorragie) et confère un bonus de +0,4 AP dégâts magiques à sa prochaine attaque de base.': '숲의 부름 — 턴 시작 시 실비아가 반경 20칸 안에 나무를 1그루(이상) 심습니다. 나무 위를 걸으면 나무를 소모하여 최대 HP의 25%를 회복하고(출혈 시 50%), 다음 기본 공격에 +0.4 AP 마법 피해를 부여합니다.',
+
+    // ── Statistiques / historique ──
+    'Héros': '영웅',
+    'Parties': '게임 수',
+    'WR %': '승률 %',
+    'Pick %': '픽률 %',
+    'Ban %': '밴률 %',
+    'Dmg total moy.': '평균 총 피해',
+    'Dmg phys. moy.': '평균 물리 피해',
+    'Dmg mag. moy.': '평균 마법 피해',
+    'Soins moy.': '평균 회복',
+    'Boucliers moy.': '평균 보호막',
+    'K / D / A moy.': '평균 K / D / A',
+    'KDA ratio': 'KDA',
+    'Rune': '룬',
+    'Item': '아이템',
+    'Achats': '구매 수',
+    'Sélection %': '선택률 %',
+    'Cliquer pour trier': '클릭하여 정렬',
+    '🗑 Réinitialiser': '🗑 초기화',
+    '📜 Historique des parties': '📜 게임 전적',
+    '🗑 Effacer': '🗑 삭제',
+    'Aucune partie enregistrée.': '기록된 게임이 없습니다.',
+    'Match nul': '무승부',
+    'Réinitialiser toutes les statistiques ? Cette action est irréversible.': '모든 통계를 초기화하시겠습니까? 되돌릴 수 없습니다.',
+    "Effacer tout l'historique ? Cette action est irréversible.": '모든 전적을 삭제하시겠습니까? 되돌릴 수 없습니다.',
+    'Réinitialiser toutes les stats aux valeurs par défaut ?': '모든 능력치를 기본값으로 초기화하시겠습니까?',
+
+    // ── En ligne ──
+    'Connexion au serveur…': '서버에 연결 중…',
+    'Créer une partie': '게임 만들기',
+    'Code de la partie': '게임 코드',
+    'Communique ce code à ton adversaire': '이 코드를 상대에게 알려 주세요',
+    'Code (ex: AB12CD)': '코드 (예: AB12CD)',
+    'Rejoindre': '참가',
+    'Connecté au serveur — choisissez une option.': '서버에 연결됨 — 옵션을 선택하세요.',
+    "En attente de l'adversaire…": '상대를 기다리는 중…',
+    'Tu ne peux pas rejoindre ta propre partie.': '자신이 만든 게임에는 참가할 수 없습니다.',
+    'Connecté ! Démarrage du draft…': '연결됨 ! 드래프트를 시작합니다…',
+    'Adversaire connecté ! Démarrage…': '상대 연결됨 ! 시작합니다…',
+    '🔄 Connexion perdue — reconnexion en cours…': '🔄 연결 끊김 — 다시 연결하는 중…',
+    '✅ Reconnecté !': '✅ 다시 연결됨 !',
+    '⏳ Adversaire en cours de reconnexion… (30 s)': '⏳ 상대가 다시 연결하는 중… (30초)',
+    '✅ Adversaire reconnecté !': '✅ 상대가 다시 연결됨 !',
+    "Votre adversaire s'est déconnecté. La partie est terminée.": '상대의 연결이 끊어졌습니다. 게임이 종료되었습니다.',
+    'Room introuvable': '방을 찾을 수 없습니다',
+    'Room pleine': '방이 가득 찼습니다',
+    'Room introuvable ou expirée': '방을 찾을 수 없거나 만료되었습니다',
+  });
+
+  ko.patterns.push(
+    // ── Draft ──
+    ['Joueur {0:n} — Bannissement {1:n}/{2:n}', '플레이어 {0} — 밴 {1}/{2}'],
+    ['Joueur {0:n} — Sélection {1:n}/5', '플레이어 {0} — 선택 {1}/5'],
+    ['Joueur {0:n}', '플레이어 {0}'],
+    ['Joueur {0:n} 🏆', '플레이어 {0} 🏆'],
+    ['J{0:n}', '{0}P'],
+    ['J{0:n} : {1}g', '{0}P : {1}g'],
+    ['{0} — J{1:n}', '{0} — {1}P'],
+
+    // ── Barre de jeu ──
+    ['Tour {0:n} — Joueur {1:n} — {2}', '{0}턴 — 플레이어 {1} — {2}'],
+    ['Tour {0:n}', '{0}턴'],
+    ['Actions: {0:n}/{1:n} |', '행동: {0}/{1} |'],
+    ['Actions: {0:n}/{1:n} | PM: {2:n}', '행동: {0}/{1} | 이동력: {2}'],
+    ['👟 PM : {0:n}', '👟 이동력 : {0}'],
+    ['Bouclier : {0}', '보호막 : {0}'],
+    ['Bouclier : {0:n} HP', '보호막 : {0} HP'],
+    ['Bouclier magique : {0}', '마법 보호막 : {0}'],
+    ['Rage : {0}', '분노 : {0}'],
+    ['Harponné par {0}', '{0}의 비단 창 표식'],
+    ['Étourdi ({0:n}t)', '기절 ({0}턴)'],
+    ['Ralenti −{0:n} PM ({1:n}t)', '둔화 이동력 −{0} ({1}턴)'],
+    ['Hémorragie soins −50% ({0:n}t)', '출혈 회복 −50% ({0}턴)'],
+    ['Malédiction portée −3 ({0:n}t)', '저주 사거리 −3 ({0}턴)'],
+    ['Muet — sorts bloqués ({0:n}t)', '침묵 — 스킬 봉쇄 ({0}턴)'],
+    ['{0} −{1:n}/tour ({2:n}t)', '{0} −{1}/턴 ({2}턴)'],
+    ['Immobilisé ({0:n}t)', '속박 ({0}턴)'],
+    ['Bouclier {0:n} HP ({1:n}t)', '보호막 {0} HP ({1}턴)'],
+    ['Bouclier {0:n} HP', '보호막 {0} HP'],
+    ['Bouclier magique {0:n} HP', '마법 보호막 {0} HP'],
+    ['Bouclier Dague {0:n} HP', '단검 보호막 {0} HP'],
+    ['Invincible ({0:n}t)', '무적 ({0}턴)'],
+    ['+{0:n} PM prochain tour', '다음 턴 이동력 +{0}'],
+    ['Prochain AA +{0}', '다음 기본 공격 +{0}'],
+    ['Protection Divine CD {0:n}t', '신성한 보호 쿨다운 {0}턴'],
+    ['{0} ({1:n}t)', '{0} ({1}턴)'],
+    ['Loup — {0:n}/{1:n} PV · {2:n}/{3:n} PM', '늑대 — HP {0}/{1} · 이동력 {2}/{3}'],
+    ['🐺{0:n}PM', '🐺 이동력 {0}'],
+    ['⏬ −{0:n} CD', '⏬ 쿨다운 −{0}'],
+
+    // ── Boutique ──
+    ['Vendre {0:n}g', '판매 {0}g'],
+    ['Tier {0:n}', '{0}티어'],
+    ['Acheter {0}', '{0} 구매'],
+    ['⚒ Forger — {0:n}g', '⚒ 제작 — {0}g'],
+    ['Acheter — {0:n}g', '구매 — {0}g'],
+    ['Coût total : {0:n}g', '총 비용 : {0}g'],
+
+    // ── Infobulle des sorts ──
+    ['En recharge : {0:n} tour{1:s}', '재사용 대기 : {0}턴'],
+    ['{0} dégâts physiques', '{0} 물리 피해'],
+    ['{0} dégâts magiques', '{0} 마법 피해'],
+    ['{0} dégâts bruts', '{0} 고정 피해'],
+    ['{0} dégâts', '{0} 피해'],
+    ['Avant résistance : {0:n} dégâts', '저항 적용 전 : {0} 피해'],
+    ['Soigne {0}', '회복 {0}'],
+    ['Total : {0:n} PV', '합계 : {0} HP'],
+    ['Bouclier {0}', '보호막 {0}'],
+    ['Total : {0:n} bouclier', '합계 : 보호막 {0}'],
+    ['{0:n} mana · Portée {1:n} · CD {2:n} tour{3:s}', '마나 {0} · 사거리 {1} · 쿨다운 {2}턴'],
+    ['{0:n} mana · Portée {1:n} · CD', '마나 {0} · 사거리 {1} · 쿨다운'],
+    ['{0:n} tour{1:s}', '{0}턴'],
+
+    // ── Fin de partie / historique ──
+    ['Joueur {0:n} remporte la partie !', '플레이어 {0} 승리 !'],
+    ['{0} gagne', '{0} 승리'],
+    ['Durée : {0:n} tour{1:s}', '진행 시간 : {0}턴'],
+
+    // ── Infos générales ──
+    ['{0:n}/tour', '{0}/턴'],
+    ['Portée {0:n}', '사거리 {0}'],
+    ['Coût {0:n} mana', '마나 {0}'],
+    ['CD {0:n} tour{1:s}', '쿨다운 {0}턴'],
+    ['Ralentit la cible (−{0:n} PM pendant {1:n} tour{2:s})', '대상 둔화 ({1}턴 동안 이동력 −{0})'],
+    ['Étourdit les cibles ({0:n} tour{1:s})', '대상 기절 ({0}턴)'],
+    ['Bouclier de {0:n}', '보호막 {0}'],
+    ['Hémorragie (soins −50% pendant {0:n} tour{1:s})', '출혈 ({0}턴 동안 회복 −50%)'],
+    ['Malédiction (portée sorts −3 pendant {0:n} tour{1:s})', '저주 ({0}턴 동안 스킬 사거리 −3)'],
+    ['{0} dégâts Physique', '{0} 물리 피해'],
+    ['{0} dégâts Magique', '{0} 마법 피해'],
+    ['Composants : {0}', '재료 : {0}'],
+    ['{0:n}g (forge : +{1:n}g)', '{0}g (제작 : +{1}g)'],
+  );
+
+  // ── Règles du jeu (traduction fidèle du texte français) ──
+  ko.html['rules-body'] = `
+        <div class="rules-section">
+          <h2 class="rules-section-title">🎯 목표</h2>
+          <p>적 영웅을 모두 처치하면 승리합니다. 최대 턴 수(200)에 도달해도 게임이 끝나며, 이 경우 살아 있는 영웅이 더 많은 팀이 승리합니다.</p>
+        </div>
+
+        <div class="rules-section">
+          <h2 class="rules-section-title">⚔ 드래프트 단계</h2>
+          <ul>
+            <li><strong>밴 :</strong> 두 플레이어가 번갈아 가며 영웅을 3명씩 밴합니다(1P부터). 밴된 영웅은 선택할 수 없습니다.</li>
+            <li><strong>픽 :</strong> 플레이어는 1-2-2-2-2-1 순서로 영웅을 고릅니다(각자 5명).</li>
+            <li>게임 내 행동 순서는 역할을 따릅니다 : <strong>솔로 → 로머 → 메이지 → 딜러 → 서포터</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="rules-section">
+          <h2 class="rules-section-title">🔄 턴 진행</h2>
+          <ul>
+            <li>각 영웅은 역할 순서에 따라 자기 차례에 행동합니다.</li>
+            <li>영웅의 턴은 <strong>120초</strong>입니다. 시간이 다 되면 자동으로 턴이 넘어갑니다.</li>
+            <li>턴이 시작되면 영웅의 상점이 자동으로 열립니다.</li>
+            <li>영웅은 자기 턴에 <strong>이동</strong>, <strong>공격</strong>, <strong>스킬 사용</strong>, <strong>아이템 구매</strong>를 할 수 있습니다.</li>
+            <li>이동이나 전투 행동을 한 뒤에는 아이템을 살 수 없습니다.</li>
+          </ul>
+        </div>
+
+        <div class="rules-section">
+          <h2 class="rules-section-title">🏃 이동 (이동력)</h2>
+          <ul>
+            <li>각 영웅은 턴마다 일정한 <strong>이동력</strong>을 가집니다.</li>
+            <li><strong>상하좌우</strong> 이동 : <strong>이동력 1</strong> 소모.</li>
+            <li><strong>대각선</strong> 이동 : <strong>이동력 2</strong> 소모.</li>
+            <li>벽과 다른 영웅이 있는 칸은 지나갈 수 없습니다.</li>
+          </ul>
+        </div>
+
+        <div class="rules-section">
+          <h2 class="rules-section-title">⚔ 전투</h2>
+          <ul>
+            <li><strong>기본 공격 :</strong> 사거리 1칸(대각선 포함 인접 칸). 영웅의 AD에 비례한 물리 피해를 입히며, 대상의 방어력만큼 감소합니다.</li>
+            <li><strong>스킬 :</strong> 영웅마다 고유한 스킬이 있습니다. 피해(AP 또는 AD)를 주는 스킬도 있고, 회복·이동·효과 부여 스킬도 있습니다.</li>
+            <li><strong>생명력 흡수 :</strong> 입힌 물리 피해의 일정 비율만큼 HP를 회복합니다.</li>
+            <li>적을 처치하면 마지막 일격을 가한 영웅이 <strong>200g</strong>을 얻습니다.</li>
+          </ul>
+        </div>
+
+        <div class="rules-section">
+          <h2 class="rules-section-title">💰 경제</h2>
+          <ul>
+            <li><strong>기본 골드 :</strong> 전체 턴이 끝날 때마다 모든 영웅이 <strong>200g</strong>을 받습니다.</li>
+            <li><strong>점령 구역 (북 / 중앙 / 남) :</strong> 턴이 끝날 때 구역 안에 있는 영웅들이 <strong>500g</strong>을 머릿수대로 나누어 받습니다. <strong>로머는 이 구역에서 평소 금액의 1/3만</strong> 받습니다.</li>
+            <li><strong>전리품 칸 (로머 전용) :</strong> 게임 시작 시 특별한 칸 8개가 맵에 무작위로 배치됩니다. 로머가 그 위를 밟으면 <strong>150g</strong>을 얻고, 칸은 즉시 맵의 다른 곳으로 옮겨집니다.</li>
+          </ul>
+        </div>
+
+        <div class="rules-section">
+          <h2 class="rules-section-title">🛒 상점과 아이템</h2>
+          <ul>
+            <li>아이템은 분류별로 정리되어 있습니다 : <strong>시작, 브루저/탱커, 메이지, 딜러, 서포터, 암살자</strong>.</li>
+            <li><strong>1티어 (시작 아이템)</strong>은 바로 구매할 수 있습니다.</li>
+            <li><strong>2·3티어</strong> 아이템은 재료를 가지고 있으면 <strong>제작</strong>할 수 있고, 없으면 전체 비용으로 바로 구매합니다.</li>
+            <li>일부 아이템은 특정 역할 전용입니다 (예 : <em>이어진 우리의 이름</em> → 서포터 전용).</li>
+            <li>아이템 능력치는 구매하는 <strong>즉시</strong> 적용됩니다.</li>
+          </ul>
+        </div>
+
+        <div class="rules-section">
+          <h2 class="rules-section-title">🧩 역할</h2>
+          <ul>
+            <li><strong>솔로 :</strong> 홀로 라인을 맡는 튼튼한 영웅, 1대1 전투에 강합니다.</li>
+            <li><strong>로머 :</strong> 맵을 돌아다니며 자원을 모으는 기동형 영웅. 점령 구역 수입이 줄어듭니다.</li>
+            <li><strong>메이지 :</strong> 강력한 주문력(AP)을 가진 마법사.</li>
+            <li><strong>딜러 :</strong> 높은 물리 피해(AD), 약하지만 매우 공격적입니다.</li>
+            <li><strong>서포터 :</strong> 치유와 보호를 맡습니다. 서포터 전용 아이템을 착용할 수 있습니다.</li>
+          </ul>
+        </div>
+
+        <div class="rules-section">
+          <h2 class="rules-section-title">📊 능력치</h2>
+          <ul>
+            <li><strong>HP :</strong> 체력. 0이 되면 영웅이 처치됩니다.</li>
+            <li><strong>마나 :</strong> 스킬 사용에 필요한 자원.</li>
+            <li><strong>AD :</strong> 물리 공격력.</li>
+            <li><strong>AP :</strong> 주문력, 스킬을 강화합니다.</li>
+            <li><strong>방어력 :</strong> 받는 물리 피해를 줄입니다(% 값). 최대 80%. 방어력이 (관통으로) 음수가 되면 받는 피해가 증가합니다 : 배율 = 1 + (−방어력)^1.3 / 100 (예 : −10% → ×1.1995, −20% → ×1.338).</li>
+            <li><strong>마법 저항력 :</strong> 받는 마법 피해를 줄입니다(% 값). 최대 80%. 음수가 되면 같은 초과 관통 규칙이 적용됩니다.</li>
+            <li><strong>생명력 흡수 :</strong> 입힌 물리 피해 중 HP로 회복하는 비율(%).</li>
+            <li><strong>마나 재생 :</strong> 턴마다 회복하는 마나.</li>
+          </ul>
+        </div>
+`;
+})();

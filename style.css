@@ -14,6 +14,32 @@
   --muted: #8b949e;
 }
 
+/* Coréen : polices hangeul explicites (Segoe UI n'en a pas) */
+html:lang(ko) body {
+  font-family: 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
+  word-break: keep-all;
+}
+
+/* Sélecteur de langue (menu principal, ajouté par js/i18n.js) */
+#lang-switch {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 18px;
+}
+.lang-btn {
+  padding: 6px 14px;
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-family: inherit;
+}
+.lang-btn:hover { color: var(--text); border-color: var(--muted); }
+.lang-btn.active { color: var(--text); border-color: var(--p1); }
+
 body {
   font-family: 'Segoe UI', system-ui, sans-serif;
   background: var(--bg);
