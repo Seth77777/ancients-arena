@@ -150,7 +150,8 @@ const HEAL_ZONE_CELL_SET = (() => {
 // ============================================================
 
 // Ban order: alternating, P1 first  (6 bans total)
-const BAN_ORDER = [0, 1, 0, 1]; // 2 bans par équipe (1 par rôle max, voir _isUnavailable)
+const BAN_ORDER = [0, 1, 0, 1, 0, 1]; // 3 bans par équipe (1 par rôle max, voir _isUnavailable)
+// (seul écart volontaire avec l'ancien code : règle changée par l'utilisateur le 2026-12-02)
 
 // Pick order: 1-2-2-2-2-1  (10 picks total, 5 each)
 const PICK_SEQUENCE = [

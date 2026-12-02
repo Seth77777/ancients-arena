@@ -214,6 +214,19 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
   2v2 solo+DPT : parties décisives d'environ 25 tours. Agrandir = changer `format.roles`.
 - Vitesse mesurée : inférence 2,1 ms, décision MCTS 8/24/48 simulations = 28/82/133 ms.
 
+## Langues (FR / 한국어)
+
+- Sélecteur au menu principal ; choix mémorisé dans `localStorage.aa_lang`, appliqué au rechargement.
+- Traduction **à l'affichage uniquement** (`js/i18n.js`) : le moteur, l'IA, les tests et les
+  replays restent en français. Les noms/descriptions des données (héros, sorts, objets, runes) sont
+  remplacés en place dans HERO_TYPES/EQUIPMENT/RUNES au chargement du navigateur ; tout le reste
+  (HTML, innerHTML, journal de combat, title/placeholder, alert/confirm) passe par un
+  MutationObserver : dictionnaire exact puis gabarits `{0}` (particules coréennes `{0|이}`...).
+- Packs : `js/i18n/ko-data.js` (données), `ko-ui.js` (interface + règles), `ko-log.js`
+  (messages `addLog` du moteur). Les patch notes restent en français.
+- **Après tout ajout/modification de message `addLog` ou de héros/objet/rune** :
+  `node tools/i18n-check.mjs` (liste ce qui n'est pas traduit ; `--show` affiche tout).
+
 ## Correctifs de règles validés par l'utilisateur
 
 - (après Phase 1) `quackshot_w` « Changement de proie » : ses conditions (cible marquée, autre
@@ -242,7 +255,7 @@ se passe pour le mort.
 
 ## Règles (lues dans le code — référence pour le moteur)
 
-- **Draft** : 4 bans alternés (J1 d'abord, 1 par rôle max), picks 1-2-2-2-2-1, 1 héros par rôle
+- **Draft** : 6 bans alternés, 3 par joueur (J1 d'abord, 1 par rôle max ; 2 par joueur avant le 2026-12-02), picks 1-2-2-2-2-1, 1 héros par rôle
   (Solo, Roam, Mage, DPT, Support), rune choisie au pick.
 - **Ordre** : tour global = 10 tours de héros alternés par rôle (J1 Solo, J2 Solo, J1 Roam…).
   Héros mort ou étourdi → sauté.
