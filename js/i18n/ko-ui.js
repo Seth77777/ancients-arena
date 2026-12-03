@@ -13,7 +13,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
 
   Object.assign(ko.exact, {
     // ── Menu principal ──
-    'ver. Alpha 1.2.2 · Patch du 5 Mai 2026': 'ver. Alpha 1.2.2 · 2026년 5월 5일 패치',
+    'ver. Alpha 1.3.0 · Patch du 3 Décembre 2026': 'ver. Alpha 1.3.0 · 2026년 12월 3일 패치',
     '⚔ Draft (Local)': '⚔ 드래프트 (로컬)',
     '🌐 Jouer en ligne': '🌐 온라인 플레이',
     '📋 Infos Générales': '📋 게임 정보',
