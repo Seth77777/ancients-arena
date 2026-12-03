@@ -8,6 +8,11 @@
 import { HERO_TYPES, createHeroInstance } from './data/heroes.js';
 import { EQUIPMENT } from './data/equipment.js';
 import { RUNES } from './data/runes.js';
+import {
+  CREEP_TYPES, WAVE_ORDER, CREEP_WAVE_INTERVAL, CREEP_MOVE, creepWaveMult, LANE_IDS, CREEP_ROUTES,
+  TOWER, towerDamage, TOWER_ORIGINS, TOWER_CELLS, HEAL_ZONE_CELLS, HEAL_ZONE_PCT, QUARTER_WALLS,
+  ROAM_CREEP_GOLD_PCT, ROAM_CREEP_GOLD_UNTIL_TURN,
+} from './data/lanes.js';
 import { Rng } from './rng.js';
 
 // Collecteur de statistiques par défaut : ne fait rien (simulations).
@@ -27,7 +32,7 @@ export const MAX_TURNS   = 100;
 export const MAX_ACTIONS = 30;
 export const TURN_TIME   = 120;
 export const KILL_GOLD   = 200;
-export const PASSIVE_GOLD = 200;
+export const PASSIVE_GOLD = 150;   // patch 1.4 : 200 → 150
 export const ZONE_GOLD   = 500;
 export const START_GOLD  = 500;
 
@@ -50,46 +55,14 @@ export function buildWallSet() {
     set.add(`${i},0`); set.add(`${i},${MAP_SIZE - 1}`);
     set.add(`0,${i}`); set.add(`${MAP_SIZE - 1},${i}`);
   }
-  // Internal walls — symmetric left-right (x → 29-x) and top-bottom (y → 29-y)
-  [
-    // Top arch below Zone Nord (narrows passage to x=11-18)
-    {x:10,y:5},{x:19,y:5},
-    {x:9,y:6},{x:10,y:6},{x:19,y:6},{x:20,y:6},
-    // Bottom arch (mirror)
-    {x:10,y:24},{x:19,y:24},
-    {x:9,y:23},{x:10,y:23},{x:19,y:23},{x:20,y:23},
-    // Nord zone cover walls — flanking pillars + split low wall
-    {x:11,y:2},{x:11,y:3},   // left pillar
-    {x:18,y:2},{x:18,y:3},   // right pillar  [29-11=18]
-    {x:12,y:4},{x:13,y:4},   // left bottom wall
-    {x:16,y:4},{x:17,y:4},   // right bottom wall [29-12=17, 29-13=16]
-    // Sud zone cover walls (mirror: y → 29-y)
-    {x:11,y:26},{x:11,y:27},
-    {x:18,y:26},{x:18,y:27},
-    {x:12,y:25},{x:13,y:25},
-    {x:16,y:25},{x:17,y:25},
-    // Left outer-top diagonal
-    {x:6,y:7},{x:7,y:8},
-    // Left vertical wall — gap of 4 in the middle (y=13-16)
-    {x:5,y:9},{x:5,y:10},{x:5,y:11},{x:5,y:12},
-    {x:5,y:17},{x:5,y:18},{x:5,y:19},{x:5,y:20},
-    // Left outer-bottom diagonal
-    {x:7,y:21},{x:6,y:22},
-    // Right outer-top diagonal (mirror: 29-x)
-    {x:23,y:7},{x:22,y:8},
-    // Right vertical wall — gap of 4 in the middle (y=13-16)
-    {x:24,y:9},{x:24,y:10},{x:24,y:11},{x:24,y:12},
-    {x:24,y:17},{x:24,y:18},{x:24,y:19},{x:24,y:20},
-    // Right outer-bottom diagonal
-    {x:22,y:21},{x:23,y:22},
-    // Diamond walls centered at (14.5,14.5), double thickness — perfect symmetry
-    // Openings (2 cells wide) N/S/E/W cut through both layers
-    // Inner ring (a+b=2, corners only):
-    {x:13,y:13},{x:16,y:13},{x:13,y:16},{x:16,y:16},
-    // Outer ring (a+b=3, diagonals only):
-    {x:13,y:12},{x:16,y:12},{x:12,y:13},{x:17,y:13},
-    {x:12,y:16},{x:17,y:16},{x:13,y:17},{x:16,y:17},
-  ].forEach(({x, y}) => set.add(`${x},${y}`));
+  // Murs internes (carte 1.4 à 3 lanes, voir engine/data/lanes.js) — symétriques gauche/droite
+  // (x → 29-x) et haut/bas (y → 29-y)
+  QUARTER_WALLS.forEach(([x, y]) => {
+    set.add(`${x},${y}`); set.add(`${29 - x},${y}`);
+    set.add(`${x},${29 - y}`); set.add(`${29 - x},${29 - y}`);
+  });
+  // Tours 2×2 : infranchissables comme un mur (et le restent une fois détruites : ruines)
+  TOWER_CELLS.forEach(cells => cells.forEach(({ x, y }) => set.add(`${x},${y}`)));
   return set;
 }
 export const WALL_SET = buildWallSet();
@@ -111,32 +84,9 @@ const _INF = 0x3fffffff;
 const _NB = [];
 for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (dx || dy) _NB.push([dx, dy, (dx && dy) ? 2 : 1]);
 
-export const ZONES = [
-  // Nord: x=9-20, y=1-4, excluding cover walls
-  { id: 'N', name: 'Zone Nord', cells: (() => {
-    const r = [];
-    for (let x = 9; x <= 20; x++)
-      for (let y = 1; y <= 4; y++)
-        if (!isWall(x, y)) r.push({ x, y });
-    return r;
-  })() },
-  // Centre: ring autour du losange (distance ≤ 5 du centre, hors murs)
-  { id: 'C', name: 'Zone Centre', cells: (() => {
-    const r = [];
-    for (let x = 8; x <= 21; x++)
-      for (let y = 8; y <= 21; y++)
-        if (Math.abs(x - 14.5) + Math.abs(y - 14.5) <= 7 && !isWall(x, y)) r.push({ x, y });
-    return r;
-  })() },
-  // Sud: mirror de Nord (y → 29-y)
-  { id: 'S', name: 'Zone Sud', cells: (() => {
-    const r = [];
-    for (let x = 9; x <= 20; x++)
-      for (let y = 25; y <= 28; y++)
-        if (!isWall(x, y)) r.push({ x, y });
-    return r;
-  })() }
-];
+// Zones à gold : supprimées au patch 1.4 (l'or vient des creeps). Le tableau reste (vide) pour
+// le code qui les parcourt encore (objets « hors zone », Anneau Magique...).
+export const ZONES = [];
 
 export const ZONE_CELL_SET = new Set();
 ZONES.forEach(z => z.cells.forEach(c => ZONE_CELL_SET.add(`${c.x},${c.y}`)));
@@ -163,14 +113,14 @@ export function inZone(zone, pos) {
 }
 
 // Starting positions per player — order matches roleOrder: [Solo, Roam, Mage, DPT, Support]
-// Solo & Roam: top area, colonnes séparées (Solo joue avant Roam, pas de blocage)
-// Mage: couloir gauche/droit proche de la zone centre
-// DPT & Support: bas, colonnes séparées (DPT joue avant Support, pas de blocage)
+// Solo & Roam: coin haut (lane haute), colonnes séparées (Solo joue avant Roam, pas de blocage)
+// Mage: dans la zone de soin, au-dessus de la tour (lane du milieu)
+// DPT & Support: coin bas (lane basse), colonnes séparées
 export const SPAWN_POSITIONS = [
   // Player 0 (P1) — côté gauche
-  [{x:3,y:2},{x:1,y:2},{x:8,y:14},{x:3,y:26},{x:1,y:26}],
+  [{x:3,y:2},{x:1,y:2},{x:7,y:12},{x:3,y:27},{x:1,y:27}],
   // Player 1 (P2) — côté droit (miroir)
-  [{x:26,y:2},{x:28,y:2},{x:21,y:14},{x:26,y:26},{x:28,y:26}]
+  [{x:26,y:2},{x:28,y:2},{x:22,y:12},{x:26,y:27},{x:28,y:27}]
 ];
 
 export const SPAWN_CELL_SET = [
@@ -178,24 +128,17 @@ export const SPAWN_CELL_SET = [
   new Set(SPAWN_POSITIONS[1].map(c => `${c.x},${c.y}`))
 ];
 
-// Zones de soin — autour des spawns (25% HP manquant par tour individuel)
-// Coins (indices 0,1,3,4) : 3×3 | Midlane (index 2) : 2×2 décalé vers les côtés
-export const HEAL_ZONE_CELL_SET = (() => {
-  const cells = new Set();
-  const add = (x, y) => { if (!isWall(x, y)) cells.add(`${x},${y}`); };
-  // Spawns de coin : 3×3
-  [0, 1, 3, 4].forEach(i => {
-    [SPAWN_POSITIONS[0][i], SPAWN_POSITIONS[1][i]].forEach(({ x, y }) => {
-      for (let dx = -1; dx <= 1; dx++)
-        for (let dy = -1; dy <= 1; dy++)
-          add(x + dx, y + dy);
-    });
-  });
-  // Midlane : 2×2, côté gauche (x=3-4, y=14-15) et droit miroir (x=25-26)
-  [[3,14],[3,15],[4,14],[4,15]].forEach(([x,y]) => add(x, y));
-  [[25,14],[25,15],[26,14],[26,15]].forEach(([x,y]) => add(x, y));
-  return cells;
-})();
+// Zones de soin (patch 1.4) : une zone 6×6 par équipe, centrée sur sa tour. Elle soigne son
+// équipe (8 % des HP manquants en fin de tour, sans recharge), la tour y tire sur les ennemis,
+// et elle disparaît quand la tour est détruite.
+export const HEAL_ZONE_SETS = HEAL_ZONE_CELLS.map(cells => new Set(cells.map(c => `${c.x},${c.y}`)));
+// Toutes les cases de soin des deux équipes (affichage)
+export const HEAL_ZONE_CELL_SET = new Set([...HEAL_ZONE_SETS[0], ...HEAL_ZONE_SETS[1]]);
+
+// Type de héros générique servant de gabarit aux unités non-héros (creeps, tours) : elles ont
+// tous les champs d'un héros, pour que sorts, attaques et passifs s'y appliquent sans cas spécial.
+const UNIT_BASE_TYPE = Object.keys(HERO_TYPES).find(id =>
+  HERO_TYPES[id].roleId !== 'solo' && !HERO_TYPES[id].passive && /^(ROAM|Mage|DPT|Support) \d+$/.test(HERO_TYPES[id].name));
 
 // ============================================================
 // DRAFT CONFIGURATION
@@ -300,6 +243,12 @@ export class GameState {
 
     // Gold total gagné par équipe depuis le début
     this.teamGoldEarned = [0, 0];
+
+    // Lanes (patch 1.4) : creeps vivants, tours (index = équipe), files d'attente d'apparition
+    this.creeps     = [];
+    this.towers     = [];
+    this.creepQueue = [{ top: [], mid: [], bot: [] }, { top: [], mid: [], bot: [] }];
+    this.creepSeq   = 0;
 
     // Playing state
     this.globalTurn    = 1;
@@ -442,6 +391,10 @@ export class GameState {
     this.players[1].heroes.forEach((h, i) => { h.position = { ...SPAWN_POSITIONS[1][i] }; h.spawnPosition = { ...SPAWN_POSITIONS[1][i] }; });
 
     this._generateBrownSpots(8);
+    // Tours et première vague de creeps (tour global 1)
+    this.towers = [0, 1].map(pi => this._makeTower(pi));
+    this._enqueueWave();
+    this._spawnQueuedCreeps();
     this.phase = 'playing';
     this.heroTurnIndex = 0;
     this._startHeroTurn();
@@ -1053,19 +1006,17 @@ export class GameState {
       hero.zoneAtEndOfTurn = null;
     }
 
-    // Zone de soin — 25% des HP manquants si le héros finit son tour sur une case de soin (CD 2 tours)
-    if (hero && hero.isAlive && hero.position && HEAL_ZONE_CELL_SET.has(`${hero.position.x},${hero.position.y}`)) {
-      if ((hero.healZoneCooldown || 0) === 0) {
-        const missing = hero.maxHP - hero.currentHP;
-        if (missing > 0) {
-          const healFactor = hero.hemorrhageTurns > 0 ? 0.5 : 1;
-          const heal = Math.floor(missing * 0.35 * healFactor);
+    // Zone de soin (patch 1.4) — 8 % des HP manquants si le héros finit son tour dans la zone de
+    // sa propre tour (encore debout), sans recharge
+    if (hero && hero.isAlive && hero.position && this._inOwnHealZone(hero)) {
+      const missing = hero.maxHP - hero.currentHP;
+      if (missing > 0) {
+        const healFactor = hero.hemorrhageTurns > 0 ? 0.5 : 1;
+        const heal = Math.floor(missing * HEAL_ZONE_PCT * healFactor);
+        if (heal > 0) {
           hero.currentHP = Math.min(hero.maxHP, hero.currentHP + heal);
-          hero.healZoneCooldown = 4;
           this.addLog(`${hero.name} — Zone de soin : +${heal} HP${hero.hemorrhageTurns > 0 ? ' (hémorragie -50%)' : ''}`);
         }
-      } else {
-        this.addLog(`${hero.name} — Zone de soin en recharge (${hero.healZoneCooldown} tour${hero.healZoneCooldown > 1 ? 's' : ''})`);
       }
     }
 
@@ -1392,6 +1343,10 @@ export class GameState {
     // Bouclier Protecteur Divin : mise à jour des boucliers alliés
     this._recalcBPDShield();
 
+    // Lanes : creeps (attaques, avancée, nouvelles vagues) puis tirs des tours
+    this._creepPhase();
+    if (this.phase === 'gameover') return;
+
     this.addLog(`═══ Fin tour ${this.globalTurn - 1} ═══`);
     this.heroTurnIndex = 0;
     this._startHeroTurn();
@@ -1600,6 +1555,12 @@ export class GameState {
   // ============================================================
 
   moveHero(tx, ty) {
+    const ok = this._moveHeroCore(tx, ty);
+    if (ok) this._towerWatch();
+    return ok;
+  }
+
+  _moveHeroCore(tx, ty) {
     const hero = this.currentHero;
     if (!hero) return false;
     if (hero.rootTurns > 0)             { this.addLog(`${hero.name} est immobilisé — déplacement bloqué !`); return false; }
@@ -1730,6 +1691,9 @@ export class GameState {
     for (const p of this.players) for (const h of p.heroes) {
       if (h.isAlive && h !== cur && h.position) _block[h.position.y * MAP_SIZE + h.position.x] = 1;
     }
+    for (const c of this.creeps) {
+      if (c.isAlive && c.position) _block[c.position.y * MAP_SIZE + c.position.x] = 1;
+    }
   }
 
   // Dijkstra: orthogonal = 1 PM, diagonal = 2 PM. Heroes (allies & enemies) bloquent le passage.
@@ -1795,8 +1759,8 @@ export class GameState {
   // Toute action qui peut poser un contrôle (CC) est suivie du déclenchement automatique de la
   // Statue magique de Voodoo (patch 1.3 : le sort n'est plus un actif).
   autoAttack(targetHero) {
-    const ok = this._autoAttackCore(targetHero);
-    if (ok) this._voodooAutoStatue();
+    const ok = targetHero?.isTower ? this._attackTower(targetHero) : this._autoAttackCore(targetHero);
+    if (ok) { this._voodooAutoStatue(); this._towerWatch(); }
     return ok;
   }
 
@@ -1831,6 +1795,7 @@ export class GameState {
       const targets = this._getEnemies(attacker.playerIdx).filter(e =>
         e.position && this._manhattan(attacker.position, e.position) <= effectivePO
       );
+      if (targetHero.isTower) targets.push(targetHero);
       const bonusFlat = attacker.layiaBonusNextAttack || 0;
       attacker.layiaBonusNextAttack = 0;
       const wasEmpowered  = !!attacker.empoweredAttack;
@@ -2057,7 +2022,7 @@ export class GameState {
       // Passif Soif de vie (Hydre de Poséidon) : 1ère AA → 3% HP max physiques zone Manhattan ≤4
       if (this.autoAttacksUsed === 0 && attacker.items.includes('hydre_de_poseidon')) this._hydreSplash(attacker, targetHeroDeathPosition);
       // ── Hooks Runes (Layia) ──────────────────────────────
-      if (attacker.runeId) {
+      if (attacker.runeId && !targetHero.isCreep && !targetHero.isTower) {   // pas de runes sur creeps/tours (patch 1.4)
         attacker._r2AaThisTurn = true;
         if (targetHero.isAlive) {
           if (attacker.runeId === 'attaque_rapide') this._attaqueRapideHit(attacker, targetHero);
@@ -2382,7 +2347,7 @@ export class GameState {
     // Passif Soif de vie (Hydre de Poséidon) : 1ère AA → 3% HP max physiques zone Manhattan ≤4
     if (this.autoAttacksUsed === 0 && attacker.items.includes('hydre_de_poseidon')) this._hydreSplash(attacker, targetHeroDeathPosition);
     // ── Hooks Runes (auto-attaque — cible unique) ──────────
-    if (attacker.runeId) {
+    if (attacker.runeId && !targetHero.isCreep && !targetHero.isTower) {   // pas de runes sur creeps/tours (patch 1.4)
       attacker._r2AaThisTurn = true;
       const _rTgt = targetHero;
       if (_rTgt && _rTgt.isAlive) {
@@ -2430,9 +2395,12 @@ export class GameState {
     const hero = this.currentHero;
     if (!hero) return [];
     const effectivePO = hero.po + (hero.layiaBonusPOTurn || 0) + (hero.faenaBonusPOTurn || 0);
-    return this._getEnemies(hero.playerIdx).filter(e =>
+    const out = this._getEnemies(hero.playerIdx).filter(e =>
       this._manhattan(hero.position, e.position) <= effectivePO
     );
+    const tower = this.towers?.[1 - hero.playerIdx];
+    if (tower?.isAlive && this._towerDist(tower, hero.position) <= effectivePO) out.push(tower);
+    return out;
   }
 
   getAttackRangeCells() {
@@ -2452,8 +2420,10 @@ export class GameState {
   // ============================================================
 
   castSpell(spell, target) {
+    // Patch 1.4 : une tour ne peut jamais être la cible d'un sort
+    if (target?.hero?.isTower) { this.addLog('Cible invalide !'); return false; }
     const ok = this._castSpellCore(spell, target);
-    if (ok) this._voodooAutoStatue();
+    if (ok) { this._voodooAutoStatue(); this._towerWatch(); }
     return ok;
   }
 
@@ -4837,7 +4807,7 @@ export class GameState {
     }
 
     // ── Hooks Runes (sort) ───────────────────────────────────
-    if (caster.runeId && target.playerIdx !== caster.playerIdx && target.isAlive) {
+    if (caster.runeId && target.playerIdx !== caster.playerIdx && target.isAlive && !target.isCreep) {
       // Rune 5 — Décharge : 2e sort sur même cible → bonus magique
       if (caster.runeId === 'decharge' && !(caster.runeCd > 0)) {
         caster._r5SpellHits[target.instanceId] = (caster._r5SpellHits[target.instanceId] || 0) + 1;
@@ -4951,6 +4921,8 @@ export class GameState {
 
   _applyDamage(target, damage, attacker, dmgType = 'physical', rawDamage = null, _fromCouronne = false) {
     const _preResDmg = damage; // valeur pré-boucliers, utilisée pour passif Catalyseur
+    // Patch 1.4 : les runes ne s'appliquent pas aux creeps ni aux tours (dans les deux sens)
+    const _unit = !!(target.isCreep || target.isTower || attacker?.isCreep || attacker?.isTower);
     if ((target.invincibleTurnsLeft || 0) > 0) {
       this.addLog(`${target.name} est invincible — dégâts annulés !`);
       return;
@@ -4978,7 +4950,7 @@ export class GameState {
       damage = Math.floor(damage * (1 + 0.02 * attacker.masqueStacks));
     }
     // Rune Attaque Rapide : +12 % de dégâts sur la cible marquée
-    if (attacker?.runeId === 'attaque_rapide' && attacker._r1BonusTarget === target.instanceId && damage > 0) {
+    if (!_unit && attacker?.runeId === 'attaque_rapide' && attacker._r1BonusTarget === target.instanceId && damage > 0) {
       damage = Math.floor(damage * 1.12);
       attacker._r1LastDmgTurn = this.globalTurn;
     }
@@ -4993,16 +4965,16 @@ export class GameState {
       damage = Math.floor(damage * 1.2);
     }
     // Rune Collecteur d'Âme : +20% dégâts si cible < 40% HP max
-    if (attacker?.runeId === 'collecteur_dames' && target.currentHP < target.maxHP * 0.4 && damage > 0) {
+    if (!_unit && attacker?.runeId === 'collecteur_dames' && target.currentHP < target.maxHP * 0.4 && damage > 0) {
       damage = Math.floor(damage * 1.2);
     }
     // Rune 16 — Première Touche : activation + 7% dégâts (dès le 1er hit)
-    if (attacker && target.playerIdx !== attacker.playerIdx && damage > 0 && attacker.runeId === 'premiere_touche') {
+    if (!_unit && attacker && target.playerIdx !== attacker.playerIdx && damage > 0 && attacker.runeId === 'premiere_touche') {
       if (!(attacker.runeCd > 0)) { attacker.runeCd = 4; attacker._r16Active = true; }
       if (attacker._r16Active) damage = Math.floor(damage * 1.07);
     }
     // Rune 14 — Gardien : réduction 30% des dégâts reçus si allié a activé la protection
-    if ((target._guardianReductionTurns || 0) > 0) damage = Math.floor(damage * 0.7);
+    if (!_unit && (target._guardianReductionTurns || 0) > 0) damage = Math.floor(damage * 0.7);
     // Passif Toucher Magique (casque_necrometien) : +1 PM une fois par sort sur dégât magique
     if (dmgType === 'magical' && this._toucherMagiqueReady) {
       this.movementLeft += 1;
@@ -5056,7 +5028,10 @@ export class GameState {
       damage -= _msAbs;
       if (_msAbs > 0) this.addLog(`${target.name} — Bouclier Antimagie : absorbe ${_msAbs}`);
     }
-    if (attacker && target.playerIdx !== attacker.playerIdx && damage > 0) {
+    if (attacker && target.playerIdx !== attacker.playerIdx && damage > 0 && _unit) {
+      // Creeps / tours : seulement le suivi « a infligé des dégâts » (pas de statistiques ni de runes)
+      attacker.dealtDamageLastTurn = true;
+    } else if (attacker && target.playerIdx !== attacker.playerIdx && damage > 0) {
       attacker.dealtDamageLastTurn = true;
       this.stats.addDamage(attacker.id, damage, dmgType);
       // Contribution tracking pour les assistances
@@ -5104,7 +5079,7 @@ export class GameState {
     }
 
     // ── Rune 14 — Gardien : tracker dégâts reçus par les alliés ──
-    if (damage > 0 && attacker && target.playerIdx !== (attacker?.playerIdx ?? -1)) {
+    if (!_unit && damage > 0 && attacker && target.playerIdx !== (attacker?.playerIdx ?? -1)) {
       this._turnDmgReceived = this._turnDmgReceived || {};
       this._turnDmgReceived[target.instanceId] = (this._turnDmgReceived[target.instanceId] || 0) + damage;
       const _guardianAllies = this._getAllies(target.playerIdx).filter(a =>
@@ -5158,6 +5133,8 @@ export class GameState {
         }
       }
     }
+    // Tour (patch 1.4) : attaquer un héros en étant tous les deux dans la zone de sa tour → aggro
+    if (!_unit && attacker && damage > 0 && target.playerIdx !== attacker.playerIdx) this._checkTowerAggro(attacker, target);
     if (damage > 0) target.tookDmgThisGlobalTurn = true;
     target.currentHP -= damage;
     // Passif Points de rage (Sinys) : 35% des dégâts encaissés alimentent la rage (sans cap)
@@ -5222,7 +5199,7 @@ export class GameState {
       }
     }
     // Passif Boule de Piques / Armure de Stal'noth : renvoi de dégâts physiques
-    if (dmgType === 'physical' && damage > 0 && attacker && attacker.isAlive && attacker.playerIdx !== target.playerIdx) {
+    if (dmgType === 'physical' && damage > 0 && attacker && attacker.isAlive && !attacker.isTower && attacker.playerIdx !== target.playerIdx) {
       if (target.items?.includes('boule_de_piques') || target.items?.includes('armure_de_stalnoth')) {
         const reflectPct = target.items?.includes('armure_de_stalnoth')
           ? (20 + Math.max(0, target.armor * 0.2)) / 100
@@ -5250,6 +5227,10 @@ export class GameState {
         && target.currentHP > 0 && target.currentHP <= Math.floor(target.maxHP * 0.05)) {
       this.addLog(`${attacker.name} — Exécution : ${target.name} éliminé !`);
       target.currentHP = 0;
+    }
+    if (target.currentHP <= 0 && target.isAlive !== false && (target.isCreep || target.isTower)) {
+      this._onUnitDeath(target, attacker);
+      return;
     }
     if (target.currentHP <= 0 && target.isAlive !== false) {
       target.currentHP = 0;
@@ -5280,7 +5261,7 @@ export class GameState {
           }
         });
       }
-      if (attacker) {
+      if (attacker && !attacker.isCreep && !attacker.isTower) {
         this._giveGold(attacker, KILL_GOLD);
         this.addLog(`+${KILL_GOLD}g pour ${attacker.name} (kill)`);
         if (attacker.passive === 'skjer_passive') {
@@ -5294,6 +5275,300 @@ export class GameState {
         }
       }
     }
+  }
+
+  // ============================================================
+  // LANES — CREEPS ET TOURS (patch 1.4)
+  // ============================================================
+
+  // Unité non-héros (creep, tour) : construite sur le gabarit d'un héros générique pour avoir
+  // tous ses champs (statuts, DoT, boucliers...), puis vidée de son kit.
+  _makeUnit(playerIdx, instanceId, name, s) {
+    const u = createHeroInstance(UNIT_BASE_TYPE, playerIdx, -1, null);
+    Object.assign(u, {
+      id: instanceId, instanceId, name, role: '', roleId: 'unit', roleOrder: 99, slotIdx: -1,
+      passive: null, spells: [], cooldowns: {}, items: [], gold: 0, totalGoldEarned: 0,
+      maxHP: s.hp, currentHP: s.hp, maxMana: 0, currentMana: 0, hpRegen: 0, manaRegen: 0,
+      ad: s.dmg || 0, ap: 0, armor: s.armor || 0, mr: s.mr || 0, lifeSteal: 0,
+      pm: 0, po: s.range || 0, portrait: null, runeId: null,
+    });
+    return u;
+  }
+
+  _makeTower(pi) {
+    const o = TOWER_ORIGINS[pi];
+    const t = this._makeUnit(pi, `tower_${pi}`, `${TOWER.name} J${pi + 1}`, { hp: TOWER.hp, armor: TOWER.armor, mr: TOWER.mr });
+    t.isTower  = true;
+    t.cells    = TOWER_CELLS[pi].map(c => ({ ...c }));
+    t.position = { x: o.x, y: o.y };
+    return t;
+  }
+
+  _spawnCreep(pi, lane, type, wave) {
+    const T = CREEP_TYPES[type], m = creepWaveMult(wave);
+    const c = this._makeUnit(pi, `creep_${this.creepSeq++}`, T.name,
+      { hp: T.hp * m, dmg: T.dmg * m, armor: T.armor, mr: T.mr, range: T.range });
+    c.isCreep   = true;
+    c.creepType = type;
+    c.lane      = lane;
+    c.wave      = wave;
+    c.dmgType   = T.dmgType;
+    c.routeIdx  = 0;
+    c.position  = { ...CREEP_ROUTES[pi][lane][0] };
+    this.creeps.push(c);
+    return c;
+  }
+
+  // Vague du tour global courant : 6 creeps par lane et par équipe, en file d'attente
+  _enqueueWave() {
+    const wave = Math.floor((this.globalTurn - 1) / CREEP_WAVE_INTERVAL) + 1;
+    for (const pi of [0, 1]) for (const lane of LANE_IDS)
+      for (const type of WAVE_ORDER) this.creepQueue[pi][lane].push({ type, wave });
+    this.addLog(`⚔ Vague ${wave} de creeps (×${creepWaveMult(wave)} HP et dégâts)`);
+  }
+
+  // Fait apparaître les creeps en attente, un par un, en gardant une case d'écart dans la file :
+  // chaque nouveau creep avance aussitôt jusqu'à une case derrière celui qui le précède.
+  _spawnQueuedCreeps() {
+    for (const pi of [0, 1]) for (const lane of LANE_IDS) {
+      const q = this.creepQueue[pi][lane];
+      const start = CREEP_ROUTES[pi][lane][0];
+      while (q.length) {
+        if (this.getHeroAt(start.x, start.y)) break;
+        if (this.creeps.some(c => c.isAlive && c.playerIdx === pi && c.lane === lane && c.routeIdx === 1 && this._creepOnRoute(c))) break;
+        const { type, wave } = q.shift();
+        const c = this._spawnCreep(pi, lane, type, wave);
+        this._creepAdvance(c, CREEP_MOVE);
+      }
+    }
+  }
+
+  _creepOnRoute(c) {
+    const q = CREEP_ROUTES[c.playerIdx][c.lane][c.routeIdx];
+    return !!(q && c.position && q.x === c.position.x && q.y === c.position.y);
+  }
+
+  // Un pas le long de la route (ou vers elle si un sort l'en a écarté). false = bloqué.
+  _creepStep(c) {
+    const r = CREEP_ROUTES[c.playerIdx][c.lane];
+    const p = c.position;
+    let next, nextIdx;
+    if (this._creepOnRoute(c)) {
+      if (c.routeIdx + 1 >= r.length) return false;
+      nextIdx = c.routeIdx + 1;
+      next = r[nextIdx];
+    } else {
+      // Écarté de sa route : rejoint la case de route la plus proche (la plus avancée à égalité)
+      let best = 0, bd = Infinity;
+      for (let i = 0; i < r.length; i++) {
+        const d = this._chebyshev(p, r[i]);
+        if (d < bd || (d === bd && i > best)) { bd = d; best = i; }
+      }
+      c.routeIdx = best;
+      next = { x: p.x + Math.sign(r[best].x - p.x), y: p.y + Math.sign(r[best].y - p.y) };
+      nextIdx = (next.x === r[best].x && next.y === r[best].y) ? best : -1;
+    }
+    if (isWall(next.x, next.y) || this.getHeroAt(next.x, next.y)) return false;
+    // Une case d'écart avec le creep allié qui le précède dans la file
+    if (nextIdx >= 0 && this.creeps.some(o => o !== c && o.isAlive && o.playerIdx === c.playerIdx && o.lane === c.lane
+        && o.routeIdx === nextIdx + 1 && this._creepOnRoute(o))) return false;
+    c.position = { x: next.x, y: next.y };
+    if (nextIdx >= 0) c.routeIdx = nextIdx;
+    return true;
+  }
+
+  // Avance de `steps` cases au plus ; s'arrête dès qu'une cible est à portée
+  _creepAdvance(c, steps) {
+    for (let s = 0; s < steps; s++) {
+      if (this._creepTarget(c)) return;
+      if (!this._creepStep(c)) return;
+    }
+  }
+
+  _towerDist(tower, p) {
+    let d = Infinity;
+    for (const q of tower.cells) d = Math.min(d, this._manhattan(p, q));
+    return d;
+  }
+  _nearestTowerCell(tower, p) {
+    let best = tower.cells[0];
+    for (const q of tower.cells) if (this._manhattan(p, q) < this._manhattan(p, best)) best = q;
+    return best;
+  }
+
+  // Cible d'un creep : tour, puis héros, puis creep — seulement à portée (il ne poursuit pas),
+  // le plus proche d'abord.
+  _creepTarget(c) {
+    if (!c.isAlive || !c.position) return null;
+    const enemyPi = 1 - c.playerIdx;
+    const tower = this.towers[enemyPi];
+    if (tower?.isAlive && this._towerDist(tower, c.position) <= c.po
+        && this._hasLineOfSight(c.position, this._nearestTowerCell(tower, c.position), false)) return tower;
+    const pick = list => {
+      let best = null, bd = Infinity;
+      for (const u of list) {
+        if (!u.isAlive || !u.position) continue;
+        const d = this._manhattan(c.position, u.position);
+        if (d > c.po || d >= bd) continue;
+        if (!this._hasLineOfSight(c.position, u.position, false)) continue;
+        best = u; bd = d;
+      }
+      return best;
+    };
+    return pick(this.players[enemyPi].heroes) || pick(this.creeps.filter(o => o.playerIdx === enemyPi));
+  }
+
+  _creepStunned(c) { return (c.statusEffects || []).some(e => e.type === 'stun' && e.turns > 0); }
+
+  // Fin de tour global : DoT des creeps, attaques simultanées, avancée, nouvelle vague, tours
+  _creepPhase() {
+    // DoT sur les creeps et les tours
+    for (const u of [...this.creeps, ...this.towers]) {
+      if (!u.isAlive || !u.dots?.length) continue;
+      u.dots.forEach(dot => {
+        if (!u.isAlive) return;
+        const t = dot.type || 'magical';
+        this._applyDamage(u, t === 'raw' ? dot.dmgPerTurn : this._reduceDmg(dot.dmgPerTurn, t, u), dot.caster, t);
+        dot.turns--;
+      });
+      u.dots = u.dots.filter(d => d.turns > 0);
+    }
+
+    // 1. Attaques : cibles choisies sur l'état de départ, dégâts appliqués ensuite (simultané)
+    const attacks = [];
+    for (const c of this.creeps) {
+      if (!c.isAlive || this._creepStunned(c)) continue;
+      const t = this._creepTarget(c);
+      if (t) attacks.push([c, t]);
+    }
+    const attacked = new Set(attacks.map(a => a[0]));
+    for (const [c, t] of attacks) {
+      if (!t.isAlive) continue;
+      const dmg = this._reduceDmg(c.ad, c.dmgType, t);
+      this._applyDamage(t, dmg, c, c.dmgType);
+      if (!t.isCreep) this.addLog(`${c.name} (J${c.playerIdx + 1}) → ${t.name} : −${dmg}`);
+    }
+
+    // 2. Avancée case par case : à chaque pas, une équipe avance toute sa file (de la tête à la
+    //    queue) puis l'autre ; l'équipe qui commence alterne à chaque pas et à chaque tour, pour
+    //    qu'aucun camp ne prenne l'avantage du terrain. Ceux qui ont attaqué, étourdis ou
+    //    immobilisés ne bougent pas ; un ralentissement retire des pas.
+    const movers = this.creeps
+      .filter(c => c.isAlive && !attacked.has(c) && !this._creepStunned(c) && !(c.rootTurns > 0))
+      .sort((a, b) => b.routeIdx - a.routeIdx);
+    const stepsLeft = new Map(movers.map(c => {
+      const slow = (c.statusEffects || []).filter(e => e.type === 'slow' && e.turns > 0)
+        .reduce((s, e) => s + (e.pmReduction || 0), 0);
+      return [c, Math.max(0, CREEP_MOVE - slow)];
+    }));
+    for (let s = 0; s < CREEP_MOVE; s++) {
+      const first = (this.globalTurn + s) % 2;
+      for (const pi of [first, 1 - first]) for (const c of movers) {
+        if (c.playerIdx !== pi || !c.isAlive || stepsLeft.get(c) <= 0) continue;
+        if (this._creepTarget(c) || !this._creepStep(c)) { stepsLeft.set(c, 0); continue; }
+        stepsLeft.set(c, stepsLeft.get(c) - 1);
+      }
+    }
+
+    // Statuts des creeps : décompte
+    for (const c of this.creeps) {
+      if (!c.isAlive) continue;
+      c.statusEffects = (c.statusEffects || []).map(e => ({ ...e, turns: e.turns - 1 })).filter(e => e.turns > 0);
+      if (c.rootTurns > 0) c.rootTurns--;
+      if (c.hemorrhageTurns > 0) c.hemorrhageTurns--;
+    }
+
+    // 3. Nouvelle vague (tours 1, 5, 9, 13...) et apparitions en attente
+    if ((this.globalTurn - 1) % CREEP_WAVE_INTERVAL === 0) this._enqueueWave();
+    this._spawnQueuedCreeps();
+
+    // 4. Tours : creeps ennemis dans la zone ; héros ennemis s'ils ont l'aggro ou s'il n'y a pas de creep
+    for (const tower of this.towers) {
+      if (!tower.isAlive) continue;
+      const pi = tower.playerIdx;
+      const enemyCreeps = this.creeps.filter(c => c.isAlive && c.playerIdx !== pi && this._inHealZone(pi, c.position));
+      const heroes = this.players[1 - pi].heroes.filter(h => h.isAlive && this._inHealZone(pi, h.position)
+        && (h._towerAggro || !enemyCreeps.length));
+      for (const t of [...enemyCreeps, ...heroes]) this._towerShoot(tower, t);
+    }
+
+    this.creeps = this.creeps.filter(c => c.isAlive);
+    this._towerWatch(false);
+    this._checkGameOver();
+  }
+
+  _inHealZone(pi, pos) { return !!pos && HEAL_ZONE_SETS[pi].has(`${pos.x},${pos.y}`); }
+  _inOwnHealZone(hero) { return !!this.towers[hero.playerIdx]?.isAlive && this._inHealZone(hero.playerIdx, hero.position); }
+  _enemyCreepsInZone(pi) { return this.creeps.some(c => c.isAlive && c.playerIdx !== pi && this._inHealZone(pi, c.position)); }
+
+  _towerShoot(tower, t) {
+    if (!tower.isAlive || !t.isAlive) return;
+    const dmg = this._reduceDmg(towerDamage(this.globalTurn), 'physical', t);
+    this._applyDamage(t, dmg, tower, 'physical');
+    if (!t.isCreep) this.addLog(`🏰 ${tower.name} → ${t.name} : −${dmg} dégâts physiques`);
+  }
+
+  // Attaquer un héros alors que l'attaquant ET sa cible sont dans la zone de la tour de la cible :
+  // la tour prend l'attaquant pour cible (tir immédiat, puis à chaque tour) jusqu'à ce qu'il sorte.
+  _checkTowerAggro(attacker, target) {
+    if (attacker.isCreep || attacker.isTower || target.isCreep || target.isTower) return;
+    const tower = this.towers[target.playerIdx];
+    if (!tower?.isAlive || !this._inHealZone(target.playerIdx, attacker.position) || !this._inHealZone(target.playerIdx, target.position)) return;
+    if (!attacker._towerAggro) {
+      attacker._towerAggro = true;
+      attacker._towerAggroNew = true;
+      this.addLog(`🏰 ${tower.name} prend ${attacker.name} pour cible !`);
+    }
+  }
+
+  // Après chaque action : entrées dans une zone ennemie (tir si aucun creep ennemi dans la zone ou
+  // si le héros a l'aggro), nouvelles aggros (tir immédiat), sorties de zone (fin de l'aggro).
+  _towerWatch(shoot = true) {
+    if (this.phase !== 'playing') return;
+    for (const tower of this.towers) {
+      const pi = tower.playerIdx;
+      for (const h of this.players[1 - pi].heroes) {
+        const inside = tower.isAlive && h.isAlive && this._inHealZone(pi, h.position);
+        if (!inside) { h._inTowerZone = false; h._towerAggro = false; h._towerAggroNew = false; continue; }
+        const entered = !h._inTowerZone;
+        h._inTowerZone = true;
+        if (!shoot) continue;
+        if (h._towerAggroNew) { h._towerAggroNew = false; this._towerShoot(tower, h); continue; }
+        if (entered && (h._towerAggro || !this._enemyCreepsInZone(pi))) this._towerShoot(tower, h);
+      }
+    }
+    this.creeps = this.creeps.filter(c => c.isAlive);
+    this._checkGameOver();
+  }
+
+  // Mort d'un creep (or au dernier coup d'un héros) ou destruction d'une tour
+  _onUnitDeath(u, attacker) {
+    u.currentHP = 0;
+    u.isAlive   = false;
+    if (u.isTower) {
+      this.addLog(`🏰 ${u.name} détruite ! La zone de soin du Joueur ${u.playerIdx + 1} disparaît`);
+      return;
+    }
+    u.position = null;
+    const killer = attacker && !attacker.isCreep && !attacker.isTower && attacker.playerIdx !== u.playerIdx ? attacker : null;
+    if (!killer) return;
+    let gold = CREEP_TYPES[u.creepType].gold;
+    if (killer.roleId === 'roam' && this.globalTurn <= ROAM_CREEP_GOLD_UNTIL_TURN) gold = Math.floor(gold * ROAM_CREEP_GOLD_PCT);
+    this._giveGold(killer, gold);
+    killer.creepKills = (killer.creepKills || 0) + 1;
+    this.addLog(`${killer.name} achève ${u.name} : +${gold}g`);
+  }
+
+  // Attaque de base sur une tour : seule façon de l'endommager (attaques renforcées comprises)
+  _attackTower(tower) {
+    const hero = this.currentHero;
+    if (!hero || !hero.position || !tower.isAlive) return false;
+    if (tower.playerIdx === hero.playerIdx) { this.addLog('Cible alliée !'); return false; }
+    const saved = tower.position;
+    tower.position = { ...this._nearestTowerCell(tower, hero.position) };
+    let ok = false;
+    try { ok = this._autoAttackCore(tower); } finally { tower.position = saved; }
+    return ok;
   }
 
   // ============================================================
@@ -5327,7 +5602,7 @@ export class GameState {
     }
   }
 
-  // Ligne de vue — Bresenham. Murs et héros (sauf from/to) bloquent.
+  // Ligne de vue — Bresenham. Murs et héros (sauf from/to) bloquent ; les creeps ne bloquent pas.
   _hasLineOfSight(from, to, blockHeroes = true) {
     if (from.x === to.x && from.y === to.y) return true;
     let x = from.x, y = from.y;
@@ -5340,7 +5615,7 @@ export class GameState {
       if (e2 <  dx) { err += dx; y += sy; }
       if (x === to.x && y === to.y) return true;
       if (isWall(x, y)) return false;
-      if (blockHeroes && this.getHeroAt(x, y)) return false;
+      if (blockHeroes && this._heroOnlyAt(x, y)) return false;
       if (this.hateWalls?.some(w => w.cells.some(c => c.x === x && c.y === y))) return false;
     }
   }
@@ -5674,14 +5949,37 @@ export class GameState {
     caster.echoDuCoeurCharges = 0;
     return charges;
   }
-  _getEnemies(playerIdx)    { return this.players[1 - playerIdx].heroes.filter(h => h.isAlive); }
+  // Ennemis : héros ET creeps adverses (patch 1.4 : sorts, attaques et objets touchent les creeps).
+  // Alliés : héros seulement (les soins/boucliers alliés ne visent pas les creeps).
+  _getEnemies(playerIdx) {
+    const out = this.players[1 - playerIdx].heroes.filter(h => h.isAlive);
+    for (const c of this.creeps) if (c.isAlive && c.playerIdx !== playerIdx) out.push(c);
+    return out;
+  }
+  _getEnemyHeroes(playerIdx) { return this.players[1 - playerIdx].heroes.filter(h => h.isAlive); }
   _getAllies(playerIdx)      { return this.players[playerIdx].heroes.filter(h => h.isAlive); }
 
+  // Unité vivante sur la case : héros ou creep (les deux bloquent le passage et sont ciblables)
   getHeroAt(x, y) {
+    const h = this._heroOnlyAt(x, y);
+    if (h) return h;
+    for (const c of this.creeps)
+      if (c.isAlive && c.position && c.position.x === x && c.position.y === y) return c;
+    return null;
+  }
+  _heroOnlyAt(x, y) {
     for (const p of this.players)
       for (const h of p.heroes)
         if (h.isAlive && h.position && h.position.x === x && h.position.y === y)
           return h;
+    return null;
+  }
+
+  // Héros, creep ou tour par identifiant (actions sérialisées : ATTACK / CAST)
+  getUnitById(id) {
+    for (const p of this.players) for (const h of p.heroes) if (h && h.instanceId === id) return h;
+    for (const c of this.creeps) if (c.instanceId === id) return c;
+    for (const t of this.towers) if (t.instanceId === id) return t;
     return null;
   }
 
@@ -5809,13 +6107,13 @@ export class GameState {
         } else if (eff.type === 'slow') {
           const _slowEff = { ...eff };
           // Rune 15 — Triangle Glacial : +1 tour sur les ralentissements du caster
-          if (this.currentHero?.runeId === 'triangle_glacial') _slowEff.turns = (_slowEff.turns || 1) + 1;
+          if (this.currentHero?.runeId === 'triangle_glacial' && !t.isCreep) _slowEff.turns = (_slowEff.turns || 1) + 1;
           (t.statusEffects = t.statusEffects || []).push(_slowEff);
-          this.addLog(`${t.name} perd ${_slowEff.pmReduction} PM au prochain tour${this.currentHero?.runeId === 'triangle_glacial' ? ' (Triangle Glacial)' : ''}`);
+          this.addLog(`${t.name} perd ${_slowEff.pmReduction} PM au prochain tour${this.currentHero?.runeId === 'triangle_glacial' && !t.isCreep ? ' (Triangle Glacial)' : ''}`);
           if (this.currentHero) { if (!t.debuffContributors) t.debuffContributors = {}; t.debuffContributors[this.currentHero.id] = this.globalTurn; }
           debuffApplied = true;
           // Rune 13 — Retour de Bâton : activation sur slow
-          if (this.currentHero?.runeId === 'retour_de_baton' && !(this.currentHero.runeCd > 0)) {
+          if (this.currentHero?.runeId === 'retour_de_baton' && !(this.currentHero.runeCd > 0) && !t.isCreep) {
             this.currentHero.armor += 20; this.currentHero.mr += 20;
             this.currentHero._r13Active = true; this.currentHero._r13TurnsLeft = 2;
             this.currentHero.runeCd = 5;
@@ -5844,7 +6142,7 @@ export class GameState {
           if (this.currentHero) { if (!t.debuffContributors) t.debuffContributors = {}; t.debuffContributors[this.currentHero.id] = this.globalTurn; }
           debuffApplied = true;
           // Rune 13 — Retour de Bâton : activation sur root
-          if (this.currentHero?.runeId === 'retour_de_baton' && !(this.currentHero.runeCd > 0)) {
+          if (this.currentHero?.runeId === 'retour_de_baton' && !(this.currentHero.runeCd > 0) && !t.isCreep) {
             this.currentHero.armor += 20; this.currentHero.mr += 20;
             this.currentHero._r13Active = true; this.currentHero._r13TurnsLeft = 2;
             this.currentHero.runeCd = 5;
@@ -5974,6 +6272,10 @@ export class GameState {
     return JSON.stringify({
       phase:              this.phase,
       players:            this.players.map(p => ({ ...p, heroes: p.heroes.map(serHero) })),
+      creeps:             this.creeps.map(serHero),
+      towers:             this.towers.map(serHero),
+      creepQueue:         this.creepQueue,
+      creepSeq:           this.creepSeq,
       draft:              { ...this.draft, banned: [...this.draft.banned] },
       brownSpots:         this.brownSpots,
       pibotBatteries:     this.pibotBatteries,
@@ -6010,6 +6312,10 @@ export class GameState {
 
     this.phase              = s.phase;
     this.players            = s.players;
+    this.creeps             = s.creeps || [];
+    this.towers             = s.towers || [];
+    this.creepQueue         = s.creepQueue || [{ top: [], mid: [], bot: [] }, { top: [], mid: [], bot: [] }];
+    this.creepSeq           = s.creepSeq || 0;
     this.draft              = { ...s.draft, banned: new Set(s.draft.banned) };
     this.brownSpots         = s.brownSpots;
     this.pibotBatteries     = s.pibotBatteries || [];
@@ -6058,7 +6364,7 @@ export class GameState {
 
     // Les Set par héros (Cupidon/Titan's Heart/Fenino...) sont déjà de vrais Set à ce stade — voir
     // _setAwareReviver, appliqué par JSON.parse ci-dessus avant même d'arriver ici.
-    all.forEach(h => {
+    [...all, ...this.creeps, ...this.towers].forEach(h => {
       if (h.dots) h.dots = h.dots.map(d => ({ ...d, caster: byId(d.casterId) }));
     });
 
