@@ -1,28 +1,28 @@
 {
-  "_doc": "Configuration du pipeline AlphaZero (tools/az/run.js). Tous les chemins de données sont sur D: (C: est à l'étroit). Format réduit d'abord, puis agrandir en changeant format.roles.",
-  "root": "D:/AncientsArena-AI",
+  "_doc": "Configuration du pipeline AlphaZero (tools/az/run.js). Données sur D: (C: est à l'étroit). Format 5v5 direct (décision utilisateur 2026-11-15 : le 2v2 n'apprend ni les rôles absents ni le jeu d'équipe). Un dossier par format pour ne jamais mélanger les données.",
+  "root": "D:/AncientsArena-AI/5v5",
   "python": "D:/AncientsArena-AI/venv/Scripts/python.exe",
-  "format": { "roles": ["solo", "dpt"] },
+  "format": { "roles": ["solo", "roam", "mage", "dpt", "support"] },
   "workers": 6,
   "bootstrap": {
-    "_doc": "Génération 0 : imitation du PlannerBot (parties planner contre planner, ε-aléatoire), pour ne pas partir d'un réseau aléatoire sur un CPU de portable.",
-    "games": 300,
+    "_doc": "Génération 1 : imitation du PlannerBot (parties planner contre planner, ε-aléatoire), pour ne pas partir d'un réseau aléatoire sur un CPU de portable.",
+    "games": 100,
     "epsilon": 0.1,
     "plannerBudgetMs": 40,
-    "trainSteps": 3000
+    "trainSteps": 1500
   },
   "selfplay": {
-    "gamesPerGen": 120,
-    "sims": 48,
+    "gamesPerGen": 50,
+    "sims": 32,
     "cPuct": 1.5,
     "dirichletAlpha": 0.3,
     "dirichletEps": 0.25,
-    "tempActions": 40,
+    "tempActions": 60,
     "determinizations": 2,
-    "maxActions": 2500
+    "maxActions": 8000
   },
   "train": {
-    "steps": 1500,
+    "steps": 750,
     "batch": 128,
     "lr": 0.001,
     "window": 150000,
@@ -30,8 +30,8 @@
     "blocks": 4
   },
   "gating": {
-    "games": 400,
+    "games": 200,
     "threshold": 0.55,
-    "sims": 24
+    "sims": 16
   }
 }
