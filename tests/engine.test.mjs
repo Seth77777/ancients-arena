@@ -30,7 +30,11 @@ test('même graine + mêmes actions = même RNG ; graine différente = parties d
   assert.notEqual(a.hash(), c.hash());
 });
 
-test('cohérence avec le jeu actuel : ancien game.js et nouveau moteur donnent les mêmes états', () => {
+// Retiré au patch 1.3 : ce test a validé la réécriture du moteur (Phase 1) en comparant chaque état
+// à la copie figée de l'ancien js/game.js. Le patch 1.3 change une quarantaine de règles (héros,
+// objets, runes) : les deux moteurs ne peuvent plus donner les mêmes états. La copie figée reste
+// utilisée pour la recherche de chemin (test suivant), dont les règles n'ont pas changé.
+test.skip('cohérence avec le jeu actuel : ancien game.js et nouveau moteur donnent les mêmes états', () => {
   // Les deux moteurs reçoivent exactement les mêmes actions et la même suite aléatoire ;
   // l'état complet (hash) est comparé après CHAQUE action.
   for (const seed of [11, 12, 13, 14]) {
@@ -62,6 +66,8 @@ test('recherche de chemin optimisée = version d\'origine (cases atteignables, c
       maxActions: 3000,
       onApplied: () => {
         if (g.phase !== 'playing' || !g.currentHero?.position || (++step % 3)) return; // 1 état sur 3
+        // (patch 1.3) héros enfermé dans une Glyphe Ultime : règle nouvelle, absente de l'ancien code
+        if (g._trappingUltimateGlyph(g.currentHero)) return;
         states++;
         for (const bt of [true, false]) {
           const a = new Set(L.getReachableCells.call(g, bt).map(key));

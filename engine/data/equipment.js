@@ -105,7 +105,7 @@ export const EQUIPMENT = {
   coeur_de_courage:     { tier: 2, categories: [], name: 'Cœur de Courage',        icon: 'img/items/coeur_de_courage.png',     combineCost: 350, recipe: ['mana_necklace'],
                           stats: { manaRegenPct: 50 } },
 
-  couronne_princiere:   { tier: 3, categories: ['support', 'mage'], name: 'Couronne Princière',    icon: 'img/items/couronne_princiere.png',   combineCost: 300,
+  couronne_princiere:   { tier: 3, categories: ['support', 'mage'], name: 'Couronne Princière',    icon: 'img/items/couronne_princiere.png',   combineCost: 160,
                           recipe: ['feu_follet', 'miroir_de_vie'],
                           stats: { ap: 50, cdReduction: 1, manaRegenPct: 125, pm: 1 },
                           passive: 'Vos alliés à 6 cases ou moins gagnent +1 PM au début de leur tour de jeu.' },
@@ -113,7 +113,7 @@ export const EQUIPMENT = {
   enchanteur_rouge:     { tier: 3, categories: ['support', 'bruiser'], name: 'Enchanteur Rouge', icon: 'img/items/enchanteur_rouge.png',     combineCost: 450,
                           recipe: ['feu_follet', 'coeur_de_courage'],
                           stats: { maxHP: 250, healEfficiency: 15, pm: 1, manaRegenPct: 100 },
-                          passive: 'Aura — Vos alliés à moins de 7 cases gagnent +30 AD et +30 AP. (Se recalcule à chaque fin de tour ou achat d\'item.)' },
+                          passive: 'Aura — Vos alliés à moins de 7 cases gagnent +30 AD, +30 AP et +1 attaque de base par tour. (Se recalcule à chaque fin de tour ou achat d\'item.)' },
 
   protection_divine:    { tier: 3, categories: ['support'], name: 'Protection Divine',      icon: 'img/items/protection_divine.png',    combineCost: 200,
                           recipe: ['coeur_de_courage', 'baton_magique'],
@@ -130,10 +130,10 @@ export const EQUIPMENT = {
                                stats: { maxHP: 300, cdReduction: 1, armor: 10, mr: 10 },
                                passive: 'Au début de chaque tour global, vos alliés à 6 cases ou moins gagnent un bouclier égal à 1,5% de vos HP max × le nombre de héros ennemis à 6 cases ou moins de vous. Se réactive à chaque tour global.' },
 
-  coeur_du_monde:       { tier: 3, categories: ['support', 'mage'], name: 'Cœur du Monde',      icon: 'img/items/coeur_du_monde.png',       combineCost: 0,
+  coeur_du_monde:       { tier: 3, categories: ['support', 'mage'], name: 'Cœur du Monde',      icon: 'img/items/coeur_du_monde.png',       combineCost: 20,
                           recipe: ['baton_magique', 'coeur_de_courage', 'coeur_de_courage'],
                           stats: { ap: 45, manaRegenPct: 120, healEfficiency: 18 },
-                          passive: 'Par tranche de 100% de régénération de mana bonus, gagnez +10 AP et +2% d\'efficacité des soins et boucliers.' },
+                          passive: 'Par tranche de 100% de régénération de mana bonus, gagnez +10 AP et +4% d\'efficacité des soins et boucliers.' },
 
   coeur_de_vie:         { tier: 2, categories: ['bruiser'], name: 'Cœur de Vie',           icon: 'img/items/coeur_de_vie.png',         combineCost: 250, recipe: ['life_crystal', 'regen_necklace'],
                           stats: { maxHP: 200 } },
@@ -208,7 +208,7 @@ export const EQUIPMENT = {
   lame_du_diable:  { tier: 3, notInUtil: true, categories: ['dpt'], name: 'Lame du Diable',     icon: 'img/items/lame_du_diable.png',  combineCost: 450,
                      recipe: ['petit_arc', 'sceptre_de_vie'],
                      stats: { ad: 40, extraAutoAttacks: 1, lifeSteal: 12 },
-                     passive: 'Vos auto-attaques infligent des dégâts magiques bonus égaux à 8% des HP actuels de la cible si vous êtes au corps à corps (PO 1), ou 6% si vous êtes à distance.' },
+                     passive: 'Vos auto-attaques infligent des dégâts magiques bonus égaux à 0,5% des HP max de la cible par tour de jeu écoulé, jusqu\'à 9% au corps à corps (PO 1, atteint au tour 18) ou 7% à distance (tour 14).' },
 
   grosse_lame:     { tier: 2, categories: [], name: 'Grosse Lame',           icon: 'img/items/grosse_lame.png',     combineCost: 900, recipe: ['short_sword'],
                      stats: { ad: 45 } },
@@ -220,8 +220,8 @@ export const EQUIPMENT = {
 
   lame_d_infini:   { tier: 3, categories: ['dpt'], name: "Lame d'Infini",        icon: 'img/items/lame_d_infini.png',   combineCost: 200,
                      recipe: ['grande_pioche', 'grosse_lame', 'small_crit_cape'],
-                     stats: { ad: 90, critChance: 25 },
-                     passive: 'Vos auto-attaques et sorts physiques critiques infligent 450% de dégâts au lieu de 350%.' },
+                     stats: { ad: 70, critChance: 25 },
+                     passive: 'Vos auto-attaques et sorts physiques critiques infligent 700% de dégâts au lieu de 350%.' },
 
   lame_electrique: { tier: 3, categories: ['dpt'], name: 'Lame Électrique',       icon: 'img/items/lame_electrique.png', combineCost: 250,
                      recipe: ['epees_croisees', 'petit_arc'],
@@ -313,10 +313,10 @@ export const EQUIPMENT = {
                           stats: { critChance: 25, extraAutoAttacks: 1, pm: 1 },
                           passive: 'Vous pouvez traverser les murs et les adversaires (impossible de finir sur une case occupée).' },
 
-  lames_navitiennes:    { tier: 3, categories: ['dpt'], name: 'Lames Navitiennes',  icon: 'img/items/lames_navitiennes.png', combineCost: 250,
+  lames_navitiennes:    { tier: 3, categories: ['dpt'], name: 'Lames Navitiennes',  icon: 'img/items/lames_navitiennes.png', combineCost: 450,
                           recipe: ['petit_arc', 'epees_croisees'],
                           stats: { critChance: 25, extraAutoAttacks: 1 },
-                          passive: 'Votre première auto-attaque de chaque tour réduit le CD de tous vos sorts de 1.' },
+                          passive: 'Chaque auto-attaque réduit le CD de tous vos sorts de 1 (3 fois par tour au maximum).' },
 
   epees_croisees:       { tier: 2, categories: [], name: 'Épées Croisées',          icon: 'img/items/epees_croisees.png',    combineCost: 700, recipe: ['small_crit_cape'],
                           stats: { critChance: 15 },
@@ -463,7 +463,7 @@ export const EQUIPMENT = {
   masque_de_larme:    { tier: 3, categories: ['mage', 'bruiser'], name: 'Masque de Larme',     icon: 'img/items/masque_de_larme.png',    combineCost: 0,
                         recipe: ['masque_hante', 'baton_magique'],
                         stats: { ap: 75, maxHP: 300 },
-                        passive: 'Toucher un ennemi avec un sort lui inflige 2% de ses HP max en dégâts bruts par tour pendant 3 tours.' },
+                        passive: 'Gagnez +2% de dégâts par tour passé en combat (max +10%). Le bonus disparaît après 2 tours sans infliger ni subir de dégâts.' },
 
   baton_anciennete:   { tier: 3, categories: ['mage', 'bruiser'], name: "Bâton d'Ancienneté", icon: 'img/items/baton_anciennete.png',  combineCost: 200,
                         recipe: ['catalyseur_noir', 'baton_magique'],
@@ -499,7 +499,7 @@ export const EQUIPMENT = {
   hydre_de_poseidon:   { tier: 3, notInUtil: true, categories: ['dpt', 'bruiser'], name: 'Hydre de Poséidon', icon: 'img/items/hydre_de_poseidon.png', combineCost: 400,
                          recipe: ['black_blade', 'ceinture_de_vie'],
                          stats: { ad: 40, maxHP: 400 },
-                         passive: 'Soif de vie — Votre 1ère attaque de base du tour inflige 4% de vos HP max en dégâts bruts à tous les ennemis dans une zone Manhattan ≤4 autour de la cible. Pouvoir des Titans — 3% de vos HP max est converti en AD (mis à jour chaque tour).' },
+                         passive: 'Soif de vie — Votre 1ère attaque de base du tour inflige 3% de vos HP max en dégâts physiques à tous les ennemis dans une zone Manhattan ≤4 autour de la cible.' },
 
   // ─── TIER 2 — Bruiser / Tank ────────────────────────────────
 
@@ -520,7 +520,7 @@ export const EQUIPMENT = {
   gantelet_refroidissant: { tier: 3, notInUtil: true, categories: ['bruiser'], name: 'Gantelet Refroidissant', icon: 'img/items/gantelet_refroidissant.png', combineCost: 0,
                             recipe: ['bouclier_gele', 'blue_blade'],
                             stats: { maxMana: 250, manaRegen: 15, cdReduction: 1, armor: 15 },
-                            passive: 'Gelure — Vos attaques de base renforcées ralentissent la cible (−1 PM au prochain tour). La zone autour de la cible augmente avec votre armure totale (≥20% : 1-3-1 ; ≥30% : 1-3-5-3-1, cappé à 40%). De plus, inflige 3×Armure% dégâts magiques supplémentaires (ex : 35% armure → 105 dégâts).' },
+                            passive: 'Gelure — Vos attaques de base renforcées ralentissent la cible (−2 PM au prochain tour). La zone autour de la cible augmente avec votre armure totale (≥20% : 1-3-1 ; ≥30% : 1-3-5-3-1, cappé à 40%). De plus, inflige 3×Armure% dégâts magiques supplémentaires (ex : 35% armure → 105 dégâts).' },
 
   couronne_de_la_reine: { tier: 3, categories: ['support', 'mage'], name: 'Couronne de la Reine', icon: 'img/items/couronne_de_la_reine.png', combineCost: 200,
                           recipe: ['coeur_de_courage', 'mana_tear', 'life_crystal'],
@@ -586,7 +586,7 @@ export const EQUIPMENT = {
   faux_bleue_du_mal:   { tier: 3, notInUtil: true, categories: ['dpt', 'bruiser'], name: 'Faux Bleue du Mal',  icon: 'img/items/faux_bleue_du_mal.png',   combineCost: 300,
                          recipe: ['blue_blade', 'grande_pioche', 'small_crit_cape'],
                          stats: { ad: 50, cdReduction: 1, critChance: 25 },
-                         passive: 'Vos attaques de base renforcées par un sort infligent 0,75×AD dégâts physiques supplémentaires. Récupère également 10% du mana manquant.' },
+                         passive: 'Vos attaques de base renforcées par un sort infligent 0,75×AD dégâts physiques supplémentaires. Chaque attaque de base récupère 7% du mana manquant.' },
 };
 
 // Assign id to each item

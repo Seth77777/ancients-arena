@@ -8,11 +8,11 @@
 export const RUNES = {
   attaque_rapide: {
     id: 'attaque_rapide', name: 'Attaque Rapide', icon: '⚡', img: 'assets/runes/attaque_rapide.png',
-    desc: '3 auto-attaques sur le même ennemi dans le même tour infligent 20+0,3×AD+0,3×AP dégâts bruts bonus. (CD 3 tours)'
+    desc: '3 auto-attaques sur le même ennemi en 3 tours ou moins : +12% de dégâts sur cet ennemi, jusqu\'à un tour sans lui infliger de dégâts. Changer de cible arrête le bonus. (CD 3 tours après la fin du bonus)'
   },
   vitesse_letale: {
     id: 'vitesse_letale', name: 'Vitesse Létale', icon: '💨', img: 'assets/runes/vitesse_letale.png',
-    desc: 'Après 3 tours consécutifs avec au moins 1 AA, gagnez +1 attaque/tour jusqu\'au 1er tour sans AA.'
+    desc: 'Après 3 tours consécutifs avec au moins 1 AA, gagnez +1 attaque/tour et +1 PO jusqu\'au 1er tour sans AA.'
   },
   pied_leger: {
     id: 'pied_leger', name: 'Pied Léger', icon: '🦶', img: 'assets/runes/pied_leger.png',
@@ -20,7 +20,7 @@ export const RUNES = {
   },
   le_conquerant: {
     id: 'le_conquerant', name: 'Le Conquérant', icon: '🏆', img: 'assets/runes/le_conquerant.png',
-    desc: 'Chaque sort ou AA : +4 AD +4 AP (max 6 stacks). Au 6e stack, +15% vol de vie. Expire après 2 tours sans infliger de dégâts.'
+    desc: 'Chaque sort ou AA : +5 AD +5 AP (max 6 stacks). Au 6e stack, +15% vol de vie. Expire après 2 tours sans infliger de dégâts.'
   },
   decharge: {
     id: 'decharge', name: 'Décharge', icon: '🌩', img: 'assets/runes/decharge.png',
@@ -32,19 +32,19 @@ export const RUNES = {
   },
   epees_en_cercle: {
     id: 'epees_en_cercle', name: 'Épées en Cercle', icon: '🗡', img: 'assets/runes/epees_en_cercle.png',
-    desc: 'La 1ère AA sur un ennemi rend les AAs suivantes sur cette cible ce tour +20 dégâts bruts. (CD 3 tours)'
+    desc: 'La 1ère AA sur un ennemi rend les AAs suivantes sur cette cible ce tour +20 dégâts bruts. (CD 2 tours)'
   },
   assistant_magique: {
     id: 'assistant_magique', name: 'Assistant Magique', icon: '🧙', img: 'assets/runes/assistant_magique.png',
-    desc: 'Soigner ou bouclier un allié lui confère aussi un bouclier de 80+0,5×AP pendant 3 tours. (CD 5 tours)'
+    desc: 'Soigner ou bouclier un allié lui confère aussi un bouclier de 80+0,5×AP pendant 3 tours. (CD 4 tours)'
   },
   comete: {
     id: 'comete', name: 'Comète', icon: '☄', img: 'assets/runes/comete.png',
-    desc: "Sort : pose une comète sur la cible. Si elle termine son tour au même endroit : −80+0,6×AP dégâts magiques. (CD 4 tours)"
+    desc: "Sort : pose une comète sur la cible. Si elle termine son tour au même endroit : −80+0,9×AP dégâts magiques. (CD 4 tours)"
   },
   vitesse_assassin: {
     id: 'vitesse_assassin', name: "Vitesse de l'Assassin", icon: '🥷', img: 'assets/runes/vitesse_assassin.png',
-    desc: "Infliger ≥25% des HP max d'un ennemi en 1 tour : +3 PM ce tour. (CD 4 tours)"
+    desc: "Infliger ≥25% des HP max d'un ennemi en 1 tour : +2 PM ce tour et −2 tours de recharge sur vos sorts de base. (CD 4 tours)"
   },
   toucher_sombre: {
     id: 'toucher_sombre', name: 'Toucher Sombre', icon: '🌑', img: 'assets/runes/toucher_sombre.png',
@@ -52,7 +52,7 @@ export const RUNES = {
   },
   poing_de_destinee: {
     id: 'poing_de_destinee', name: 'Poing de Destinée', icon: '👊', img: 'assets/runes/poing_de_destinee.png',
-    desc: '1ère AA/tour : +2% HP max dégâts physiques, soin identique, +50 HP max (mêlée) ou +20 HP max (distance).'
+    desc: '1ère AA/tour : +1,5% HP max dégâts physiques, soin identique, +35 HP max (mêlée) ou +20 HP max (distance).'
   },
   retour_de_baton: {
     id: 'retour_de_baton', name: 'Retour de Bâton', icon: '🪃', img: 'assets/runes/retour_de_baton.png',
@@ -60,7 +60,7 @@ export const RUNES = {
   },
   gardien: {
     id: 'gardien', name: 'Gardien', icon: '🛡', img: 'assets/runes/gardien.png',
-    desc: "Un allié à <5 cases subit >25% de ses HP max en 1 tour : réduit ses dégâts reçus de 20% pendant 3 tours. (CD 5 tours)"
+    desc: "Un allié à <5 cases subit >25% de ses HP max en 1 tour : réduit ses dégâts reçus de 30% pendant 3 tours. (CD 5 tours)"
   },
   triangle_glacial: {
     id: 'triangle_glacial', name: 'Triangle Glacial', icon: '❄', img: 'assets/runes/triangle_glacial.png',

@@ -25,5 +25,5 @@ module.exports = [
     rules: { 'no-undef': 'error' },
   },
   // Test d'interface : le code passé à page.evaluate() s'exécute dans la page (globales du jeu)
-  { files: ['tests/ui.test.mjs'], rules: { 'no-undef': 'off' } },
+  { files: ['tests/ui.test.mjs', 'tests/online.test.mjs'], rules: { 'no-undef': 'off' } },
 ];

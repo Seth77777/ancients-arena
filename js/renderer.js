@@ -838,7 +838,8 @@ class Renderer {
 
       btn.className = 'action-btn spell-btn';
       const _recallReactivation = spell.targetType === 'solo_recall' && hero.soloRecallActive;
-      btn.disabled  = used || (cd > 0 && !_recallReactivation) || (noMana && !_recallReactivation) || g.actionsUsed >= MAX_ACTIONS;
+      btn.disabled  = !!spell.autoCast || used || (cd > 0 && !_recallReactivation) || (noMana && !_recallReactivation) || g.actionsUsed >= MAX_ACTIONS;
+      if (spell.autoCast) btn.title = 'Se déclenche automatiquement';
       btn.classList.toggle('active-mode', isActive);
       if (_recallReactivation) btn.classList.add('recall-ready');
       btn.dataset.spellId = spell.id;

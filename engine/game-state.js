@@ -530,7 +530,17 @@ export class GameState {
 
     // ── Réinitialisations par tour (runes) ──────────────────
     this._turnDmgReceived = {};
-    hero._r1AaHits    = {};
+    // Rune Attaque Rapide : le bonus s'arrête après un tour complet sans toucher la cible, puis CD 3
+    if (hero.runeId === 'attaque_rapide' && hero._r1BonusTarget && (hero._r1LastDmgTurn ?? -9) < this.globalTurn - 1) {
+      this._endAttaqueRapide(hero, '1 tour sans la toucher');
+    }
+    // Masque de Larme : +1 cumul par tour en combat (max 5 = +10 %), remis à 0 après 2 tours sans combat
+    if (hero.items.includes('masque_de_larme')) {
+      const last = hero._lastCombatTurn ?? -9;
+      if (last <= this.globalTurn - 2) hero.masqueStacks = 0;
+      else hero.masqueStacks = Math.min(5, (hero.masqueStacks || 0) + 1);
+      if (hero.masqueStacks > 0) this.addLog(`${hero.name} — Masque de Larme : +${hero.masqueStacks * 2}% dégâts`);
+    }
     hero._r5SpellHits = {};
     hero._r7Active    = {};
     hero._r10DmgToTarget = {};
@@ -544,8 +554,8 @@ export class GameState {
         hero._r4TurnsNoDmg = (hero._r4TurnsNoDmg || 0) + 1;
         if (hero._r4TurnsNoDmg >= 2) {
           const s = hero._r4Stacks;
-          hero.ad -= s * 4;
-          hero.ap -= s * 4;
+          hero.ad -= s * 5;
+          hero.ap -= s * 5;
           if (hero._r4LifestealActive) { hero.lifeSteal -= 15; hero._r4LifestealActive = false; }
           hero._r4Stacks    = 0;
           hero._r4TurnsNoDmg = 0;
@@ -603,14 +613,9 @@ export class GameState {
       hero.hornetPMBonusNextTurn = 0;
     }
     this.autoAttacksUsed    = 0;
-    this.autoAttacksAllowed = 1 + (hero.extraAutoAttacks || 0);
+    this.autoAttacksAllowed = 1 + (hero.extraAutoAttacks || 0) + (hero.enchanteurAA || 0);
     if (hero.passive === 'abyss_passive') this.autoAttacksAllowed = 1;
-    // Pouvoir des Titans (Hydre de Poséidon) : mise à jour AD = 3% HP max actuel
-    if (hero.items.includes('hydre_de_poseidon')) {
-      hero.ad -= (hero.titanPowerAD || 0);
-      hero.titanPowerAD = Math.floor(hero.maxHP * 0.03);
-      hero.ad += hero.titanPowerAD;
-    }
+    hero._navitCdThisTurn = 0;
     this.spellsUsed         = {};
     hero.hornetIsReactivation = {};
     hero._titanHeartThisTurn  = new Set();
@@ -682,11 +687,26 @@ export class GameState {
       }
     }
 
-    // Expiration des glyphes ultime quand Shallah commence son tour
+    // Glyphe Ultime (patch 1.3) : dure 2 tours de chaque ennemi — elle expire au début du
+    // 2e tour suivant de Shallah
     if (hero.passive === 'shallah_passive') {
-      const expired = this.glyphs.filter(g => g.type === 'ultimate' && g.ownerHero === hero);
-      if (expired.length) this.addLog(`${hero.name} — Glyphe Ultime expirée`);
-      this.glyphs = this.glyphs.filter(g => !(g.type === 'ultimate' && g.ownerHero === hero));
+      const mine = this.glyphs.filter(g => g.type === 'ultimate' && g.ownerHero === hero);
+      mine.forEach(g => { g.shallahTurnsLeft = (g.shallahTurnsLeft ?? 1) - 1; });
+      if (mine.some(g => g.shallahTurnsLeft <= 0)) this.addLog(`${hero.name} — Glyphe Ultime expirée`);
+      this.glyphs = this.glyphs.filter(g => !(g.type === 'ultimate' && g.ownerHero === hero && g.shallahTurnsLeft <= 0));
+    }
+
+    // Glyphe Ultime ennemie : l'ennemi enfermé subit des dégâts magiques au début de son tour
+    {
+      const _ug = this._trappingUltimateGlyph(hero);
+      if (_ug && hero.isAlive) {
+        const _ugRaw = Math.floor(_ug.baseDamage + this._effectiveAP(_ug.ownerHero) * _ug.apRatio);
+        const _ugDmg = this._reduceDmg(_ugRaw, 'magical', hero);
+        this._applySpellDamage(_ug.ownerHero, { damageType: 'magical' }, hero, _ugDmg);
+        this.addLog(`${hero.name} — Glyphe Ultime de ${_ug.ownerHero.name} : −${_ugDmg} dégâts magiques`);
+        // mort : fin de partie éventuelle, sinon fin de son tour (héros courant mort)
+        if (!hero.isAlive) { this._checkGameOver(); return; }
+      }
     }
 
     // Zone de bombardement (Stank - Appel) : dégâts en début de tour si dans la zone
@@ -812,19 +832,7 @@ export class GameState {
       this.addLog(`${hero.name} — Pierre qui roule : bouclier +70 (total ${hero.shield})`);
     }
 
-    // Passif Maahes — Sécheresse Infernale : aura physique au début du tour de Maahes
-    if (hero.passive === 'maahes_passive' && hero.maahesSecheresseActive && hero.shield > 0 && hero.position) {
-      const _secEnemies = this._getEnemies(hero.playerIdx).filter(e => e.isAlive && e.position && this._manhattan(hero.position, e.position) <= 4);
-      _secEnemies.forEach(e => {
-        const _secRaw = Math.floor(30 + 0.3 * hero.ad);
-        const _secDmg = this._reduceDmg(_secRaw, 'physical', e, hero.armorPenPct || 0);
-        if (_secDmg > 0) {
-          this._applyDamage(e, _secDmg, hero, 'physical');
-          this.addLog(`${e.name} — Sécheresse Infernale : −${_secDmg} HP`);
-        }
-      });
-      if (_secEnemies.length > 0) this._checkGameOver();
-    }
+    // (patch 1.3) Sécheresse Infernale de Maahes n'inflige plus de dégâts autour de lui
     // L'art de la guerre (Maahes) : réinitialisation des cibles touchées au début du tour
     if (hero.passive === 'maahes_passive') hero.maahesRTargetsHit = {};
 
@@ -994,21 +1002,21 @@ export class GameState {
       }
     }
 
-    // Passif Cœur du Monde : +10 AP et +2% efficacité soins/boucliers par tranche de 100% regen mana bonus
+    // Passif Cœur du Monde : +10 AP et +4% efficacité soins/boucliers par tranche de 100% regen mana bonus
     if (hero.items.includes('coeur_du_monde')) {
       // Retirer l'ancien bonus
       const _oldCMStacks = hero._coeurMondeStacks || 0;
       if (_oldCMStacks > 0) {
         hero.ap           -= _oldCMStacks * 10;
-        hero.healEfficiency = Math.max(0, (hero.healEfficiency || 0) - _oldCMStacks * 2);
+        hero.healEfficiency = Math.max(0, (hero.healEfficiency || 0) - _oldCMStacks * 4);
       }
       // Calculer le nouveau bonus (manaRegenPct inclut les stats de l'item lui-même)
       const _newCMStacks = Math.floor((hero.manaRegenPct || 0) / 100);
       hero._coeurMondeStacks = _newCMStacks;
       if (_newCMStacks > 0) {
         hero.ap            += _newCMStacks * 10;
-        hero.healEfficiency = (hero.healEfficiency || 0) + _newCMStacks * 2;
-        this.addLog(`${hero.name} — Cœur du Monde : +${_newCMStacks * 10} AP, +${_newCMStacks * 2}% soins (${_newCMStacks} tranche${_newCMStacks > 1 ? 's' : ''})`);
+        hero.healEfficiency = (hero.healEfficiency || 0) + _newCMStacks * 4;
+        this.addLog(`${hero.name} — Cœur du Monde : +${_newCMStacks * 10} AP, +${_newCMStacks * 4}% soins (${_newCMStacks} tranche${_newCMStacks > 1 ? 's' : ''})`);
       }
     }
 
@@ -1070,6 +1078,7 @@ export class GameState {
         tagged.feninoDebuffActive = true;
         this.addLog(`${tagged.name} — Figez vous ! : root + dégâts −30% au prochain tour`);
       });
+      this._voodooAutoStatue();
     }
     if (hero) { hero.feninoRActive = false; hero.feninoRTagged = null; }
 
@@ -1205,13 +1214,15 @@ export class GameState {
         if (hero._r2ConsecTurns >= 3 && !hero._r2Active) {
           hero._r2Active = true;
           hero.extraAutoAttacks = (hero.extraAutoAttacks || 0) + 1;
-          this.addLog(`${hero.name} — Vitesse Létale : +1 attaque/tour activé !`);
+          hero.po += 1;
+          this.addLog(`${hero.name} — Vitesse Létale : +1 attaque/tour et +1 PO activés !`);
         }
       } else {
         hero._r2ConsecTurns = 0;
         if (hero._r2Active) {
           hero._r2Active = false;
           hero.extraAutoAttacks = Math.max(0, (hero.extraAutoAttacks || 0) - 1);
+          hero.po -= 1;
           this.addLog(`${hero.name} — Vitesse Létale : bonus perdu (tour sans AA)`);
         }
       }
@@ -1224,7 +1235,7 @@ export class GameState {
         const pending = enemy._r9Pending;
         enemy._r9Pending = null;
         if (hero.position.x === pending.x && hero.position.y === pending.y) {
-          const _cometRaw = Math.floor(80 + this._effectiveAP(enemy) * 0.6);
+          const _cometRaw = Math.floor(80 + this._effectiveAP(enemy) * 0.9);
           const _cometDmg = this._reduceDmg(_cometRaw, 'magical', hero);
           if (_cometDmg > 0) {
             this._applyDamage(hero, _cometDmg, enemy, 'magical');
@@ -1540,11 +1551,6 @@ export class GameState {
 
     if (item.instant?.currentHP)
       hero.currentHP = Math.min(hero.maxHP, hero.currentHP + item.instant.currentHP);
-    // Pouvoir des Titans (Hydre de Poséidon) : bonus AD initial = 3% HP max
-    if (itemId === 'hydre_de_poseidon') {
-      hero.titanPowerAD = Math.floor(hero.maxHP * 0.03);
-      hero.ad += hero.titanPowerAD;
-    }
 
     if (!item.consumable) {
       hero.items.push(itemId);
@@ -1569,12 +1575,8 @@ export class GameState {
     // Retirer les bonus dynamiques avant de vendre
     if (itemId === 'coeur_du_monde' && hero._coeurMondeStacks > 0) {
       hero.ap            -= hero._coeurMondeStacks * 10;
-      hero.healEfficiency = Math.max(0, (hero.healEfficiency || 0) - hero._coeurMondeStacks * 2);
+      hero.healEfficiency = Math.max(0, (hero.healEfficiency || 0) - hero._coeurMondeStacks * 4);
       hero._coeurMondeStacks = 0;
-    }
-    if (itemId === 'hydre_de_poseidon' && (hero.titanPowerAD || 0) > 0) {
-      hero.ad -= hero.titanPowerAD;
-      hero.titanPowerAD = 0;
     }
     hero.items.splice(idx, 1);
     const _isSinysSell = hero.passive === 'sinys_passive';
@@ -1649,6 +1651,15 @@ export class GameState {
     const result = this._dijkstraPath(hero.position, { x: tx, y: ty }, _heroTrapBlocked);
     if (!result)                      { this.addLog('Chemin inaccessible !'); return false; }
     if (result.cost > this.movementLeft) { this.addLog('Pas assez de PM !'); return false; }
+    // Glyphes de Douleur ennemies : chemin réellement suivi (PM dépensés dans chaque glyphe)
+    let _pathSteps = null;
+    const _painGlyphs = this.glyphs.filter(g => g.type === 'pain' && g.playerIdx !== hero.playerIdx);
+    if (_painGlyphs.length) {
+      const _avoid = new Uint8Array(_N2);
+      for (const g of _painGlyphs) for (const c of g.cells)
+        if (c.x >= 0 && c.x < MAP_SIZE && c.y >= 0 && c.y < MAP_SIZE) _avoid[c.y * MAP_SIZE + c.x] = 1;
+      _pathSteps = this._lastPathSteps(hero.position.y * MAP_SIZE + hero.position.x, ty * MAP_SIZE + tx, _avoid);
+    }
 
     hero.position     = { x: tx, y: ty };
     this.movementLeft -= result.cost;
@@ -1661,7 +1672,7 @@ export class GameState {
     this._checkPibotBattery(hero);
     this._checkSylviaTree(hero);
     this._feninoRCheckAdjacent(hero);
-    this._checkTrap(hero);
+    this._checkTrap(hero, _pathSteps);
     this._checkBombZone(hero);
     return true;
   }
@@ -1735,6 +1746,7 @@ export class GameState {
       const [ex, ey] = key.split(',').map(Number);
       if (ex >= 0 && ex < MAP_SIZE && ey >= 0 && ey < MAP_SIZE) _block[ey * MAP_SIZE + ex] = 2;
     }
+    if (from === this.currentHero?.position) this._markUltimateGlyphCage();
     const target = to.y * MAP_SIZE + to.x;
     let found = -1;
     this._dial(from.y * MAP_SIZE + from.x, _INF, ghost, null, (i, c) => {
@@ -1750,6 +1762,7 @@ export class GameState {
     if (!hero || !hero.position || this.movementLeft === 0) return [];
     const ghost = !!(hero.items.includes('danse_des_morts'));
     this._markHeroBlocks();
+    this._markUltimateGlyphCage();
     let noExpand = null;
     if (blockTraps) {
       for (const t of this.traps) {
@@ -1779,7 +1792,15 @@ export class GameState {
   // AUTO-ATTACK
   // ============================================================
 
+  // Toute action qui peut poser un contrôle (CC) est suivie du déclenchement automatique de la
+  // Statue magique de Voodoo (patch 1.3 : le sort n'est plus un actif).
   autoAttack(targetHero) {
+    const ok = this._autoAttackCore(targetHero);
+    if (ok) this._voodooAutoStatue();
+    return ok;
+  }
+
+  _autoAttackCore(targetHero) {
     const attacker = this.currentHero;
     if (!attacker) return false;
     if (this.autoAttacksUsed >= this.autoAttacksAllowed) { this.addLog('Attaque de base déjà utilisée !'); return false; }
@@ -1820,7 +1841,7 @@ export class GameState {
       const armorPenPct = (attacker.items.includes('arc_perforant_anges') || attacker.items.includes('arc_des_morts')) ? 35 : attacker.items.includes('arc_percant') ? 20 : 0;
       targets.forEach(e => {
         const isCrit = (attacker.critChance || 0) > 0 && this.rng.next() * 100 < attacker.critChance;
-        const _critMult = (attacker.items.includes('lame_d_infini') ? 4.5 : 3.5) + (attacker.passive === 'faena_passive' ? Math.floor(attacker.ad / 10) * 5 / 100 : 0);
+        const _critMult = (attacker.items.includes('lame_d_infini') ? 7 : 3.5) + (attacker.passive === 'faena_passive' ? Math.floor(attacker.ad / 10) * 8 / 100 : 0);
         const rawBase = Math.floor((attacker.ad * 0.25 + bonusFlat) * (isCrit ? _critMult : 1));
         // Passif Abysses mixtes : 0,9×AD phys + 0,9×AP mag + 0,1×AD bruts + 0,1×AP bruts
         if (attacker.passive === 'abyss_passive') {
@@ -1907,12 +1928,10 @@ export class GameState {
         }
         const tag = [isCrit ? 'CRITIQUE' : null, wasEmpowered ? 'renforcé' : null, bonusFlat > 0 ? 'Petit Bond' : null, hasBlade ? 'Lame Bleue' : null, hasMagicSword ? 'Épée Magique' : null, armorPen > 0 ? 'Létalité' : null].filter(Boolean).join(', ');
         this.addLog(`${attacker.name} → ${e.name}: −${dmg} HP${tag ? ` (${tag})` : ''}`);
-        // Passif Faux Bleue du Mal : +0,75×AD dégâts physiques + 10% mana manquant sur attaque améliorée
+        // Passif Faux Bleue du Mal : +0,75×AD dégâts physiques sur attaque améliorée (mana : _onHitPerAttack)
         if (hadSpellBonus && attacker.items.includes('faux_bleue_du_mal') && e.isAlive) {
           const _fbBonus = this._reduceDmg(Math.floor(attacker.ad * 0.75), 'physical', e, armorPen, 0, armorPenPct);
           if (_fbBonus > 0) { this._applyDamage(e, _fbBonus, attacker, 'physical'); this.addLog(`${attacker.name} — Faux Bleue : +${_fbBonus} dégâts physiques`); }
-          const _fbMana = Math.floor((attacker.maxMana - attacker.currentMana) * 0.10);
-          if (_fbMana > 0) { attacker.currentMana = Math.min(attacker.maxMana, attacker.currentMana + _fbMana); this.addLog(`${attacker.name} — Faux Bleue : +${_fbMana} mana`); }
         }
         // Passif Marteau Divin : attaque améliorée → dégâts + soin basés sur HP max cible
         if (hadSpellBonus && attacker.items.includes('marteau_divin') && e.isAlive) {
@@ -1939,9 +1958,9 @@ export class GameState {
           const salDmg = this._reduceDmg(salRaw, 'magical', e);
           if (salDmg > 0) { this._applyDamage(e, salDmg, attacker, 'magical'); this.addLog(`${attacker.name} — Passif : −${salDmg} dégâts magiques`); }
         }
-        // Découpage : 3%+0.02×AP HP max cible en dégâts bruts
+        // Découpage : 2%+0.035×AP HP max cible en dégâts bruts
         if (attacker.decoupageActive && e.isAlive) {
-          const decRaw = Math.floor(0.03 * e.maxHP + 0.02 * this._effectiveAP(attacker));
+          const decRaw = Math.floor(0.02 * e.maxHP + 0.035 * this._effectiveAP(attacker));
           if (decRaw > 0) { this._applyDamage(e, decRaw, attacker, 'raw'); this.addLog(`${attacker.name} — Découpage : −${decRaw} dégâts bruts`); }
         }
         // Passif Sylvia — bonus AA d'arbre : +0,4 AP dégâts magiques
@@ -1965,12 +1984,12 @@ export class GameState {
         attacker.daggerShield = (attacker.daggerShield || 0) + 40 * targets.length;
         this.addLog(`${attacker.name} — Passif Dague : bouclier +${25 * targets.length}`);
       }
-      // Passif Lame du Diable : 7% HP max en dégâts magiques sur chaque cible
+      // Passif Lame du Diable : % des HP max de la cible (voir _diablePct) sur chaque cible
       if (attacker.items.includes('lame_du_diable')) {
-        const _diablePct = effectivePO <= 1 ? 0.08 : 0.06;
+        const _diablePct = this._diablePct(effectivePO <= 1);
         targets.forEach(e => {
           if (!e.isAlive) return;
-          const diableDmg = this._reduceDmg(Math.floor(e.currentHP * _diablePct), 'magical', e);
+          const diableDmg = this._reduceDmg(Math.floor(e.maxHP * _diablePct), 'magical', e);
           this._applyDamage(e, diableDmg, attacker, 'magical');
           this.addLog(`${attacker.name} — Lame du Diable : −${diableDmg} dégâts magiques`);
         });
@@ -2011,11 +2030,7 @@ export class GameState {
         attacker.quackshotCurrentTarget = mainTarget.instanceId;
       }
 
-      // Passif Lames Navitiennes : 1ère AA du tour → −1 CD sur tous les sorts
-      if (this.autoAttacksUsed === 0 && attacker.items.includes('lames_navitiennes')) {
-        attacker.spells.forEach(sp => { if ((attacker.cooldowns[sp.id] || 0) > 0) attacker.cooldowns[sp.id]--; });
-        this.addLog(`${attacker.name} — Lames Navitiennes : −1 CD sur tous les sorts`);
-      }
+      this._onHitPerAttack(attacker);
       // Passif Cœur de Titane : +2% HP max par ennemi attaqué (max 1 fois/tour/ennemi)
       if (attacker.items.includes('coeur_de_titane')) {
         targets.forEach(e => {
@@ -2039,28 +2054,13 @@ export class GameState {
         if (attacker.manaOnSpellGained >= attacker.manaOnSpellMax && attacker.items.includes('epee_de_mana'))
           this._transformItem(attacker, 'epee_de_mana', 'epee_ange');
       }
-      // Passif Soif de vie (Hydre de Poséidon) : 1ère AA → 4% HP max bruts zone Manhattan ≤4
-      if (this.autoAttacksUsed === 0 && attacker.items.includes('hydre_de_poseidon')) {
-        const _hydreDmgL = Math.floor(attacker.maxHP * 0.04);
-        if (_hydreDmgL > 0) this._getEnemies(attacker.playerIdx).filter(e =>
-          e.isAlive && e.position && this._manhattan(targetHeroDeathPosition, e.position) <= 4
-        ).forEach(e => {
-          this._applyDamage(e, _hydreDmgL, attacker, 'raw');
-          this.addLog(`${attacker.name} — Hydre de Poséidon : −${_hydreDmgL} dégâts bruts (${e.name})`);
-        });
-      }
+      // Passif Soif de vie (Hydre de Poséidon) : 1ère AA → 3% HP max physiques zone Manhattan ≤4
+      if (this.autoAttacksUsed === 0 && attacker.items.includes('hydre_de_poseidon')) this._hydreSplash(attacker, targetHeroDeathPosition);
       // ── Hooks Runes (Layia) ──────────────────────────────
       if (attacker.runeId) {
         attacker._r2AaThisTurn = true;
         if (targetHero.isAlive) {
-          if (attacker.runeId === 'attaque_rapide' && !(attacker.runeCd > 0)) {
-            attacker._r1AaHits[targetHero.instanceId] = (attacker._r1AaHits[targetHero.instanceId] || 0) + 1;
-            if (attacker._r1AaHits[targetHero.instanceId] >= 3) {
-              const _r1RawL = Math.floor(20 + 0.3 * attacker.ad + 0.3 * this._effectiveAP(attacker));
-              if (_r1RawL > 0) { this._applyDamage(targetHero, _r1RawL, attacker, 'raw'); this.addLog(`${attacker.name} — Attaque Rapide : −${_r1RawL} dégâts bruts`); }
-              attacker._r1AaHits[targetHero.instanceId] = 0; attacker.runeCd = 3;
-            }
-          }
+          if (attacker.runeId === 'attaque_rapide') this._attaqueRapideHit(attacker, targetHero);
           if (attacker.runeId === 'pied_leger' && !(attacker.runeCd > 0)) {
             const _r3HL = Math.floor((100 + 0.4 * attacker.ad + 0.4 * this._effectiveAP(attacker)) * (attacker.hemorrhageTurns > 0 ? 0.5 : 1) * (1 + (attacker.healEfficiency || 0) / 100));
             attacker.currentHP = Math.min(attacker.maxHP, attacker.currentHP + _r3HL);
@@ -2068,14 +2068,14 @@ export class GameState {
           }
           if (attacker.runeId === 'epees_en_cercle') {
             if (attacker._r7Active[targetHero.instanceId]) { this._applyDamage(targetHero, 20, attacker, 'raw'); this.addLog(`${attacker.name} — Épées en Cercle : −20 dégâts bruts`); }
-            if (!(attacker.runeCd > 0) && !attacker._r7Active[targetHero.instanceId]) { attacker._r7Active[targetHero.instanceId] = true; attacker.runeCd = 3; }
+            if (!(attacker.runeCd > 0) && !attacker._r7Active[targetHero.instanceId]) { attacker._r7Active[targetHero.instanceId] = true; attacker.runeCd = 2; }
           }
           if (attacker.runeId === 'poing_de_destinee' && !attacker._r12FirstAaDone) {
             attacker._r12FirstAaDone = true;
-            const _r12DmgL = Math.floor(attacker.maxHP * 0.02);
+            const _r12DmgL = Math.floor(attacker.maxHP * 0.015);
             this._applyDamage(targetHero, _r12DmgL, attacker, 'physical');
             attacker.currentHP = Math.min(attacker.maxHP, attacker.currentHP + _r12DmgL);
-            const _r12GL = attacker.po <= 1 ? 50 : 20;
+            const _r12GL = attacker.po <= 1 ? 35 : 20;
             attacker.maxHP += _r12GL; attacker.currentHP += _r12GL;
             this.addLog(`${attacker.name} — Poing de Destinée : −${_r12DmgL} HP phys, +${_r12DmgL} HP, +${_r12GL} HP max`);
           }
@@ -2096,7 +2096,7 @@ export class GameState {
     const armorPen2 = (attacker.items.includes('dague_destructrice') ? 2.8 : 0) + (attacker.items.includes('lame_tueuse_boucliers') ? 4.5 : 0) + (attacker.items.includes('lame_du_ninja') ? 4.5 : 0) + (attacker.items.includes('anneau_divin') ? 4.5 : 0) + (attacker.items.includes('revolver_d_or') ? 4.5 : 0) + (attacker.items.includes('lame_de_nargoth') ? 4.5 : 0) + (attacker.items.includes('bottes_assassin') ? 3 : 0);
     const armorPenPct2 = (attacker.items.includes('arc_perforant_anges') || attacker.items.includes('arc_des_morts')) ? 35 : attacker.items.includes('arc_percant') ? 20 : 0;
     const isCrit2 = (attacker.critChance || 0) > 0 && this.rng.next() * 100 < attacker.critChance;
-    const _critMult2 = (attacker.items.includes('lame_d_infini') ? 4.5 : 3.5) + (attacker.passive === 'faena_passive' ? Math.floor(attacker.ad / 10) * 5 / 100 : 0);
+    const _critMult2 = (attacker.items.includes('lame_d_infini') ? 7 : 3.5) + (attacker.passive === 'faena_passive' ? Math.floor(attacker.ad / 10) * 8 / 100 : 0);
     const rawBase2 = Math.floor((attacker.ad * 0.25 + bonusFlat2) * (isCrit2 ? _critMult2 : 1));
     // Passif Abysses mixtes : 0,9×AD phys + 0,9×AP mag + 0,1×AD bruts + 0,1×AP bruts
     if (attacker.passive === 'abyss_passive') {
@@ -2109,11 +2109,7 @@ export class GameState {
       if (targetHero.isAlive) this._applyDamage(targetHero, magDmg2, attacker, 'magical');
       if (targetHero.isAlive) this._applyDamage(targetHero, rawDmg2, attacker, 'raw');
       this._applyHemorrhage(attacker, targetHero);
-      // Passif Lames Navitiennes : 1ère AA du tour → −1 CD sur tous les sorts
-      if (this.autoAttacksUsed === 0 && attacker.items.includes('lames_navitiennes')) {
-        attacker.spells.forEach(sp => { if ((attacker.cooldowns[sp.id] || 0) > 0) attacker.cooldowns[sp.id]--; });
-        this.addLog(`${attacker.name} — Lames Navitiennes : −1 CD sur tous les sorts`);
-      }
+      this._onHitPerAttack(attacker);
       // Passif Cœur de Titane : +3% HP max + 2% dégâts physiques par ennemi attaqué (max 1 fois/tour/ennemi)
       if (attacker.items.includes('coeur_de_titane') && !(attacker._titanHeartThisTurn || new Set()).has(targetHero.instanceId)) {
         if (!attacker._titanHeartThisTurn) attacker._titanHeartThisTurn = new Set();
@@ -2138,16 +2134,8 @@ export class GameState {
         const _cpDmg = this._reduceDmg(Math.floor(0.1 * this._effectiveAP(attacker)), 'magical', targetHero);
         if (_cpDmg > 0) { this._applyDamage(targetHero, _cpDmg, attacker, 'magical'); this.addLog(`${attacker.name} — Ceinture Propulsée : +${_cpDmg} dégâts magiques`); }
       }
-      // Passif Soif de vie (Hydre de Poséidon) : 1ère AA → 4% HP max bruts zone Manhattan ≤4
-      if (this.autoAttacksUsed === 0 && attacker.items.includes('hydre_de_poseidon')) {
-        const _hydreDmgA = Math.floor(attacker.maxHP * 0.04);
-        if (_hydreDmgA > 0) this._getEnemies(attacker.playerIdx).filter(e =>
-          e.isAlive && e.position && this._manhattan(targetHeroDeathPosition, e.position) <= 4
-        ).forEach(e => {
-          this._applyDamage(e, _hydreDmgA, attacker, 'raw');
-          this.addLog(`${attacker.name} — Hydre de Poséidon : −${_hydreDmgA} dégâts bruts (${e.name})`);
-        });
-      }
+      // Passif Soif de vie (Hydre de Poséidon) : 1ère AA → 3% HP max physiques zone Manhattan ≤4
+      if (this.autoAttacksUsed === 0 && attacker.items.includes('hydre_de_poseidon')) this._hydreSplash(attacker, targetHeroDeathPosition);
       if (attacker.runeId) attacker._r2AaThisTurn = true;
       if (attacker._skjerPassiveFired) { attacker._skjerPassiveFired = undefined; /* (au lieu de delete : garde l'objet héros en mode rapide V8) */ } else { this.autoAttacksUsed++; }
       this.actionsUsed++;
@@ -2249,8 +2237,8 @@ export class GameState {
           }
           for (let _h = 0; _h < _onHitPassesSplash; _h++) {
             if (!attacker.items.includes('lame_du_diable') || !e.isAlive) break;
-            const _diableSplashPct = attacker.po <= 1 ? 0.08 : 0.06;
-            const _diableSplash = this._reduceDmg(Math.floor(e.currentHP * _diableSplashPct * 0.5), 'magical', e);
+            const _diableSplashPct = this._diablePct(attacker.po <= 1);
+            const _diableSplash = this._reduceDmg(Math.floor(e.maxHP * _diableSplashPct * 0.5), 'magical', e);
             this._applyDamage(e, _diableSplash, attacker, 'magical');
             this.addLog(`${attacker.name} — Lame du Diable : −${_diableSplash} dégâts magiques (splash)`);
           }
@@ -2283,15 +2271,13 @@ export class GameState {
       const _msDmg2 = this._reduceDmg(Math.floor(this._effectiveAP(attacker) * 0.75), 'magical', targetHero);
       if (_msDmg2 > 0) { this._applyDamage(targetHero, _msDmg2, attacker, 'magical'); this.addLog(`${attacker.name} — Épée Magique : +${_msDmg2} dégâts magiques`); }
     }
-    // Passif Faux Bleue du Mal : +0,75×AD dégâts physiques + 10% mana manquant sur attaque améliorée
+    // Passif Faux Bleue du Mal : +0,75×AD dégâts physiques sur attaque améliorée (mana : _onHitPerAttack)
     if (hadSpellBonus && attacker.items.includes('faux_bleue_du_mal') && targetHero.isAlive) {
       const _fbBonus2 = this._reduceDmg(Math.floor(attacker.ad * 0.75), 'physical', targetHero, armorPen2, 0, armorPenPct2);
       if (_fbBonus2 > 0) {
         this._applyDamage(targetHero, _fbBonus2, attacker, 'physical');
         this.addLog(`${attacker.name} — Faux Bleue : +${_fbBonus2} dégâts physiques`);
       }
-      const _fbMana2 = Math.floor((attacker.maxMana - attacker.currentMana) * 0.10);
-      if (_fbMana2 > 0) { attacker.currentMana = Math.min(attacker.maxMana, attacker.currentMana + _fbMana2); this.addLog(`${attacker.name} — Faux Bleue : +${_fbMana2} mana`); }
     }
     // Passif Marteau Divin : attaque améliorée → dégâts + soin basés sur HP max cible
     if (hadSpellBonus && attacker.items.includes('marteau_divin') && targetHero.isAlive) {
@@ -2309,11 +2295,11 @@ export class GameState {
     }
     const doubleOnHit = attacker.items.includes('epee_double_feu');
     const _onHitPasses = doubleOnHit ? 2 : 1;
-    // Passif Lame du Diable : 8% melee / 6% ranged HP actuels
-    const _diablePct2 = attacker.po <= 1 ? 0.08 : 0.06;
+    // Passif Lame du Diable : % des HP max de la cible (voir _diablePct)
+    const _diablePct2 = this._diablePct(attacker.po <= 1);
     for (let _h = 0; _h < _onHitPasses; _h++) {
       if (!attacker.items.includes('lame_du_diable') || !targetHero.isAlive) break;
-      const diableDmg = this._reduceDmg(Math.floor(targetHero.currentHP * _diablePct2), 'magical', targetHero);
+      const diableDmg = this._reduceDmg(Math.floor(targetHero.maxHP * _diablePct2), 'magical', targetHero);
       this._applyDamage(targetHero, diableDmg, attacker, 'magical');
       this.addLog(`${attacker.name} — Lame du Diable : −${diableDmg} dégâts magiques`);
     }
@@ -2331,9 +2317,9 @@ export class GameState {
       const salDmg = this._reduceDmg(salRaw, 'magical', targetHero);
       if (salDmg > 0) { this._applyDamage(targetHero, salDmg, attacker, 'magical'); this.addLog(`${attacker.name} — Passif : −${salDmg} dégâts magiques`); }
     }
-    // Découpage : 3%+0.02×AP HP max cible en dégâts bruts
+    // Découpage : 2%+0.035×AP HP max cible en dégâts bruts
     if (attacker.decoupageActive && targetHero.isAlive) {
-      const decRaw = Math.floor(0.03 * targetHero.maxHP + 0.02 * this._effectiveAP(attacker));
+      const decRaw = Math.floor(0.02 * targetHero.maxHP + 0.035 * this._effectiveAP(attacker));
       if (decRaw > 0) { this._applyDamage(targetHero, decRaw, attacker, 'raw'); this.addLog(`${attacker.name} — Découpage : −${decRaw} dégâts bruts`); }
     }
     // Passif Tueur de Dieux : 30% bruts
@@ -2368,11 +2354,7 @@ export class GameState {
       this.addLog(`${attacker.name} → ${targetHero.name} — Marque: +${_quackCharges2} charge(s) (total: ${attacker.quackshotCharges[targetHero.instanceId]})`);
     }
 
-    // Passif Lames Navitiennes : 1ère AA du tour → −1 CD sur tous les sorts
-    if (this.autoAttacksUsed === 0 && attacker.items.includes('lames_navitiennes')) {
-      attacker.spells.forEach(sp => { if ((attacker.cooldowns[sp.id] || 0) > 0) attacker.cooldowns[sp.id]--; });
-      this.addLog(`${attacker.name} — Lames Navitiennes : −1 CD sur tous les sorts`);
-    }
+    this._onHitPerAttack(attacker);
     // Passif Cœur de Titane : +3% HP max + 2% dégâts physiques par ennemi attaqué (max 1 fois/tour/ennemi)
     if (attacker.items.includes('coeur_de_titane') && !(attacker._titanHeartThisTurn || new Set()).has(targetHero.instanceId)) {
       if (!attacker._titanHeartThisTurn) attacker._titanHeartThisTurn = new Set();
@@ -2397,31 +2379,15 @@ export class GameState {
       const _cpDmg = this._reduceDmg(Math.floor(0.1 * this._effectiveAP(attacker)), 'magical', targetHero);
       if (_cpDmg > 0) { this._applyDamage(targetHero, _cpDmg, attacker, 'magical'); this.addLog(`${attacker.name} — Ceinture Propulsée : +${_cpDmg} dégâts magiques`); }
     }
-    // Passif Soif de vie (Hydre de Poséidon) : 1ère AA → 4% HP max bruts zone Manhattan ≤4
-    if (this.autoAttacksUsed === 0 && attacker.items.includes('hydre_de_poseidon')) {
-      const _hydreDmgN = Math.floor(attacker.maxHP * 0.04);
-      if (_hydreDmgN > 0) this._getEnemies(attacker.playerIdx).filter(e =>
-        e.isAlive && e.position && this._manhattan(targetHeroDeathPosition, e.position) <= 4
-      ).forEach(e => {
-        this._applyDamage(e, _hydreDmgN, attacker, 'raw');
-        this.addLog(`${attacker.name} — Hydre de Poséidon : −${_hydreDmgN} dégâts bruts (${e.name})`);
-      });
-    }
+    // Passif Soif de vie (Hydre de Poséidon) : 1ère AA → 3% HP max physiques zone Manhattan ≤4
+    if (this.autoAttacksUsed === 0 && attacker.items.includes('hydre_de_poseidon')) this._hydreSplash(attacker, targetHeroDeathPosition);
     // ── Hooks Runes (auto-attaque — cible unique) ──────────
     if (attacker.runeId) {
       attacker._r2AaThisTurn = true;
       const _rTgt = targetHero;
       if (_rTgt && _rTgt.isAlive) {
         // Rune 1 — Attaque Rapide
-        if (attacker.runeId === 'attaque_rapide' && !(attacker.runeCd > 0)) {
-          attacker._r1AaHits[_rTgt.instanceId] = (attacker._r1AaHits[_rTgt.instanceId] || 0) + 1;
-          if (attacker._r1AaHits[_rTgt.instanceId] >= 3) {
-            const _r1Raw = Math.floor(20 + 0.3 * attacker.ad + 0.3 * this._effectiveAP(attacker));
-            if (_r1Raw > 0) { this._applyDamage(_rTgt, _r1Raw, attacker, 'raw'); this.addLog(`${attacker.name} — Attaque Rapide : −${_r1Raw} dégâts bruts`); }
-            attacker._r1AaHits[_rTgt.instanceId] = 0;
-            attacker.runeCd = 3;
-          }
-        }
+        if (attacker.runeId === 'attaque_rapide') this._attaqueRapideHit(attacker, _rTgt);
         // Rune 3 — Pied Léger
         if (attacker.runeId === 'pied_leger' && !(attacker.runeCd > 0)) {
           const _r3H = Math.floor((100 + 0.4 * attacker.ad + 0.4 * this._effectiveAP(attacker)) * (attacker.hemorrhageTurns > 0 ? 0.5 : 1) * (1 + (attacker.healEfficiency || 0) / 100));
@@ -2438,7 +2404,7 @@ export class GameState {
           }
           if (!(attacker.runeCd > 0) && !attacker._r7Active[_rTgt.instanceId]) {
             attacker._r7Active[_rTgt.instanceId] = true;
-            attacker.runeCd = 3;
+            attacker.runeCd = 2;
           }
         }
         // Rune 12 — Poing de Destinée : 1ère AA du tour
@@ -2486,8 +2452,44 @@ export class GameState {
   // ============================================================
 
   castSpell(spell, target) {
+    const ok = this._castSpellCore(spell, target);
+    if (ok) this._voodooAutoStatue();
+    return ok;
+  }
+
+  // Voodoo — Statue magique (patch 1.3) : se déclenche d'elle-même dès que l'allié le plus proche
+  // de Voodoo (portée du sort) subit un contrôle (étourdissement, immobilisation, ralentissement,
+  // mutisme) ; coûte son mana et part en recharge comme un lancer normal.
+  _voodooAutoStatue() {
+    if (this.phase !== 'playing') return;
+    for (const p of this.players) for (const v of p.heroes) {
+      if (!v.isAlive || !v.position || v.passive !== 'voodoo_passive') continue;
+      const spell = v.spells.find(s => s.autoCast && s.nearestAllyCleanse);
+      if (!spell || (v.cooldowns[spell.id] || 0) > 0 || v.currentMana < spell.manaCost) continue;
+      const allies = this._getAllies(v.playerIdx).filter(a => a !== v && a.isAlive && a.position);
+      if (!allies.length) continue;
+      const nearest = allies.reduce((best, a) =>
+        this._manhattan(v.position, a.position) < this._manhattan(v.position, best.position) ? a : best);
+      if (this._manhattan(v.position, nearest.position) > spell.range) continue;
+      const hasCC = (nearest.rootTurns || 0) > 0
+        || (nearest.statusEffects || []).some(e => ['stun', 'slow', 'root', 'mute'].includes(e.type));
+      if (!hasCC) continue;
+      nearest.statusEffects    = [];
+      nearest.hemorrhageTurns  = 0;
+      nearest.maledictionTurns = 0;
+      nearest.rootTurns        = 0;
+      v.currentMana -= spell.manaCost;
+      const _livreCount = v.items.filter(id => id === 'livre_incantations').length;
+      const _cdRed = (v.cdReduction || 0) - Math.max(0, _livreCount - 1);
+      v.cooldowns[spell.id] = Math.max(spell.cdMin ?? 1, spell.cooldown - _cdRed);
+      this.addLog(`${v.name} → ${spell.name} → ${nearest.name}: tous les débuffs supprimés !`);
+    }
+  }
+
+  _castSpellCore(spell, target) {
     const caster = this.currentHero;
     if (!caster) return false;
+    if (spell.autoCast) { this.addLog(`${spell.name} se déclenche automatiquement`); return false; }
 
     const _usedCount = typeof this.spellsUsed[spell.id] === 'number' ? this.spellsUsed[spell.id] : (this.spellsUsed[spell.id] ? 999 : 0);
     if (_usedCount >= (spell.maxUsesPerTurn || 1)) { this.addLog(`${spell.name} déjà utilisé !`); return false; }
@@ -2686,7 +2688,7 @@ export class GameState {
 
           // Réactivation : dégâts supplémentaires + téléportation
           if (hadMarkBefore) {
-            const bonusDmg = Math.floor(25 + caster.ad * 0.3);
+            const bonusDmg = Math.floor(25 + caster.ad * 0.4);
             this._applyDamage(enemy, bonusDmg, caster, 'physical');
             this.addLog(`${caster.name} — Lance Soyeuse (réactivation) : +${bonusDmg} dégâts bonus`);
 
@@ -2961,7 +2963,7 @@ export class GameState {
           ally.shield = (ally.shield || 0) + _r8Shield;
           ally.shieldTurnsLeft = Math.max(ally.shieldTurnsLeft || 0, 3);
           this.stats.addShield(caster.id, _r8Shield);
-          caster.runeCd = 5;
+          caster.runeCd = 4;
           this.addLog(`${caster.name} — Assistant Magique : ${ally.name} +${_r8Shield} bouclier (3 tours)`);
         }
         break;
@@ -2984,20 +2986,6 @@ export class GameState {
           if (spell.shieldTurns) caster.shieldTurnsLeft = spell.shieldTurns;
           this.stats.addShield(caster.id, shield);
           this.addLog(`${caster.name} → ${spell.name}: bouclier +${shield}${_echoShieldBonus > 0 ? ` (+${_echoShieldBonus} Écho)` : ''}`);
-        }
-        // Sécheresse Infernale : activer l'aura et déclencher les dégâts immédiatement
-        if (spell.id === 'maahes_w' && caster.position) {
-          caster.maahesSecheresseActive = true;
-          const _wEnemies = this._getEnemies(caster.playerIdx).filter(e => e.isAlive && e.position && this._manhattan(caster.position, e.position) <= 4);
-          _wEnemies.forEach(e => {
-            const _wRaw = Math.floor(30 + 0.3 * caster.ad);
-            const _wDmg = this._reduceDmg(_wRaw, 'physical', e, caster.armorPenPct || 0);
-            if (_wDmg > 0) {
-              this._applyDamage(e, _wDmg, caster, 'physical');
-              this.addLog(`${e.name} — Sécheresse Infernale : −${_wDmg} HP`);
-            }
-          });
-          if (_wEnemies.length > 0) this._checkGameOver();
         }
         break;
       }
@@ -3127,7 +3115,7 @@ export class GameState {
         if (!frHit.length) { this.addLog('Aucune cible dans la zone !'); success = false; break; }
         const frCritChance  = caster.critChance || 0;
         const frIsCrit      = frCritChance > 0 && this.rng.next() * 100 < frCritChance;
-        const frCritMult    = (caster.items.includes('lame_d_infini') ? 2.5 : 2.0) + (caster.passive === 'faena_passive' ? Math.floor(caster.ad / 10) * 5 / 100 : 0);
+        const frCritMult    = (caster.items.includes('lame_d_infini') ? 3.75 : 2.0) + (caster.passive === 'faena_passive' ? Math.floor(caster.ad / 10) * 8 / 100 : 0);
         const armorPenFr    = (caster.items.includes('dague_destructrice') ? 5 : 0) + (caster.items.includes('lame_tueuse_boucliers') ? 7 : 0) + (caster.items.includes('lame_du_ninja') ? 7 : 0) + (caster.items.includes('anneau_divin') ? 7 : 0) + (caster.items.includes('lame_de_nargoth') ? 7 : 0) + (caster.items.includes('bottes_assassin') ? 5 : 0);
         const armorPenPctFr = (caster.items.includes('arc_perforant_anges') || caster.items.includes('arc_des_morts')) ? 35 : caster.items.includes('arc_percant') ? 20 : 0;
         frHit.forEach(e => {
@@ -3498,10 +3486,11 @@ export class GameState {
         this._feninoRCheckAdjacent(caster);
         if (caster.roleId === 'roam') this._checkBrownCollection(caster);
         this.addLog(`${caster.name} → ${spell.name} : dash en (${vqx},${vqy})`);
-        // Dégâts 20+0,8×AP aux ennemis à 1–5 cases dans la direction du dash
+        // Dégâts 20+0,8×AP aux ennemis à 1–3 cases dans la direction du dash (patch 1.3 : 1–5 → 1–3,
+        // la zone 1-3-5-3-1 couvre désormais les cases 4 à 8)
         const _vqLineDmgAP = this._effectiveAP(caster);
         let _vqLineHit = 0;
-        for (let _s = 1; _s <= 5; _s++) {
+        for (let _s = 1; _s <= 3; _s++) {
           const lx = vqx + udx * _s, ly = vqy + udy * _s;
           if (lx < 0 || lx >= MAP_SIZE || ly < 0 || ly >= MAP_SIZE) break;
           const le = this.getHeroAt(lx, ly);
@@ -3517,9 +3506,9 @@ export class GameState {
           caster.currentMana = Math.min(caster.maxMana, caster.currentMana + _lineMana);
           this.addLog(`${caster.name} — Saut lumineux : +${_lineMana} mana (ligne)`);
         }
-        // Zone 1-3-1 à 7 cases dans la direction du dash
-        const zcx = vqx + udx * 7, zcy = vqy + udy * 7;
-        const vqZone = this._diamondCells(zcx, zcy, 1).filter(c =>
+        // Zone 1-3-5-3-1 centrée à 6 cases dans la direction du dash (cases 4 à 8)
+        const zcx = vqx + udx * 6, zcy = vqy + udy * 6;
+        const vqZone = this._diamondCells(zcx, zcy, 2).filter(c =>
           c.x >= 0 && c.x < MAP_SIZE && c.y >= 0 && c.y < MAP_SIZE && !isWall(c.x, c.y)
         );
         const vqHit = this._getEnemies(caster.playerIdx).filter(e =>
@@ -3735,13 +3724,13 @@ export class GameState {
               const _r8Targets = alliesInZone.filter(a => a !== caster);
               if (_r8Targets.length > 0) {
                 _r8Targets.forEach(a => {
-                  const _r8Shield = Math.floor((100 + 0.3 * this._effectiveAP(caster)) * (1 + (a.healEfficiency || 0) / 100));
+                  const _r8Shield = Math.floor((80 + 0.5 * this._effectiveAP(caster)) * (1 + (a.healEfficiency || 0) / 100));
                   a.shield = (a.shield || 0) + _r8Shield;
                   a.shieldTurnsLeft = Math.max(a.shieldTurnsLeft || 0, 3);
                   this.stats.addShield(caster.id, _r8Shield);
                   this.addLog(`${caster.name} — Assistant Magique : ${a.name} +${_r8Shield} bouclier (3 tours)`);
                 });
-                caster.runeCd = 5;
+                caster.runeCd = 4;
               }
             }
           }
@@ -3760,34 +3749,20 @@ export class GameState {
           this.addLog(`${caster.name} → ${spell.name} (${hit.map(e => e.name).join(', ')})`);
         }
         if (hit.length || spell.allyShield) this._applySpellEffects(spell, hit);
-        // Gabriel — Parole Divine : centre = root, autres cases = slow -2 PM
+        // Gabriel — Parole Divine (patch 1.3) : tous les ennemis de la zone sont immobilisés (root)
         if (spell.id === 'gabriel_w') {
           hit.forEach(e => {
             // Correctif de plantage : un ennemi tué par les dégâts du sort n'a plus de position
             // (l'ancien code levait une erreur ici) — il ne reçoit simplement pas le debuff.
             if (!e.isAlive || !e.position) return;
-            const dist = Math.abs(e.position.x - x) + Math.abs(e.position.y - y);
             if (!e.debuffContributors) e.debuffContributors = {};
             e.debuffContributors[caster.id] = this.globalTurn;
-            if (dist === 0) {
-              e.rootTurns = Math.max(e.rootTurns || 0, 1);
-              this.addLog(`${e.name} — Parole Divine : immobilisé (1 tour)`);
-              if (caster.runeId === 'retour_de_baton' && !(caster.runeCd > 0)) {
-                caster.armor += 20; caster.mr += 20;
-                caster._r13Active = true; caster._r13TurnsLeft = 2; caster.runeCd = 5;
-                this.addLog(`${caster.name} — Retour de Bâton : +20% Armure +20% RM (2 tours)`);
-              }
-            } else {
-              e.statusEffects = e.statusEffects || [];
-              const _slowEff = { type: 'slow', pmReduction: 2, turns: 1 };
-              if (caster.runeId === 'triangle_glacial') _slowEff.turns = 2;
-              e.statusEffects.push(_slowEff);
-              this.addLog(`${e.name} — Parole Divine : −2 PM au prochain tour`);
-              if (caster.runeId === 'retour_de_baton' && !(caster.runeCd > 0)) {
-                caster.armor += 20; caster.mr += 20;
-                caster._r13Active = true; caster._r13TurnsLeft = 2; caster.runeCd = 5;
-                this.addLog(`${caster.name} — Retour de Bâton : +20% Armure +20% RM (2 tours)`);
-              }
+            e.rootTurns = Math.max(e.rootTurns || 0, 1);
+            this.addLog(`${e.name} — Parole Divine : immobilisé (1 tour)`);
+            if (caster.runeId === 'retour_de_baton' && !(caster.runeCd > 0)) {
+              caster.armor += 20; caster.mr += 20;
+              caster._r13Active = true; caster._r13TurnsLeft = 2; caster.runeCd = 5;
+              this.addLog(`${caster.name} — Retour de Bâton : +20% Armure +20% RM (2 tours)`);
             }
           });
         }
@@ -3817,7 +3792,8 @@ export class GameState {
         } else if (spell.glyphType === 'ultimate') {
           this.glyphs = this.glyphs.filter(g => !(g.type === 'ultimate' && g.ownerHero === caster));
           this.glyphs.push({ type: 'ultimate', centerX: gx, centerY: gy, cells: glyphCells,
-            turnsLeft: -1, playerIdx: caster.playerIdx, ownerHero: caster });
+            turnsLeft: -1, shallahTurnsLeft: 2, playerIdx: caster.playerIdx, ownerHero: caster,
+            baseDamage: spell.baseDamage, apRatio: spell.apRatio });
           this.addLog(`${caster.name} → ${spell.name} posée`);
           // Attirer les ennemis à ≤6 cases (manhattan) vers le glyphe ultime
           const _ultInGlyph = e => glyphCells.some(c => c.x === e.position.x && c.y === e.position.y);
@@ -4017,7 +3993,7 @@ export class GameState {
         if (caster.roleId === 'roam') this._checkBrownCollection(caster);
         // Dégâts avec multiplicateur : 1er=×1, 2e=×1.25, 3e=×1.5, 4e=×1.75
         const mrUsesBefore = typeof this.spellsUsed[spell.id] === 'number' ? this.spellsUsed[spell.id] : 0;
-        const mrMult = 1 + mrUsesBefore * 0.25;
+        const mrMult = 1 + mrUsesBefore * 0.5;
         const mrBaseDmg = this._calcSpellDmg(caster, spell, mrEnemy);
         const mrFinalDmg = Math.floor(mrBaseDmg * mrMult);
         this._applySpellDamage(caster, spell, mrEnemy, mrFinalDmg);
@@ -4639,8 +4615,8 @@ export class GameState {
       raw = Math.floor(raw * 1.1);
     // Passif Lion divin (Maahes) : +15% dégâts de sorts si bouclier actif
     if (caster.passive === 'maahes_passive' && (caster.shield || 0) > 0) {
-      raw = Math.floor(raw * 1.15);
-      this.addLog(`${caster.name} — Lion divin : +15% dégâts (bouclier ${caster.shield})`);
+      raw = Math.floor(raw * 1.25);
+      this.addLog(`${caster.name} — Lion divin : +25% dégâts (bouclier ${caster.shield})`);
     }
     // Anneau Divin — Ultime Chasseur : +15% dégâts physiques sur le Sort 3
     if (caster.items.includes('anneau_divin') && spell.damageType === 'physical') {
@@ -4670,6 +4646,69 @@ export class GameState {
 
   _effectiveAP(hero) {
     return hero.items.includes('chapeau_de_dieu') ? Math.floor(hero.ap * 1.4) : hero.ap;
+  }
+
+  // Effets « par attaque de base » (une fois par attaque, même si elle touche plusieurs cibles) :
+  //  - Lames Navitiennes : −1 CD sur tous les sorts, au plus 3 fois par tour (patch 1.3)
+  //  - Faux Bleue du Mal : récupère 7 % du mana manquant (patch 1.3 : toutes les AA)
+  _onHitPerAttack(attacker) {
+    if (attacker.items.includes('lames_navitiennes') && (attacker._navitCdThisTurn || 0) < 3) {
+      attacker._navitCdThisTurn = (attacker._navitCdThisTurn || 0) + 1;
+      attacker.spells.forEach(sp => { if ((attacker.cooldowns[sp.id] || 0) > 0) attacker.cooldowns[sp.id]--; });
+      this.addLog(`${attacker.name} — Lames Navitiennes : −1 CD sur tous les sorts`);
+    }
+    if (attacker.items.includes('faux_bleue_du_mal')) {
+      const _fbMana = Math.floor((attacker.maxMana - attacker.currentMana) * 0.07);
+      if (_fbMana > 0) { attacker.currentMana = Math.min(attacker.maxMana, attacker.currentMana + _fbMana); this.addLog(`${attacker.name} — Faux Bleue : +${_fbMana} mana`); }
+    }
+  }
+
+  // Lame du Diable (patch 1.3) : 0,5 % des HP max de la cible par tour global écoulé,
+  // plafonné à 9 % au corps à corps (atteint au tour 18) et 7 % à distance (tour 14).
+  _diablePct(melee) {
+    return Math.min(melee ? 0.09 : 0.07, 0.005 * this.globalTurn);
+  }
+
+  // Rune Attaque Rapide (patch 1.3) : 3 AA sur la même cible en 3 tours ou moins → +12 % de
+  // dégâts sur cette cible jusqu'à un tour sans lui infliger de dégâts ; changer de cible arrête
+  // tout. Quand le bonus s'arrête : 3 tours de recharge avant de pouvoir le réactiver.
+  _attaqueRapideHit(attacker, target) {
+    if (attacker._r1Target !== target.instanceId) {
+      if (attacker._r1BonusTarget) this._endAttaqueRapide(attacker, 'changement de cible');
+      attacker._r1Target = target.instanceId;
+      attacker._r1Hits = [];
+    }
+    if (attacker.runeCd > 0 || attacker._r1BonusTarget) return;
+    attacker._r1Hits = (attacker._r1Hits || []).filter(t => t >= this.globalTurn - 2);
+    attacker._r1Hits.push(this.globalTurn);
+    if (attacker._r1Hits.length >= 3) {
+      attacker._r1BonusTarget = target.instanceId;
+      attacker._r1LastDmgTurn = this.globalTurn;
+      attacker._r1Hits = [];
+      this.addLog(`${attacker.name} — Attaque Rapide : +12% dégâts sur ${target.name}`);
+    }
+  }
+
+  _endAttaqueRapide(hero, why) {
+    hero._r1BonusTarget = null;
+    hero._r1Hits = [];
+    hero.runeCd = 3;
+    this.addLog(`${hero.name} — Attaque Rapide : bonus terminé (${why})`);
+  }
+
+  // Passif Soif de vie (Hydre de Poséidon) : 3% des HP max de l'attaquant en dégâts physiques
+  // (réduits par l'armure, comme Cœur de Titane) à tous les ennemis à ≤4 cases (Manhattan) du centre.
+  _hydreSplash(attacker, center) {
+    if (!center) return;
+    const raw = Math.floor(attacker.maxHP * 0.03);
+    if (raw <= 0) return;
+    this._getEnemies(attacker.playerIdx).filter(e =>
+      e.isAlive && e.position && this._manhattan(center, e.position) <= 4
+    ).forEach(e => {
+      const dmg = this._reduceDmg(raw, 'physical', e);
+      this._applyDamage(e, dmg, attacker, 'physical');
+      this.addLog(`${attacker.name} — Hydre de Poséidon : −${dmg} dégâts physiques (${e.name})`);
+    });
   }
 
   _reduceDmg(raw, dmgType, target, armorPen = 0, mrPen = 0, armorPenPct = 0, mrPenPct = 0, capMRAtZero = false) {
@@ -4748,12 +4787,6 @@ export class GameState {
       target.dots = (target.dots || []).filter(d => !(d.label === 'Torche Sombre' && d.caster === caster));
       target.dots.push({ dmgPerTurn: dotDmg, type: 'magical', turns: 3, caster, label: 'Torche Sombre' });
     }
-    // Passif Masque de Larme : DOT brut 3 tours (2% HP max cible) — s'additionne à chaque sort
-    if (caster.items?.includes('masque_de_larme') && target.playerIdx !== caster.playerIdx && target.isAlive) {
-      const dotDmg = Math.floor(target.maxHP * 0.02);
-      target.dots = target.dots || [];
-      target.dots.push({ dmgPerTurn: dotDmg, type: 'raw', turns: 3, caster, label: 'Masque de Larme' });
-    }
     // Passif Sceptre du Malin : si ultime (index 2) magique → 20+0.15AP dégâts magiques bonus
     if (caster.items?.includes('sceptre_du_malin') && spell.damageType === 'magical'
         && target.playerIdx !== caster.playerIdx && target.isAlive) {
@@ -4829,6 +4862,7 @@ export class GameState {
     this.players.forEach(pl => pl.heroes.forEach(h => {
       if ((h.enchanteurAD || 0) > 0) { h.ad -= h.enchanteurAD; h.enchanteurAD = 0; }
       if ((h.enchanteurAP || 0) > 0) { h.ap -= h.enchanteurAP; h.enchanteurAP = 0; }
+      h.enchanteurAA = 0;
     }));
     // Applique la nouvelle aura
     this.players.forEach(pl => pl.heroes.forEach(owner => {
@@ -4838,6 +4872,7 @@ export class GameState {
         if (this._manhattan(owner.position, ally.position) <= 7) {
           ally.ad += 30; ally.enchanteurAD = (ally.enchanteurAD || 0) + 30;
           ally.ap += 30; ally.enchanteurAP = (ally.enchanteurAP || 0) + 30;
+          ally.enchanteurAA = 1;
         }
       });
     }));
@@ -4930,6 +4965,21 @@ export class GameState {
     if (attacker?.decigenoDmgPct) {
       damage = Math.floor(damage * (1 + attacker.decigenoDmgPct / 100));
     }
+    // Passif Masque de Larme : +2 % de dégâts par tour passé en combat (max 10 %)
+    if ((attacker?.masqueStacks || 0) > 0 && attacker.items.includes('masque_de_larme')
+        && target.playerIdx !== attacker.playerIdx && damage > 0) {
+      damage = Math.floor(damage * (1 + 0.02 * attacker.masqueStacks));
+    }
+    // Rune Attaque Rapide : +12 % de dégâts sur la cible marquée
+    if (attacker?.runeId === 'attaque_rapide' && attacker._r1BonusTarget === target.instanceId && damage > 0) {
+      damage = Math.floor(damage * 1.12);
+      attacker._r1LastDmgTurn = this.globalTurn;
+    }
+    // Combat (Masque de Larme) : dernier tour global où le héros a infligé ou reçu des dégâts
+    if (attacker && target.playerIdx !== attacker.playerIdx && damage > 0) {
+      attacker._lastCombatTurn = this.globalTurn;
+      target._lastCombatTurn   = this.globalTurn;
+    }
     // Passif Flammes de Furie (furie_magique) : +20% dégâts magiques si cible < 40% HP
     if (dmgType === 'magical' && attacker?.items?.includes('furie_magique')
         && target.currentHP < target.maxHP * 0.4) {
@@ -4944,8 +4994,8 @@ export class GameState {
       if (!(attacker.runeCd > 0)) { attacker.runeCd = 4; attacker._r16Active = true; }
       if (attacker._r16Active) damage = Math.floor(damage * 1.07);
     }
-    // Rune 14 — Gardien : réduction 20% des dégâts reçus si allié a activé la protection
-    if ((target._guardianReductionTurns || 0) > 0) damage = Math.floor(damage * 0.8);
+    // Rune 14 — Gardien : réduction 30% des dégâts reçus si allié a activé la protection
+    if ((target._guardianReductionTurns || 0) > 0) damage = Math.floor(damage * 0.7);
     // Passif Toucher Magique (casque_necrometien) : +1 PM une fois par sort sur dégât magique
     if (dmgType === 'magical' && this._toucherMagiqueReady) {
       this.movementLeft += 1;
@@ -5010,13 +5060,13 @@ export class GameState {
       if (attacker.runeId === 'le_conquerant') {
         if ((attacker._r4Stacks || 0) < 6) {
           attacker._r4Stacks = (attacker._r4Stacks || 0) + 1;
-          attacker.ad += 4; attacker.ap += 4;
+          attacker.ad += 5; attacker.ap += 5;
           if (attacker._r4Stacks === 6 && !attacker._r4LifestealActive) {
             attacker._r4LifestealActive = true;
             attacker.lifeSteal += 15;
             this.addLog(`${attacker.name} — Le Conquérant : max stacks ! +15% vol de vie`);
           } else {
-            this.addLog(`${attacker.name} — Le Conquérant : ${attacker._r4Stacks}/6 stacks (+4 AD +4 AP)`);
+            this.addLog(`${attacker.name} — Le Conquérant : ${attacker._r4Stacks}/6 stacks (+5 AD +5 AP)`);
           }
         }
       }
@@ -5026,8 +5076,11 @@ export class GameState {
       if (attacker.runeId === 'vitesse_assassin' && !(attacker.runeCd > 0)) {
         attacker._r10DmgToTarget[target.instanceId] = (attacker._r10DmgToTarget[target.instanceId] || 0) + damage;
         if (attacker._r10DmgToTarget[target.instanceId] >= target.maxHP * 0.25) {
-          this.movementLeft += 3;
-          this.addLog(`${attacker.name} — Vitesse de l'Assassin : +3 PM !`);
+          this.movementLeft += 2;
+          attacker.spells.slice(0, 2).forEach(sp => {
+            if ((attacker.cooldowns[sp.id] || 0) > 0) attacker.cooldowns[sp.id] = Math.max(0, attacker.cooldowns[sp.id] - 2);
+          });
+          this.addLog(`${attacker.name} — Vitesse de l'Assassin : +2 PM, −2 CD sur les sorts de base !`);
           attacker.runeCd = 4;
           attacker._r10DmgToTarget[target.instanceId] = -999999;
         }
@@ -5056,7 +5109,7 @@ export class GameState {
         const _guard = _guardianAllies[0];
         target._guardianReductionTurns = Math.max(target._guardianReductionTurns || 0, 3);
         _guard.runeCd = 5;
-        this.addLog(`${_guard.name} — Gardien : ${target.name} protégé (−20% dégâts, 3 tours)`);
+        this.addLog(`${_guard.name} — Gardien : ${target.name} protégé (−30% dégâts, 3 tours)`);
       }
     }
 
@@ -5300,8 +5353,8 @@ export class GameState {
 
   _applyGelure(attacker, primaryTarget, totalDmg) {
     // Slow primary target
-    (primaryTarget.statusEffects = primaryTarget.statusEffects || []).push({ type: 'slow', pmReduction: 1 });
-    this.addLog(`${primaryTarget.name} — Gelure : −1 PM au prochain tour`);
+    (primaryTarget.statusEffects = primaryTarget.statusEffects || []).push({ type: 'slow', pmReduction: 2 });
+    this.addLog(`${primaryTarget.name} — Gelure : −2 PM au prochain tour`);
     // Zone based on attacker armor (capped at 40%)
     const armorVal = Math.min(40, attacker.armor);
     const radius = armorVal >= 30 ? 2 : armorVal >= 20 ? 1 : 0;
@@ -5312,8 +5365,8 @@ export class GameState {
         if (this._manhattan(primaryTarget.position, e.position) <= radius) {
           const reduced = this._reduceDmg(splashDmg, 'physical', e);
           this._applyDamage(e, reduced, attacker, 'physical');
-          (e.statusEffects = e.statusEffects || []).push({ type: 'slow', pmReduction: 1 });
-          this.addLog(`${e.name} — Gelure (zone) : −${reduced} HP, −1 PM`);
+          (e.statusEffects = e.statusEffects || []).push({ type: 'slow', pmReduction: 2 });
+          this.addLog(`${e.name} — Gelure (zone) : −${reduced} HP, −2 PM`);
         }
       });
     }
@@ -5378,7 +5431,7 @@ export class GameState {
     });
   }
 
-  _checkTrap(hero) {
+  _checkTrap(hero, pathSteps = null) {
     if (!hero || !hero.position) return;
     // Lame d'eau : déclenchement à l'entrée
     this._checkLameEauZone(hero);
@@ -5400,7 +5453,7 @@ export class GameState {
       if (this.ui) this.ui.refresh();
     }
     // Glyphe de Douleur : déclenchement à l'entrée (appelé ici pour couvrir tous les déplacements)
-    if (hero.isAlive) this._checkGlyph(hero);
+    if (hero.isAlive) this._checkGlyph(hero, pathSteps);
   }
 
   _feninoRCheckAdjacent(hero) {
@@ -5432,9 +5485,9 @@ export class GameState {
     const idx = (this.sylviaTrees || []).findIndex(t => t.x === hero.position.x && t.y === hero.position.y);
     if (idx === -1) return;
     this.sylviaTrees.splice(idx, 1);
-    // Soin de 25% HP max
+    // Soin de 8% HP max (patch 1.3, avant 25 %)
     const healFactor = hero.hemorrhageTurns > 0 ? 0.5 : 1;
-    const heal = Math.floor(hero.maxHP * 0.25 * healFactor);
+    const heal = Math.floor(hero.maxHP * 0.08 * healFactor);
     hero.currentHP = Math.min(hero.maxHP, hero.currentHP + heal);
     // Bonus AA ce tour
     hero.sylviaAABonusActive = true;
@@ -5625,12 +5678,48 @@ export class GameState {
     return null;
   }
 
-  _isInUltimateGlyph(hero) {
-    if (!hero?.position) return false;
-    return this.glyphs.some(g =>
-      g.type === 'ultimate' && g.playerIdx === hero.playerIdx &&
+  // Glyphe Ultime ennemie (patch 1.3) dans laquelle le héros se trouve : il y est enfermé
+  // (ses déplacements restent dans la glyphe) et y subit des dégâts au début de son tour.
+  _trappingUltimateGlyph(hero) {
+    if (!hero?.position) return null;
+    return this.glyphs.find(g =>
+      g.type === 'ultimate' && g.playerIdx !== hero.playerIdx &&
       g.cells.some(c => c.x === hero.position.x && c.y === hero.position.y)
-    );
+    ) || null;
+  }
+
+  // Héros courant enfermé dans une Glyphe Ultime : toutes les cases hors de la glyphe deviennent
+  // infranchissables (_block = 2) pour la recherche de chemin. À appeler après _markHeroBlocks().
+  _markUltimateGlyphCage() {
+    const g = this._trappingUltimateGlyph(this.currentHero);
+    if (!g) return;
+    const inside = new Uint8Array(_N2);
+    for (const c of g.cells) if (c.x >= 0 && c.x < MAP_SIZE && c.y >= 0 && c.y < MAP_SIZE) inside[c.y * MAP_SIZE + c.x] = 1;
+    for (let i = 0; i < _N2; i++) if (!inside[i]) _block[i] = 2;
+  }
+
+  // Après _dijkstraPath (tableaux _dist/_done encore remplis) : reconstitue le chemin suivi, sous
+  // forme de pas { i, cost } (case d'arrivée du pas, PM dépensés). Entre deux chemins de même coût,
+  // préfère les cases hors de `avoid` (le héros évite les glyphes de douleur quand il le peut).
+  _lastPathSteps(fromIdx, toIdx, avoid) {
+    const N = MAP_SIZE, steps = [];
+    let cur = toIdx;
+    for (let guard = 0; cur !== fromIdx && guard < _N2; guard++) {
+      const x = cur % N, y = (cur - x) / N;
+      let best = -1, bestCost = 0;
+      for (let k = 0; k < 8; k++) {
+        const nb = _NB[k];
+        const px = x - nb[0], py = y - nb[1];
+        if (px < 0 || px >= N || py < 0 || py >= N) continue;
+        const p = py * N + px;
+        if (!_done[p] || _dist[p] !== _dist[cur] - nb[2]) continue;
+        if (best < 0 || (avoid && avoid[best] && !avoid[p])) { best = p; bestCost = nb[2]; }
+      }
+      if (best < 0) break;
+      steps.push({ i: cur, cost: bestCost });
+      cur = best;
+    }
+    return steps.reverse();
   }
 
   _diamondCells(cx, cy, size) {
@@ -5641,7 +5730,9 @@ export class GameState {
     return cells;
   }
 
-  _checkGlyph(hero) {
+  // pathSteps : pas du déplacement à PM qui vient d'avoir lieu ({ i, cost }, voir _lastPathSteps),
+  // ou null pour un déplacement forcé / un dash (compté comme 1 PM si le héros finit dans la glyphe).
+  _checkGlyph(hero, pathSteps = null) {
     if (!hero?.position) return;
     for (let i = this.glyphs.length - 1; i >= 0; i--) {
       // Une glyphe précédente dans cette même boucle a pu tuer hero (dégâts de la glyphe de
@@ -5650,18 +5741,25 @@ export class GameState {
       // Noyala (état figé réutilisé après une mort en plein tour).
       if (!hero.position) break;
       const g = this.glyphs[i];
-      if (!g.cells.some(c => c.x === hero.position.x && c.y === hero.position.y)) continue;
-      // Pain glyph damages enemies only
+      // Glyphe de Douleur (patch 1.3) : dégâts pour CHAQUE PM dépensé pour un pas qui arrive dans
+      // la glyphe (cumulable ; un pas qui en sort ne compte pas). La glyphe reste en place.
       if (g.type === 'pain' && hero.playerIdx !== g.playerIdx) {
-        const raw = Math.floor(g.baseDamage + g.ownerHero.ap * g.apRatio);
-        const dmg = this._reduceDmg(raw, g.damageType, hero);
-        const _glyphSpell = { damageType: g.damageType };
-        this._applySpellDamage(g.ownerHero, _glyphSpell, hero, dmg);
-        this.addLog(`${hero.name} déclenche la Glyphe de Douleur de ${g.ownerHero.name} — ${dmg} dégâts magiques !`);
-        this.glyphs.splice(i, 1);
-        this._checkGameOver();
-        if (this.ui) this.ui.refresh();
+        const inG = idx => g.cells.some(c => c.y * MAP_SIZE + c.x === idx);
+        const pm = pathSteps
+          ? pathSteps.reduce((n, s) => n + (inG(s.i) ? s.cost : 0), 0)
+          : (inG(hero.position.y * MAP_SIZE + hero.position.x) ? 1 : 0);
+        if (pm > 0) {
+          const raw = Math.floor(g.baseDamage + g.ownerHero.ap * g.apRatio);
+          const dmg = this._reduceDmg(raw, g.damageType, hero) * pm;
+          const _glyphSpell = { damageType: g.damageType };
+          this._applySpellDamage(g.ownerHero, _glyphSpell, hero, dmg);
+          this.addLog(`${hero.name} déclenche la Glyphe de Douleur de ${g.ownerHero.name} — ${dmg} dégâts magiques !`);
+          this._checkGameOver();
+          if (this.ui) this.ui.refresh();
+        }
+        continue;
       }
+      if (!hero.position || !g.cells.some(c => c.x === hero.position.x && c.y === hero.position.y)) continue;
       // Shallah passive: +1 PM quand il marche dans sa propre glyphe pendant son tour
       if (hero === g.ownerHero && hero.passive === 'shallah_passive' && this.currentHero === hero) {
         this.movementLeft++;
@@ -5677,11 +5775,6 @@ export class GameState {
       targets.forEach(t => {
         if (!t.isAlive) return;
         if ((t.invincibleTurnsLeft || 0) > 0) return;
-        // Glyphe Ultime : immunité aux débuffs
-        if (this._isInUltimateGlyph(t)) {
-          this.addLog(`${t.name} est protégé par la Glyphe Ultime !`);
-          return;
-        }
         // Vaillance (Ondine) : annule le premier débuff du tour
         if (t.passive === 'vaillance' && !t.debuffDodgedThisTurn) {
           t.debuffDodgedThisTurn = true;

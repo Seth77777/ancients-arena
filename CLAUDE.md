@@ -234,6 +234,28 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
   effet (avant : DoT de Torche Sombre posé quand même).
 - (après Phase 1) Casque du Nécromentien : un sort refusé ne réarme plus « Toucher Magique ».
 - Écran de fin : « Match nul ! » (le texte disait « 200 tours » alors que la limite est 100).
+- (patch 1.3, demandé par l'utilisateur) Hydre de Poséidon : « Pouvoir des Titans » (3 % PV max → AD)
+  supprimé ; « Soif de vie » = 3 % PV max en dégâts **physiques** (réduits par l'armure, sans
+  pénétration, comme Cœur de Titane) au lieu de 4 % bruts. Copie figée `tests/fixtures/legacy` alignée.
+- (patch 1.3) En ligne : une fin de tour au chrono chez l'hôte est maintenant envoyée à l'invité
+  (`game.ui.onTimeout` dans `js/main.js`) ; test `tests/online.test.mjs` (deux navigateurs).
+- **Patch 1.3 (2026-12-03, liste fournie par l'utilisateur)** — détail dans `patchnotes.html`
+  (onglet Alpha 1.3.0), tests dans `tests/patch13.test.mjs`. Choix d'interprétation à retenir :
+  - Shallah Q : dégâts × PM dépensés sur des pas qui ARRIVENT dans la glyphe (chemin reconstruit
+    par `_lastPathSteps`, qui préfère éviter la glyphe à coût égal) ; poussée/dash = 1 PM ; la
+    glyphe n'est plus retirée au déclenchement.
+  - Shallah R : `shallahTurnsLeft: 2`, décrémenté au début du tour de Shallah (chaque ennemi a
+    exactement 2 tours enfermé) ; bloque seulement la marche (`_markUltimateGlyphCage` dans
+    `getReachableCells`/`_dijkstraPath`), pas les dash/téléportations ; dégâts au début du tour de
+    l'ennemi. L'immunité aux débuffs des alliés est supprimée.
+  - Voodoo W (`autoCast`) : « l'ennemi le plus proche » interprété comme l'ALLIÉ le plus proche
+    (portée 4) ; vérifié après chaque sort/AA réussi (`_voodooAutoStatue`) ; coûte mana + CD.
+  - Velna Q : ligne 1–3 (au lieu de 1–5) pour éviter un double coup avec la zone (cases 4–8).
+  - Faëna R + Lame d'Infini : ×3,75 (proportionnel à 450 → 700 %).
+  - Attaque Rapide : fenêtre = AA des 3 derniers tours globaux ; CD 3 après la fin du bonus.
+  - Assistant Magique : la version zone donne maintenant aussi 80 + 0,5 AP (incohérence corrigée).
+  - Le test de cohérence contre `tests/fixtures/legacy` est désactivé (`test.skip`) : trop de
+    règles changées ; le test de pathfinding ignore les états où le héros est enfermé.
 
 ## Correctifs de plantages (Phase 2, trouvés par l'arène — à confirmer par l'utilisateur)
 

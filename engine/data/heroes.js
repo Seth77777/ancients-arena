@@ -342,9 +342,9 @@ HERO_TYPES['mage_1'] = {
   spells: [
     {
       id: 'electro_q', name: 'Décharge',
-      description: 'Zone en losange (1-3-1). Inflige 20 + 0.9 AP dégâts magiques.',
+      description: 'Zone en losange (1-3-1). Inflige 40 + 0.9 AP dégâts magiques.',
       manaCost: 140, range: 6, cooldown: 3, cdMin: 1,
-      damageType: 'magical', baseDamage: 20, adRatio: 0, apRatio: 0.9,
+      damageType: 'magical', baseDamage: 40, adRatio: 0, apRatio: 0.9,
       targetType: 'diamond_zone', zone: { shape: 'diamond', size: 1 }, effects: []
     },
     {
@@ -500,14 +500,14 @@ HERO_TYPES['mage_2'] = {
   id: 'mage_2', name: 'Vadro', role: 'MAGE', roleId: 'mage', roleOrder: 3,
   portrait: 'assets/heroes/vadro.png', passive: 'vadro_passive',
   colorFill: '#154360', colorStroke: '#2980b9',
-  maxHP: 2100, maxMana: 390, hpRegen: 40, manaRegen: 20,
+  maxHP: 2000, maxMana: 390, hpRegen: 40, manaRegen: 20,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 50, pm: 4, po: 4,
   spells: [
     {
       id: 'vadro_q', name: 'Morsure',
-      description: 'Inflige 60 + 0.6 AP dégâts magiques et applique Hémorragie.',
+      description: 'Inflige 60 + 0.75 AP dégâts magiques et applique Hémorragie.',
       manaCost: 90, range: 6, cooldown: 4,
-      damageType: 'magical', baseDamage: 60, adRatio: 0, apRatio: 0.6,
+      damageType: 'magical', baseDamage: 60, adRatio: 0, apRatio: 0.75,
       targetType: 'enemy_hero', zone: null, effects: [{ type: 'hemorrhage', turns: 1 }]
     },
     {
@@ -519,9 +519,9 @@ HERO_TYPES['mage_2'] = {
     },
     {
       id: 'vadro_r', name: 'Alucard',
-      description: 'Inflige 80 + 0,8 AP dégâts magiques à tous les héros ennemis à 6 cases ou moins.',
+      description: 'Inflige 100 + 0,8 AP dégâts magiques à tous les héros ennemis à 6 cases ou moins.',
       manaCost: 140, range: 6, cooldown: 9,
-      damageType: 'magical', baseDamage: 80, adRatio: 0, apRatio: 0.8,
+      damageType: 'magical', baseDamage: 100, adRatio: 0, apRatio: 0.8,
       targetType: 'no_target', zone: null, effects: []
     }
   ]
@@ -531,14 +531,14 @@ HERO_TYPES['mage_3'] = {
   id: 'mage_3', name: 'Shallah', role: 'MAGE', roleId: 'mage', roleOrder: 3,
   portrait: 'assets/heroes/shallah.png', passive: 'shallah_passive',
   colorFill: '#154360', colorStroke: '#2980b9',
-  maxHP: 2150, maxMana: 320, hpRegen: 40, manaRegen: 30,
+  maxHP: 2150, maxMana: 400, hpRegen: 40, manaRegen: 30,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
       id: 'shallah_q', name: 'Glyphe de Douleur',
-      description: 'Pose une glyphe (zone 1-3-5-3-1, dure 3 tours) n\'importe où à portée. Tout champion ennemi qui se déplace dans la zone subit 120 + 1.3 AP dégâts magiques.',
+      description: 'Pose une glyphe (zone 1-3-5-3-1, dure 3 tours) n\'importe où à portée. Chaque PM qu\'un ennemi dépense pour se déplacer dans la glyphe lui inflige 70 + 0.8 AP dégâts magiques (cumulable). Être poussé ou dasher dans la glyphe compte pour 1 PM.',
       manaCost: 100, range: 5, cooldown: 3,
-      damageType: 'magical', baseDamage: 120, adRatio: 0, apRatio: 1.3,
+      damageType: 'magical', baseDamage: 70, adRatio: 0, apRatio: 0.8,
       targetType: 'place_glyph', glyphType: 'pain', glyphZoneSize: 2,
       zone: null, effects: []
     },
@@ -552,9 +552,9 @@ HERO_TYPES['mage_3'] = {
     },
     {
       id: 'shallah_r', name: 'Glyphe Ultime',
-      description: 'Pose une glyphe de protection (zone 1-3-5-7-5-3-1) n\'importe où à portée. Les héros alliés à l\'intérieur sont immunisés aux débuffs jusqu\'au prochain tour de Shallah.',
+      description: 'Pose une glyphe (zone 1-3-5-7-5-3-1) n\'importe où à portée et y attire les ennemis à 6 cases ou moins. Pendant 2 tours, les ennemis à l\'intérieur ne peuvent pas en sortir en se déplaçant et subissent 20 + 0.4 AP dégâts magiques au début de chacun de leurs tours.',
       manaCost: 230, range: 2, cooldown: 9,
-      damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
+      damageType: null, baseDamage: 20, adRatio: 0, apRatio: 0.4,
       targetType: 'place_glyph', glyphType: 'ultimate', glyphZoneSize: 3,
       zone: null, effects: []
     }
@@ -675,10 +675,10 @@ HERO_TYPES['support_1'] = {
     },
     {
       id: 'voodoo_w', name: 'Statue magique',
-      description: 'Cible automatiquement l\'allié le plus proche (portée 4). Supprime tous ses débuffs. Si aucun débuff, soigne 20 + 0.2 AP.',
+      description: 'Passif — se déclenche automatiquement dès que l\'allié le plus proche de Voodoo (portée 4) subit un contrôle (étourdissement, immobilisation, ralentissement, mutisme) : supprime tous ses débuffs. Coûte le mana et part en recharge.',
       manaCost: 100, range: 4, cooldown: 3,
-      damageType: null, healBase: 20, healApRatio: 0.2, baseDamage: 0, adRatio: 0, apRatio: 0,
-      targetType: 'no_target', nearestAllyCleanse: true, zone: null, effects: []
+      damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
+      targetType: 'no_target', nearestAllyCleanse: true, autoCast: true, zone: null, effects: []
     },
     {
       id: 'voodoo_r', name: 'Malédiction',
@@ -695,7 +695,7 @@ HERO_TYPES['support_4'] = {
   id: 'support_4', name: 'Sharagoth', role: 'SUPPORT', roleId: 'support', roleOrder: 5,
   portrait: 'assets/heroes/sharagoth.png', passive: 'sharagoth_passive',
   colorFill: '#9a6b0e', colorStroke: '#f39c12',
-  maxHP: 2200, maxMana: 400, hpRegen: 45, manaRegen: 50,
+  maxHP: 2400, maxMana: 400, hpRegen: 45, manaRegen: 50,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
   spells: [
     {
@@ -762,7 +762,7 @@ HERO_TYPES['roam_6'] = {
   spells: [
     {
       id: 'hornet_q', name: 'Lance Soyeuse',
-      description: 'Lance en ligne droite (portée 5) : marque la cible jusqu\'à la fin du prochain tour, infligeant 50 + 0,6×AD dégâts physiques. Réactivation (portée infinie, de n\'importe où) sur la cible marquée : dégâts +25 + 0,3×AD + téléportation adjacente (non diagonale).',
+      description: 'Lance en ligne droite (portée 5) : marque la cible jusqu\'à la fin du prochain tour, infligeant 50 + 0,6×AD dégâts physiques. Réactivation (portée infinie, de n\'importe où) sur la cible marquée : dégâts +25 + 0,4×AD + téléportation adjacente (non diagonale).',
       manaCost: 80, range: 5, cooldown: 5, maxUsesPerTurn: 2,
       damageType: 'physical', baseDamage: 50, adRatio: 0.6, apRatio: 0,
       targetType: 'enemy_hero', zone: null, effects: [], harpooned: true, reusable: true
@@ -917,7 +917,7 @@ HERO_TYPES['mage_5'] = {
 HERO_TYPES['support_5'] = {
   id: 'support_5', name: 'Gabriel', role: 'SUPPORT', roleId: 'support', roleOrder: 5,
   portrait: 'assets/heroes/gabriel.png', passive: 'gabriel_passive',
-  maxHP: 2250, maxMana: 220, hpRegen: 50, manaRegen: 25,
+  maxHP: 2000, maxMana: 220, hpRegen: 50, manaRegen: 25,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
@@ -931,9 +931,9 @@ HERO_TYPES['support_5'] = {
     },
     {
       id: 'gabriel_w', name: 'Parole Divine',
-      description: 'Zone 1-3-1 : centre immobilise (root), autres cases retirent 2 PM. Inflige 70 + 0,7×AP dégâts magiques aux ennemis.',
+      description: 'Zone 1-3-1 : immobilise (root) tous les ennemis touchés et leur inflige 30 + 0,6×AP dégâts magiques.',
       manaCost: 80, range: 6, cooldown: 4, cdMin: 2,
-      damageType: 'magical', baseDamage: 70, adRatio: 0, apRatio: 0.7,
+      damageType: 'magical', baseDamage: 30, adRatio: 0, apRatio: 0.6,
       targetType: 'diamond_zone', zone: { shape: 'diamond', size: 1 },
       effects: []
     },
@@ -986,11 +986,11 @@ HERO_TYPES['solo_4'] = {
   spells: [
     {
       id: 'grolith_q', name: 'Rock and Roll',
-      description: 'La prochaine attaque de base inflige 20 + 0,3×AP + 0,5×Bouclier dégâts magiques supplémentaires.',
+      description: 'La prochaine attaque de base inflige 50 + 0,3×AP + 0,5×Bouclier dégâts magiques supplémentaires.',
       manaCost: 110, range: 0, cooldown: 3,
-      damageType: null, baseDamage: 20, adRatio: 0, apRatio: 0.3,
+      damageType: null, baseDamage: 50, adRatio: 0, apRatio: 0.3,
       targetType: 'self',
-      empoweredAttack: { baseDamage: 20, apRatio: 0.3, shieldRatio: 0.5, damageType: 'magical' },
+      empoweredAttack: { baseDamage: 50, apRatio: 0.3, shieldRatio: 0.5, damageType: 'magical' },
       effects: []
     },
     {
@@ -1036,7 +1036,7 @@ HERO_TYPES['solo_5'] = {
     },
     {
       id: 'salena_w', name: 'Découpage',
-      description: 'Ce tour-ci, vos attaques de base infligent 3% (+0,02×AP) des HP max de la cible en dégâts bruts supplémentaires.',
+      description: 'Ce tour-ci, vos attaques de base infligent 2% (+0,035×AP) des HP max de la cible en dégâts bruts supplémentaires.',
       manaCost: 80, range: 0, cooldown: 4,
       damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
       targetType: 'no_target', decoupage: true, zone: null, effects: []
@@ -1064,7 +1064,7 @@ HERO_TYPES['support_6'] = {
   colorFill: '#9a6b0e', colorStroke: '#f39c12',
   portrait: 'assets/heroes/fenino.png',
   passive: 'fenino_passive',
-  maxHP: 2100, maxMana: 420, hpRegen: 50, manaRegen: 25,
+  maxHP: 2300, maxMana: 420, hpRegen: 50, manaRegen: 25,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
   spells: [
     {
@@ -1077,8 +1077,8 @@ HERO_TYPES['support_6'] = {
     },
     {
       id: 'fenino_w', name: 'On s\'arrête',
-      description: 'Dash sur une case adjacente à un ennemi (portée 3) et lui inflige 180 + 0,3×AP dégâts magiques. La cible perd 4 PM ce tour.',
-      manaCost: 110, range: 3, cooldown: 5,
+      description: 'Dash sur une case adjacente à un ennemi (portée 4) et lui inflige 180 + 0,3×AP dégâts magiques. La cible perd 4 PM ce tour.',
+      manaCost: 110, range: 4, cooldown: 5,
       damageType: 'magical', baseDamage: 180, adRatio: 0, apRatio: 0.3,
       targetType: 'fenino_w', zone: null,
       effects: [{ type: 'slow', pmReduction: 4, turns: 1 }]
@@ -1135,7 +1135,7 @@ HERO_TYPES['mage_7'] = {
   spells: [
     {
       id: 'velna_q', name: 'Saut lumineux',
-      description: 'Dash de 1–2 cases en ligne droite. Inflige 20 + 0,8 AP dégâts magiques aux ennemis à 1–5 cases puis 80 + 1 AP en zone 1-3-1 aux cases 6–8 dans la direction du dash. Rend 30 mana par ennemi touché.',
+      description: 'Dash de 1–2 cases en ligne droite. Inflige 20 + 0,8 AP dégâts magiques aux ennemis à 1–3 cases puis 80 + 1 AP en zone 1-3-5-3-1 aux cases 4–8 dans la direction du dash. Rend 30 mana par ennemi touché.',
       manaCost: 110, range: 2, cooldown: 4, cdMin: 1,
       damageType: 'magical', baseDamage: 80, adRatio: 0, apRatio: 1.0,
       targetType: 'velna_q', lineOnly: true, zone: null, effects: []
@@ -1194,7 +1194,7 @@ HERO_TYPES['solo_7'] = {
   colorFill: '#922b21', colorStroke: '#e74c3c',
   portrait: 'assets/heroes/maahes.png',
   passive: 'maahes_passive',
-  passiveDescription: 'Lion divin : Si Maahes a un bouclier, ses sorts infligent 15% de dégâts supplémentaires.',
+  passiveDescription: 'Lion divin : Si Maahes a un bouclier, ses sorts infligent 25% de dégâts supplémentaires.',
   maxHP: 1900, maxMana: 400, hpRegen: 45, manaRegen: 50,
   ad: 75, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
   spells: [
@@ -1207,7 +1207,7 @@ HERO_TYPES['solo_7'] = {
     },
     {
       id: 'maahes_w', name: 'Sécheresse Infernale',
-      description: 'Bouclier de 120+1 AD pendant 3 tours. Tant que le bouclier est actif, les ennemis à ≤4 cases reçoivent 30+0,3 AD dégâts physiques au début de chaque tour de Maahes.',
+      description: 'Bouclier de 120+1 AD pendant 3 tours.',
       manaCost: 80, range: 0, cooldown: 4, cdMin: 1,
       damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
       shieldAmount: 120, adShieldRatio: 1, shieldTurns: 3,
@@ -1215,9 +1215,9 @@ HERO_TYPES['solo_7'] = {
     },
     {
       id: 'maahes_r', name: 'L\'art de la guerre',
-      description: 'Jusqu\'à 4 dash en ligne droite (3 cases, sans LdV). 70+1 AD dégâts physiques, +25% par activation (×1,×1.25,×1.5,×1.75). Une fois par cible.',
+      description: 'Jusqu\'à 4 dash en ligne droite (3 cases, sans LdV). 50+0,7 AD dégâts physiques, +50% par activation (×1,×1.5,×2,×2.5). Une fois par cible.',
       manaCost: 100, range: 3, cooldown: 12, cdMin: 2,
-      damageType: 'physical', baseDamage: 70, adRatio: 1, apRatio: 0,
+      damageType: 'physical', baseDamage: 50, adRatio: 0.7, apRatio: 0,
       targetType: 'maahes_r', zone: null, effects: [],
       maxUsesPerTurn: 4
     },

@@ -317,7 +317,8 @@
   <div class="patch-version">PATCH NOTES</div>
   <div class="patch-subtitle">Ancients Arena</div>
   <div class="patch-tabs">
-    <button class="patch-tab active" onclick="showPatch('patch-122', this)">Alpha 1.2.2</button>
+    <button class="patch-tab active" onclick="showPatch('patch-130', this)">Alpha 1.3.0</button>
+    <button class="patch-tab" onclick="showPatch('patch-122', this)">Alpha 1.2.2</button>
     <button class="patch-tab" onclick="showPatch('patch-121', this)">Alpha 1.2.1</button>
     <button class="patch-tab" onclick="showPatch('patch-120', this)">Alpha 1.2.0</button>
     <button class="patch-tab" onclick="showPatch('patch-112', this)">Alpha 1.1.2</button>
@@ -333,9 +334,440 @@
 </div>
 
 <!-- ══════════════════════════════════════════════════════ -->
-<!-- PATCH ALPHA 1.2.1                                      -->
+<!-- PATCH ALPHA 1.3.0                                      -->
 <!-- ══════════════════════════════════════════════════════ -->
-<div id="patch-122" class="patch-section active">
+<div id="patch-130" class="patch-section active">
+<div class="patch-body">
+
+  <div class="patch-main">
+
+    <div>
+      <div class="section-title"><span class="section-icon buff">↑</span> BUFFS — HÉROS</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/grolith.png" alt="Grolith">
+          <div class="hero-card-name">Grolith</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Grolith — Solo</div>
+            <ul>
+              <li><span class="up">Sort 1 — Rock and Roll : dégâts de base <strong>20 → 50</strong> (+0,3×AP +0,5×Bouclier)</span></li>
+              <li><span class="up">Sort 1 — l'attaque renforcée déclenche les <strong>items d'attaque améliorée</strong> (Faux Bleue, Gantelet refroidissant…)</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/electro.png" alt="Electro">
+          <div class="hero-card-name">Electro</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Electro — Mage</div>
+            <ul>
+              <li><span class="up">Sort 1 — Décharge : dégâts de base <strong>20 → 40</strong> (+0,9 AP)</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/hornet.png" alt="Hornet">
+          <div class="hero-card-name">Hornet</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Hornet — Roam</div>
+            <ul>
+              <li><span class="up">Sort 1 — Lance Soyeuse (réactivation) : <strong>25+0,3×AD → 25+0,4×AD</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/faena.png" alt="Faëna">
+          <div class="hero-card-name">Faëna</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Faëna — DPT</div>
+            <ul>
+              <li><span class="up">Passif — chaque tranche de 10 AD : <strong>+5% → +8%</strong> de dégâts critiques</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/fenino.png" alt="Fenino">
+          <div class="hero-card-name">Fenino</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Fenino — Support</div>
+            <ul>
+              <li><span class="up">HP : <strong>2100 → 2300</strong></span></li>
+              <li><span class="up">Sort 2 — portée : <strong>3 → 4</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/sharagoth.png" alt="Sharagoth">
+          <div class="hero-card-name">Sharagoth</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Sharagoth — Support</div>
+            <ul>
+              <li><span class="up">HP : <strong>2200 → 2400</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon nerf">↓</span> NERFS — HÉROS</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/sylvia.png" alt="Sylvia">
+          <div class="hero-card-name">Sylvia</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Sylvia — DPT</div>
+            <ul>
+              <li><span class="down">Passif — soin d'un arbre : <strong>25% → 8%</strong> des HP max</span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon adj">↔</span> CHANGEMENTS — HÉROS</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/shallah.png" alt="Shallah">
+          <div class="hero-card-name">Shallah</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Shallah — Mage (Rework)</div>
+            <ul>
+              <li><span class="up">Mana max : <strong>320 → 400</strong></span></li>
+              <li><span class="adj">Sort 1 — Glyphe de Douleur : <strong>120+1,3 AP</strong> une fois à l'entrée → <strong>70+0,8 AP</strong> pour <strong>chaque PM</strong> dépensé pour se déplacer dans la glyphe (cumulable). Les PM utilisés une fois sorti ne comptent pas. Être poussé ou dasher dans la glyphe compte pour 1 PM. La glyphe ne disparaît plus quand un ennemi la déclenche.</span></li>
+              <li><span class="down">Glyphe Ultime — Supprimé : <strong>immunité aux débuffs</strong> des alliés à l'intérieur</span></li>
+              <li><span class="up">Glyphe Ultime — Nouveau : les ennemis à l'intérieur sont <strong>enfermés pendant 2 tours</strong> (ils ne peuvent pas en sortir en marchant ; les dash et téléportations restent possibles) et subissent <strong>20+0,4 AP</strong> dégâts magiques au début de chacun de leurs tours. L'attraction des ennemis à 6 cases ou moins est conservée.</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/maahes.png" alt="Maahes">
+          <div class="hero-card-name">Maahes</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Maahes — Solo</div>
+            <ul>
+              <li><span class="up">Passif — Lion divin : <strong>+15% → +25%</strong> de dégâts des sorts avec un bouclier</span></li>
+              <li><span class="down">Sort 2 — Sécheresse Infernale : n'inflige plus de dégâts autour de Maahes (bouclier seul)</span></li>
+              <li><span class="adj">Ultime — L'art de la guerre : <strong>70+1 AD → 50+0,7 AD</strong>, mais <strong>+50%</strong> par dash au lieu de +25% (×1 / ×1,5 / ×2 / ×2,5)</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/vadro.png" alt="Vadro">
+          <div class="hero-card-name">Vadro</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Vadro — Mage</div>
+            <ul>
+              <li><span class="down">HP : <strong>2100 → 2000</strong></span></li>
+              <li><span class="up">Sort 1 — Morsure : <strong>0,6 → 0,75</strong> AP</span></li>
+              <li><span class="up">Ultime — Alucard : dégâts de base <strong>80 → 100</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/gabriel.png" alt="Gabriel">
+          <div class="hero-card-name">Gabriel</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Gabriel — Support</div>
+            <ul>
+              <li><span class="down">HP : <strong>2250 → 2000</strong></span></li>
+              <li><span class="up">Sort 2 — Parole Divine : immobilise <strong>tous les ennemis</strong> de la zone (avant : root au centre, −2 PM autour)</span></li>
+              <li><span class="down">Sort 2 — dégâts : <strong>70+0,7×AP → 30+0,6×AP</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/velna.png" alt="Velna">
+          <div class="hero-card-name">Velna</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Velna — Mage</div>
+            <ul>
+              <li><span class="up">Sort 1 — Saut lumineux : la zone couvre les cases <strong>4 à 8</strong> (losange 1-3-5-3-1) au lieu de 6 à 8</span></li>
+              <li><span class="adj">Sort 1 — les dégâts en ligne touchent les cases <strong>1 à 3</strong> (au lieu de 1 à 5), pour qu'un ennemi ne soit pas touché deux fois</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/salena.png" alt="Salena">
+          <div class="hero-card-name">Salena</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Salena — Solo</div>
+            <ul>
+              <li><span class="adj">Sort 2 — Découpage : <strong>3% + 0,02×AP → 2% + 0,035×AP</strong> des HP max de la cible</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/voodoo.png" alt="Voodoo">
+          <div class="hero-card-name">Voodoo</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Voodoo — Support</div>
+            <ul>
+              <li><span class="adj">Sort 2 — Statue magique : devient <strong>automatique</strong>. Elle se déclenche dès que l'allié le plus proche de Voodoo (portée 4) subit un contrôle (étourdissement, immobilisation, ralentissement, mutisme) et supprime tous ses débuffs. Elle n'est plus lançable à la main ; elle coûte toujours son mana et part en recharge.</span></li>
+              <li><span class="down">Supprimé : le soin de 20+0,2 AP quand la cible n'a pas de débuff</span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon buff">↑</span> BUFFS — ITEMS</div>
+      <div class="items-grid">
+
+        <div class="item-card buff">
+          <img src="img/items/gantelet_refroidissant.png" alt="Gantelet refroidissant">
+          <div class="item-card-name">Gantelet refroidissant</div>
+          <div class="tooltip"><div class="tooltip-name">Gantelet refroidissant</div><ul>
+            <li><span class="up">Gelure — ralentissement : <strong>−1 → −2 PM</strong></span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/coeur_du_monde.png" alt="Cœur du Monde">
+          <div class="item-card-name">Cœur du Monde</div>
+          <div class="tooltip"><div class="tooltip-name">Cœur du Monde</div><ul>
+            <li><span class="up">Efficacité soins et boucliers : <strong>+2% → +4%</strong> par tranche de 100% de regen mana bonus</span></li>
+            <li><span class="down">Coût total : <strong>1980 → 2000</strong> or</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/enchanteur_rouge.png" alt="Enchanteur Rouge">
+          <div class="item-card-name">Enchanteur Rouge</div>
+          <div class="tooltip"><div class="tooltip-name">Enchanteur Rouge</div><ul>
+            <li><span class="up">Aura — les alliés à moins de 7 cases gagnent aussi <strong>+1 attaque de base</strong> par tour</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/couronne_princiere.png" alt="Couronne Princière">
+          <div class="item-card-name">Couronne Princière</div>
+          <div class="tooltip"><div class="tooltip-name">Couronne Princière</div><ul>
+            <li><span class="up">Coût total : <strong>1990 → 1850</strong> or</span></li>
+          </ul></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- NERFS ITEMS -->
+    <div>
+      <div class="section-title"><span class="section-icon nerf">↓</span> NERFS — ITEMS</div>
+      <div class="items-grid">
+
+        <div class="item-card nerf">
+          <img src="img/items/hydre_de_poseidon.png" alt="Hydre de Poséidon">
+          <div class="item-card-name">Hydre de Poséidon</div>
+          <div class="tooltip"><div class="tooltip-name">Hydre de Poséidon</div><ul>
+            <li><span class="down">Supprimé — Pouvoir des Titans : <strong>3% de vos HP max convertis en AD</strong></span></li>
+            <li><span class="down">Soif de vie — dégâts : <strong>4% → 3%</strong> de vos HP max</span></li>
+            <li><span class="down">Soif de vie — type de dégâts : <strong>bruts → physiques</strong> (réduits par l'armure)</span></li>
+          </ul></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon adj">↔</span> CHANGEMENTS — ITEMS</div>
+      <div class="items-grid">
+
+        <div class="item-card adj">
+          <img src="img/items/faux_bleue_du_mal.png" alt="Faux Bleue du Mal">
+          <div class="item-card-name">Faux Bleue du Mal</div>
+          <div class="tooltip"><div class="tooltip-name">Faux Bleue du Mal</div><ul>
+            <li><span class="adj">Mana récupéré : <strong>10%</strong> du mana manquant sur les attaques renforcées → <strong>7%</strong> sur <strong>chaque</strong> attaque de base</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card adj">
+          <img src="img/items/masque_de_larme.png" alt="Masque de Larme">
+          <div class="item-card-name">Masque de Larme</div>
+          <div class="tooltip"><div class="tooltip-name">Masque de Larme — Rework</div><ul>
+            <li><span class="down">Supprimé : 2% des HP max de la cible en dégâts bruts pendant 3 tours après un sort</span></li>
+            <li><span class="neu">Nouveau : <strong>+2% de dégâts</strong> par tour passé en combat (max <strong>+10%</strong>). Le bonus disparaît après 2 tours sans infliger ni subir de dégâts.</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card adj">
+          <img src="img/items/lames_navitiennes.png" alt="Lames Navitiennes">
+          <div class="item-card-name">Lames Navitiennes</div>
+          <div class="tooltip"><div class="tooltip-name">Lames Navitiennes</div><ul>
+            <li><span class="up">−1 CD sur tous les sorts : 1re attaque du tour seulement → <strong>chaque</strong> attaque de base (3 fois par tour max)</span></li>
+            <li><span class="down">Coût total : <strong>2150 → 2350</strong> or</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card adj">
+          <img src="img/items/lame_d_infini.png" alt="Lame d'Infini">
+          <div class="item-card-name">Lame d'Infini</div>
+          <div class="tooltip"><div class="tooltip-name">Lame d'Infini</div><ul>
+            <li><span class="up">Dégâts critiques : <strong>450% → 700%</strong></span></li>
+            <li><span class="down">AD : <strong>+90 → +70</strong></span></li>
+            <li><span class="neu">Faëna — Ultime avec Lame d'Infini : multiplicateur critique <strong>×2,5 → ×3,75</strong> (même proportion)</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card adj">
+          <img src="img/items/lame_du_diable.png" alt="Lame du Diable">
+          <div class="item-card-name">Lame du Diable</div>
+          <div class="tooltip"><div class="tooltip-name">Lame du Diable</div><ul>
+            <li><span class="adj">Dégâts bonus : 8% (corps à corps) / 6% (distance) des HP <strong>actuels</strong> → <strong>0,5% des HP max</strong> de la cible par tour de jeu écoulé</span></li>
+            <li><span class="neu">Maximum : <strong>9%</strong> au corps à corps (atteint au tour 18), <strong>7%</strong> à distance (tour 14)</span></li>
+          </ul></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon buff">↑</span> BUFFS — RUNES</div>
+      <div class="items-grid">
+
+        <div class="item-card buff">
+          <img src="assets/runes/vitesse_letale.png" alt="Vitesse Létale">
+          <div class="item-card-name">Vitesse Létale</div>
+          <div class="tooltip"><div class="tooltip-name">Vitesse Létale</div><ul>
+            <li><span class="up">Bonus : <strong>+1 attaque/tour → +1 attaque/tour et +1 PO</strong></span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="assets/runes/le_conquerant.png" alt="Le Conquérant">
+          <div class="item-card-name">Le Conquérant</div>
+          <div class="tooltip"><div class="tooltip-name">Le Conquérant</div><ul>
+            <li><span class="up">Par stack : <strong>+4 → +5</strong> AD et AP</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="assets/runes/epees_en_cercle.png" alt="Épées en Cercle">
+          <div class="item-card-name">Épées en Cercle</div>
+          <div class="tooltip"><div class="tooltip-name">Épées en Cercle</div><ul>
+            <li><span class="up">CD : <strong>3 → 2</strong></span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="assets/runes/assistant_magique.png" alt="Assistant Magique">
+          <div class="item-card-name">Assistant Magique</div>
+          <div class="tooltip"><div class="tooltip-name">Assistant Magique</div><ul>
+            <li><span class="up">CD : <strong>5 → 4</strong></span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="assets/runes/comete.png" alt="Comète">
+          <div class="item-card-name">Comète</div>
+          <div class="tooltip"><div class="tooltip-name">Comète</div><ul>
+            <li><span class="up">Dégâts : <strong>80+0,6×AP → 80+0,9×AP</strong></span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="assets/runes/gardien.png" alt="Gardien">
+          <div class="item-card-name">Gardien</div>
+          <div class="tooltip"><div class="tooltip-name">Gardien</div><ul>
+            <li><span class="up">Réduction des dégâts : <strong>20% → 30%</strong></span></li>
+          </ul></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon nerf">↓</span> NERFS — RUNES</div>
+      <div class="items-grid">
+
+        <div class="item-card nerf">
+          <img src="assets/runes/poing_de_destinee.png" alt="Poing de Destinée">
+          <div class="item-card-name">Poing de Destinée</div>
+          <div class="tooltip"><div class="tooltip-name">Poing de Destinée</div><ul>
+            <li><span class="down">Dégâts et soin : <strong>2% → 1,5%</strong> des HP max</span></li>
+            <li><span class="down">HP max gagnés au corps à corps : <strong>+50 → +35</strong></span></li>
+          </ul></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon adj">↔</span> CHANGEMENTS — RUNES</div>
+      <div class="items-grid">
+
+        <div class="item-card adj">
+          <img src="assets/runes/attaque_rapide.png" alt="Attaque Rapide">
+          <div class="item-card-name">Attaque Rapide</div>
+          <div class="tooltip"><div class="tooltip-name">Attaque Rapide — Rework</div><ul>
+            <li><span class="down">Supprimé : 3 AA sur le même ennemi dans le tour → 20+0,3×AD+0,3×AP dégâts bruts</span></li>
+            <li><span class="neu">Nouveau : 3 attaques de base sur le même ennemi en <strong>3 tours ou moins</strong> → <strong>+12% de dégâts</strong> sur cet ennemi, jusqu'à un tour sans lui infliger de dégâts. Changer de cible arrête le bonus. CD 3 tours, compté à partir de la fin du bonus.</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card adj">
+          <img src="assets/runes/vitesse_assassin.png" alt="Vitesse de l'Assassin">
+          <div class="item-card-name">Vitesse de l'Assassin</div>
+          <div class="tooltip"><div class="tooltip-name">Vitesse de l'Assassin</div><ul>
+            <li><span class="down">PM bonus : <strong>+3 → +2</strong></span></li>
+            <li><span class="up">Nouveau : <strong>−2 tours de recharge</strong> sur vos sorts de base à l'activation</span></li>
+          </ul></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- CORRECTIONS DE BUGS -->
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> CORRECTIONS DE BUGS</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">En ligne — Tour sauté quand le chrono arrive à 0</div>
+          <ul>
+            <li>Quand un tour se terminait au chrono (sans cliquer sur « Fin de tour »), l'hôte passait au héros suivant sans prévenir l'invité. L'invité restait bloqué sur l'ancien tour, sans message : son propre tour pouvait s'écouler sans qu'il le voie, jusqu'à la prochaine action de l'hôte. Corrigé : une fin de tour au chrono est maintenant envoyée à l'invité, comme avec le bouton.</li>
+            <li>L'hôte ne voit plus s'ouvrir la boutique du héros de l'invité à chaque tour de celui-ci.</li>
+            <li>La boutique se referme si votre tour se termine au chrono alors qu'elle est encore ouverte.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Assistant Magique — Bouclier des sorts de zone</div>
+          <ul>
+            <li>Avec un sort de soin ou de bouclier de zone, la rune donnait encore l'ancien bouclier (100+0,3×AP) au lieu de 80+0,5×AP. Corrigé : même bouclier que pour un sort à cible unique.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /patch-main -->
+
+</div><!-- /patch-body -->
+</div><!-- /patch-130 -->
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- PATCH ALPHA 1.2.2                                      -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="patch-122" class="patch-section">
 <div class="patch-body">
   <div class="patch-main">
 

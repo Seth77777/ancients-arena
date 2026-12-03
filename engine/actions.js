@@ -84,6 +84,7 @@ export function canBuyItem(g, itemId) {
 
 /** Pré-conditions communes de castSpell() (avant le ciblage). */
 function canStartCast(g, hero, spell) {
+  if (spell.autoCast) return false;   // sort automatique (Statue magique de Voodoo) : jamais lancé à la main
   const used = typeof g.spellsUsed[spell.id] === 'number' ? g.spellsUsed[spell.id] : (g.spellsUsed[spell.id] ? 999 : 0);
   if (used >= (spell.maxUsesPerTurn || 1)) return false;
   const recallReact = spell.id === 'solo_recall' && hero.soloRecallActive;

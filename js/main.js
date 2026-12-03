@@ -21,7 +21,7 @@ const PASSIVE_LABELS = {
   sharagoth_passive:  'Plus forts ensemble — Au début de son tour, Sharagoth gagne un bouclier de 10% de ses HP max par allié présent à moins de 10 cases (Manhattan), pendant 2 tours.',
   vaillance:          'Vaillance — Le premier débuff appliqué à Ondine chaque tour est automatiquement annulé.',
   abyss_passive:      'Abysses mixtes — Abyss ne peut effectuer qu\'une attaque de base par tour. Elle inflige 0,9×AD dégâts physiques + 0,9×AP dégâts magiques + 0,1×AD + 0,1×AP dégâts bruts.',
-  faena_passive:      'Coups critiques mortels — Chaque tranche de 10 AD donne +5% de dégâts critiques (base 350%). S\'applique aux attaques de base et aux Flèches de douleur.',
+  faena_passive:      'Coups critiques mortels — Chaque tranche de 10 AD donne +8% de dégâts critiques (base 350%). S\'applique aux attaques de base et aux Flèches de douleur.',
   pibot_passive:      'Batterie — Au début de chaque tour de Pibot, une case ⚡ apparaît à 5 cases ou moins. Passer dessus récupère 50% de la mana manquante.',
   gabriel_passive:    'Pas Léger — Au début du tour de chaque allié à moins de 7 cases de Gabriel, cet allié gagne +1 PM.',
   grolith_passive:    'Pierre qui roule — Grolith gagne 70 points de bouclier au début de chaque tour. Ce bouclier n\'expire jamais.',
@@ -33,8 +33,8 @@ const PASSIVE_LABELS = {
   egnamita_passive:   'Antimagie — 35% des dégâts magiques qu\'Egnamita inflige sont convertis en bouclier antimagie permanent (absorbe uniquement les dégâts magiques).',
   velna_passive:      'Lumière filante — Lorsque Velna effectue un dash, son prochain sort inflige 10% de dégâts magiques supplémentaires.',
   sinys_passive:      'Points de rage — Les sorts de Sinys ne coûtent pas de mana. 35% des dégâts encaissés sont stockés comme Rage (barre de mana). La Rage est dépensée et utilisée comme bonus par ses sorts. Sinys perd 10% de sa rage actuelle à chaque début de tour.',
-  maahes_passive:     'Lion divin — Si Maahes a un bouclier, ses sorts infligent 15% de dégâts supplémentaires.',
-  sylvia_passive:     'Appel de la forêt — Au début de son tour, Sylvia plante 1 (ou plus) arbre(s) dans un rayon de 20 cases. Marcher sur un arbre le consomme : soigne 25% des HP max (50% si hémorragie) et confère un bonus de +0,4 AP dégâts magiques à sa prochaine attaque de base.'
+  maahes_passive:     'Lion divin — Si Maahes a un bouclier, ses sorts infligent 25% de dégâts supplémentaires.',
+  sylvia_passive:     'Appel de la forêt — Au début de son tour, Sylvia plante 1 (ou plus) arbre(s) dans un rayon de 20 cases. Marcher sur un arbre le consomme : soigne 8% des HP max (50% si hémorragie) et confère un bonus de +0,4 AP dégâts magiques à sa prochaine attaque de base.'
 };
 
 const TARGET_LABELS = {
@@ -70,7 +70,7 @@ const TARGET_LABELS = {
   noyala_q:           'Invoque un loup sur une case adjacente libre',
   noyala_r:           'Échange de position avec un loup',
   egnamita_w:         'Zone en losange (1-3-5-3-1, portée 5)',
-  velna_q:            'Dash 1–2 cases en ligne droite + zone 1-3-1 à 7 cases dans la direction du dash',
+  velna_q:            'Dash 1–2 cases en ligne droite + ligne 1–3 cases + zone 1-3-5-3-1 sur les cases 4 à 8',
   velna_w:            'Zone perpendiculaire au lancer (3 cases, portée 6 en ligne droite)',
   velna_r:            'Rayon en ligne droite sur toute la carte (ignore les obstacles)'
 };
@@ -620,9 +620,24 @@ window.addEventListener('DOMContentLoaded', () => {
   game.stats = Stats;
   game.ui = {
     refresh()                { renderer.render(); renderer.updateUI(); },
-    openShop()               { renderer.openShop(); },
+    openShop() {
+      // En ligne, l'hôte ne doit pas voir s'ouvrir la boutique du héros de l'invité
+      const om = window.OnlineMode;
+      if (om?.active && game.currentHero?.playerIdx !== om.playerIdx) return;
+      renderer.openShop();
+    },
     closeShop()              { renderer.closeShop(); },
     updateTimer(t, paused)   { renderer.updateTimer(t, paused); },
+    // Temps écoulé (seul le timer de l'hôte, ou du jeu local, tourne) : finir le tour puis,
+    // en ligne, envoyer le nouvel état à l'invité. Sans cet envoi, l'invité restait bloqué sur
+    // l'ancien tour (le sien passait sans qu'il le voie) jusqu'à la prochaine action de l'hôte.
+    onTimeout() {
+      renderer.clearHighlights();
+      renderer.closeShop();
+      game.endHeroTurn();
+      if (window.OnlineMode?.active && window.OnlineMode.isHost) window.OnlineMode.sendState(game.serialize());
+      renderer.render(); renderer.updateUI();
+    },
     appendLog(msg)           { renderer.appendLog(msg); },
     showGameOver(w, result)  { renderer.showGameOver(w, result); },
     saveMatch(result)        { MatchHistory.save(result); },
@@ -799,6 +814,8 @@ window.addEventListener('DOMContentLoaded', () => {
         const myPlayerIdx = window.OnlineMode.isHost ? 0 : 1;
         if (game.currentHero?.playerIdx === myPlayerIdx) {
           renderer.openShop();
+        } else {
+          renderer.closeShop();   // mon tour a pu se finir au chrono, boutique encore ouverte
         }
       }
     } else if (game.phase === 'draft') {

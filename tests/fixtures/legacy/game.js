@@ -540,12 +540,6 @@ class GameState {
     this.autoAttacksUsed    = 0;
     this.autoAttacksAllowed = 1 + (hero.extraAutoAttacks || 0);
     if (hero.passive === 'abyss_passive') this.autoAttacksAllowed = 1;
-    // Pouvoir des Titans (Hydre de Poséidon) : mise à jour AD = 3% HP max actuel
-    if (hero.items.includes('hydre_de_poseidon')) {
-      hero.ad -= (hero.titanPowerAD || 0);
-      hero.titanPowerAD = Math.floor(hero.maxHP * 0.03);
-      hero.ad += hero.titanPowerAD;
-    }
     this.spellsUsed         = {};
     hero.hornetIsReactivation = {};
     hero._titanHeartThisTurn  = new Set();
@@ -1475,11 +1469,6 @@ class GameState {
 
     if (item.instant?.currentHP)
       hero.currentHP = Math.min(hero.maxHP, hero.currentHP + item.instant.currentHP);
-    // Pouvoir des Titans (Hydre de Poséidon) : bonus AD initial = 3% HP max
-    if (itemId === 'hydre_de_poseidon') {
-      hero.titanPowerAD = Math.floor(hero.maxHP * 0.03);
-      hero.ad += hero.titanPowerAD;
-    }
 
     if (!item.consumable) {
       hero.items.push(itemId);
@@ -1506,10 +1495,6 @@ class GameState {
       hero.ap            -= hero._coeurMondeStacks * 10;
       hero.healEfficiency = Math.max(0, (hero.healEfficiency || 0) - hero._coeurMondeStacks * 2);
       hero._coeurMondeStacks = 0;
-    }
-    if (itemId === 'hydre_de_poseidon' && (hero.titanPowerAD || 0) > 0) {
-      hero.ad -= hero.titanPowerAD;
-      hero.titanPowerAD = 0;
     }
     hero.items.splice(idx, 1);
     const _isSinysSell = hero.passive === 'sinys_passive';
@@ -1959,11 +1944,11 @@ class GameState {
       }
       // Passif Soif de vie (Hydre de Poséidon) : 1ère AA → 4% HP max bruts zone Manhattan ≤4
       if (this.autoAttacksUsed === 0 && attacker.items.includes('hydre_de_poseidon')) {
-        const _hydreDmgL = Math.floor(attacker.maxHP * 0.04);
+        const _hydreDmgL = Math.floor(attacker.maxHP * 0.03);
         if (_hydreDmgL > 0) this._getEnemies(attacker.playerIdx).filter(e =>
           e.isAlive && e.position && this._manhattan(targetHeroDeathPosition, e.position) <= 4
         ).forEach(e => {
-          this._applyDamage(e, _hydreDmgL, attacker, 'raw');
+          this._applyDamage(e, this._reduceDmg(_hydreDmgL, 'physical', e), attacker, 'physical');
           this.addLog(`${attacker.name} — Hydre de Poséidon : −${_hydreDmgL} dégâts bruts (${e.name})`);
         });
       }
@@ -2058,11 +2043,11 @@ class GameState {
       }
       // Passif Soif de vie (Hydre de Poséidon) : 1ère AA → 4% HP max bruts zone Manhattan ≤4
       if (this.autoAttacksUsed === 0 && attacker.items.includes('hydre_de_poseidon')) {
-        const _hydreDmgA = Math.floor(attacker.maxHP * 0.04);
+        const _hydreDmgA = Math.floor(attacker.maxHP * 0.03);
         if (_hydreDmgA > 0) this._getEnemies(attacker.playerIdx).filter(e =>
           e.isAlive && e.position && this._manhattan(targetHeroDeathPosition, e.position) <= 4
         ).forEach(e => {
-          this._applyDamage(e, _hydreDmgA, attacker, 'raw');
+          this._applyDamage(e, this._reduceDmg(_hydreDmgA, 'physical', e), attacker, 'physical');
           this.addLog(`${attacker.name} — Hydre de Poséidon : −${_hydreDmgA} dégâts bruts (${e.name})`);
         });
       }
@@ -2317,11 +2302,11 @@ class GameState {
     }
     // Passif Soif de vie (Hydre de Poséidon) : 1ère AA → 4% HP max bruts zone Manhattan ≤4
     if (this.autoAttacksUsed === 0 && attacker.items.includes('hydre_de_poseidon')) {
-      const _hydreDmgN = Math.floor(attacker.maxHP * 0.04);
+      const _hydreDmgN = Math.floor(attacker.maxHP * 0.03);
       if (_hydreDmgN > 0) this._getEnemies(attacker.playerIdx).filter(e =>
         e.isAlive && e.position && this._manhattan(targetHeroDeathPosition, e.position) <= 4
       ).forEach(e => {
-        this._applyDamage(e, _hydreDmgN, attacker, 'raw');
+        this._applyDamage(e, this._reduceDmg(_hydreDmgN, 'physical', e), attacker, 'physical');
         this.addLog(`${attacker.name} — Hydre de Poséidon : −${_hydreDmgN} dégâts bruts (${e.name})`);
       });
     }

@@ -201,7 +201,8 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'Invoque un loup sur une case adjacente libre': '비어 있는 인접 칸에 늑대 소환',
     'Échange de position avec un loup': '늑대와 위치 교환',
     'Zone en losange (1-3-5-3-1, portée 5)': '마름모 범위 (1-3-5-3-1, 사거리 5)',
-    'Dash 1–2 cases en ligne droite + zone 1-3-1 à 7 cases dans la direction du dash': '직선 1~2칸 돌진 + 돌진 방향 7칸 앞 1-3-1 범위',
+    'Dash 1–2 cases en ligne droite + ligne 1–3 cases + zone 1-3-5-3-1 sur les cases 4 à 8': '직선 1~2칸 돌진 + 1~3칸 직선 + 4~8칸 1-3-5-3-1 범위',
+    'Se déclenche automatiquement': '자동으로 발동합니다',
     'Zone perpendiculaire au lancer (3 cases, portée 6 en ligne droite)': '시전 방향에 수직인 범위 (3칸, 직선 사거리 6)',
     'Rayon en ligne droite sur toute la carte (ignore les obstacles)': '맵 전체를 가로지르는 직선 광선 (장애물 무시)',
 
@@ -224,7 +225,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'Plus forts ensemble — Au début de son tour, Sharagoth gagne un bouclier de 10% de ses HP max par allié présent à moins de 10 cases (Manhattan), pendant 2 tours.': '함께라면 더 강하게 — 턴 시작 시 10칸(맨해튼) 이내의 아군 하나당 샤라고스가 2턴 동안 최대 HP 10%의 보호막을 얻습니다.',
     'Vaillance — Le premier débuff appliqué à Ondine chaque tour est automatiquement annulé.': '용맹 — 매 턴 옹딘에게 걸리는 첫 약화 효과가 자동으로 취소됩니다.',
     "Abysses mixtes — Abyss ne peut effectuer qu'une attaque de base par tour. Elle inflige 0,9×AD dégâts physiques + 0,9×AP dégâts magiques + 0,1×AD + 0,1×AP dégâts bruts.": '혼합 심연 — 어비스는 턴당 기본 공격을 한 번만 할 수 있습니다. 기본 공격은 0.9×AD 물리 피해 + 0.9×AP 마법 피해 + 0.1×AD + 0.1×AP 고정 피해를 입힙니다.',
-    "Coups critiques mortels — Chaque tranche de 10 AD donne +5% de dégâts critiques (base 350%). S'applique aux attaques de base et aux Flèches de douleur.": '치명적인 일격 — AD 10당 치명타 피해 +5%(기본 350%). 기본 공격과 고통의 화살에 적용됩니다.',
+    "Coups critiques mortels — Chaque tranche de 10 AD donne +8% de dégâts critiques (base 350%). S'applique aux attaques de base et aux Flèches de douleur.": '치명적인 일격 — AD 10당 치명타 피해 +8%(기본 350%). 기본 공격과 고통의 화살에 적용됩니다.',
     'Batterie — Au début de chaque tour de Pibot, une case ⚡ apparaît à 5 cases ou moins. Passer dessus récupère 50% de la mana manquante.': '배터리 — 피봇의 턴이 시작될 때마다 5칸 이내에 ⚡ 칸이 나타납니다. 그 위를 지나가면 잃은 마나의 50%를 회복합니다.',
     'Pas Léger — Au début du tour de chaque allié à moins de 7 cases de Gabriel, cet allié gagne +1 PM.': '가벼운 발걸음 — 가브리엘로부터 7칸 이내의 아군은 자기 턴 시작 시 이동력 +1.',
     "Pierre qui roule — Grolith gagne 70 points de bouclier au début de chaque tour. Ce bouclier n'expire jamais.": '구르는 돌 — 그롤리스는 매 턴 시작 시 보호막 70을 얻습니다. 이 보호막은 사라지지 않습니다.',
@@ -236,8 +237,8 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     "Antimagie — 35% des dégâts magiques qu'Egnamita inflige sont convertis en bouclier antimagie permanent (absorbe uniquement les dégâts magiques).": '반마법 — 에그나미타가 입힌 마법 피해의 35%가 영구 반마법 보호막으로 전환됩니다(마법 피해만 흡수).',
     'Lumière filante — Lorsque Velna effectue un dash, son prochain sort inflige 10% de dégâts magiques supplémentaires.': '유성의 빛 — 벨나가 돌진하면 다음 스킬이 마법 피해를 10% 더 입힙니다.',
     'Points de rage — Les sorts de Sinys ne coûtent pas de mana. 35% des dégâts encaissés sont stockés comme Rage (barre de mana). La Rage est dépensée et utilisée comme bonus par ses sorts. Sinys perd 10% de sa rage actuelle à chaque début de tour.': '분노 — 시니스의 스킬은 마나를 소모하지 않습니다. 받은 피해의 35%가 분노(마나 바)로 쌓입니다. 분노는 스킬의 추가 효과로 소모됩니다. 시니스는 매 턴 시작 시 현재 분노의 10%를 잃습니다.',
-    'Lion divin — Si Maahes a un bouclier, ses sorts infligent 15% de dégâts supplémentaires.': '신성한 사자 — 마헤스에게 보호막이 있으면 스킬 피해량이 15% 증가합니다.',
-    'Appel de la forêt — Au début de son tour, Sylvia plante 1 (ou plus) arbre(s) dans un rayon de 20 cases. Marcher sur un arbre le consomme : soigne 25% des HP max (50% si hémorragie) et confère un bonus de +0,4 AP dégâts magiques à sa prochaine attaque de base.': '숲의 부름 — 턴 시작 시 실비아가 반경 20칸 안에 나무를 1그루(이상) 심습니다. 나무 위를 걸으면 나무를 소모하여 최대 HP의 25%를 회복하고(출혈 시 50%), 다음 기본 공격에 +0.4 AP 마법 피해를 부여합니다.',
+    'Lion divin — Si Maahes a un bouclier, ses sorts infligent 25% de dégâts supplémentaires.': '신성한 사자 — 마헤스에게 보호막이 있으면 스킬 피해량이 25% 증가합니다.',
+    'Appel de la forêt — Au début de son tour, Sylvia plante 1 (ou plus) arbre(s) dans un rayon de 20 cases. Marcher sur un arbre le consomme : soigne 8% des HP max (50% si hémorragie) et confère un bonus de +0,4 AP dégâts magiques à sa prochaine attaque de base.': '숲의 부름 — 턴 시작 시 실비아가 반경 20칸 안에 나무를 1그루(이상) 심습니다. 나무 위를 걸으면 나무를 소모하여 최대 HP의 8%를 회복하고(출혈 시 50%), 다음 기본 공격에 +0.4 AP 마법 피해를 부여합니다.',
 
     // ── Statistiques / historique ──
     'Héros': '영웅',
