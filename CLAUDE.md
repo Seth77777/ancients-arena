@@ -223,10 +223,10 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
   (HTML, innerHTML, journal de combat, title/placeholder, alert/confirm) passe par un
   MutationObserver : dictionnaire exact puis gabarits `{0}` (particules coréennes `{0|이}`...).
 - Packs : `js/i18n/ko-data.js` (données), `ko-ui.js` (interface + règles), `ko-log.js`
-  (messages `addLog` du moteur). Patch notes : la 1.3.0 et la 1.4.0 existent aussi en coréen, écrites
-  à la main dans `patchnotes.html` (`<div class="patch-body" data-lang="fr|ko">`, choisi au
-  chargement d'après `localStorage.aa_lang`) ; les plus anciennes restent en français. Toute
-  modification de ces patch notes doit être faite dans les deux versions.
+  (messages `addLog` du moteur). Patch notes : seule la 1.3.0 existe aussi en coréen, écrite à la
+  main dans `patchnotes.html` (`<div class="patch-body" data-lang="fr|ko">`, choisi au chargement
+  d'après `localStorage.aa_lang`) ; les plus anciennes restent en français. Toute modification de
+  la 1.3.0 doit être faite dans les deux versions.
 - **Après tout ajout/modification de message `addLog` ou de héros/objet/rune** :
   `node tools/i18n-check.mjs` (liste ce qui n'est pas traduit ; `--show` affiche tout).
 
@@ -259,27 +259,6 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
   - Assistant Magique : la version zone donne maintenant aussi 80 + 0,5 AP (incohérence corrigée).
   - Le test de cohérence contre `tests/fixtures/legacy` est désactivé (`test.skip`) : trop de
     règles changées ; le test de pathfinding ignore les états où le héros est enfermé.
-- **Patch 1.4 (2026-12-04, demandé par l'utilisateur) — lanes, creeps, tours.** Valeurs dans
-  `engine/data/lanes.js` (dégâts/or/portée des creeps, armure de la tour : PROVISOIRES, l'utilisateur
-  donnera les chiffres) ; moteur : section « LANES » de `game-state.js` ; tests `tests/patch14.test.mjs`.
-  - Carte : 3 lanes ; routes des creeps symétriques par rotation de 180° (les deux files d'une lane
-    sur deux lignes voisines, elles ne se croisent pas) ; murs à ≥ 2 cases des routes ; couloir libre
-    x = 1-2 / 27-28 pour les roams. Tours 2×2 = cases murs (restent des ruines une fois détruites).
-  - Creeps = unités au gabarit d'un héros (`_makeUnit`) : inclus dans `_getEnemies` et `getHeroAt`
-    (sorts, AA, objets s'appliquent), bloquent le passage, PAS la ligne de vue ; `_getAllies` = héros
-    seulement ; runes jamais appliquées aux creeps/tours (`_unit` dans `_applyDamage`, gardes des hooks).
-  - Phase creeps en fin de tour global (`_creepPhase`) : DoT, attaques simultanées (tour > héros >
-    creep, le plus proche, sans poursuite), puis avancée de 3 cases pas à pas, l'équipe qui bouge en
-    premier alternant à chaque pas (sinon J1 gagnait du terrain) ; apparition un par un en gardant
-    une case d'écart. Un creep à portée de la tour l'attaque (il ne meurt pas en l'atteignant).
-  - Tour : cible seulement par AA (`_attackTower`, `castSpell` refuse) ; tire sur les creeps ennemis
-    de sa zone en fin de tour, sur un héros ennemi à l'entrée ou en fin de tour s'il n'y a aucun creep
-    ennemi dans la zone ou s'il a l'aggro ; aggro = a endommagé un héros en étant tous deux dans la
-    zone → tir immédiat, perdue en sortant (`_towerWatch` après chaque action). Pas d'or pour la tour.
-  - Zones à gold supprimées (`ZONES = []`) : Compagnon Fidèle, Couronne de la Reine, Le Voyageur, Nos
-    Noms Sont Liés (« hors zone ») se déclenchent donc toujours, Anneau Magique jamais — **l'utilisateur
-    va changer ces objets : le lui rappeler à chaque patch tant que ce n'est pas fait.**
-  - Bots / AlphaZero : abandonnés par l'utilisateur ; tests AZ-encodage et pathfinding-legacy ignorés.
 
 ## Correctifs de plantages (Phase 2, trouvés par l'arène — à confirmer par l'utilisateur)
 
@@ -314,9 +293,9 @@ se passe pour le mort.
   pénétrations fixes/% ; dégâts bruts, boucliers, vol de vie, DoT, hémorragie, exécution 5 %.
 - **Aléatoire** : critiques (AA ×3,5 / ×4,5 ; Flèches de douleur), placements (brown spots,
   batteries, arbres), déplacements forcés (amour fou, poussées), ids des loups.
-- **Économie** (patch 1.4) : 500 g départ ; +150 g/tour global ; +200 g/kill de héros ; dernier coup
-  sur un creep 100 / 80 / 200 g (cac / mage / canon), Roam ½ jusqu'au tour 10 ; plus de zones à gold.
-  Zone de soin 6×6 autour de chaque tour : 8 % des PV manquants en fin de tour, sans recharge.
+- **Économie** : 500 g départ ; +200 g/tour global ; +200 g/kill ; zones de gold N 500 / C 500 /
+  **S 700**, partagées entre tous les présents (deux équipes), Roam ⅓ de sa part, selon la
+  position en fin de tour du héros ; zones de soin près des spawns.
 - **Shop** : achat seulement avant toute action du tour, partout ; 6 slots, 1 bottes, 1 starter ;
   recettes avec composants ; revente 80 %.
 - **Mort définitive** (pas de respawn). **Victoire** : éliminer les 5 ennemis. Tour 100 : nul.

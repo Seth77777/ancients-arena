@@ -13,4 +13,3 @@ export { deepClone } from './clone.js';
 export * from './data/heroes.js';
 export * from './data/equipment.js';
 export * from './data/runes.js';
-export * from './data/lanes.js';
