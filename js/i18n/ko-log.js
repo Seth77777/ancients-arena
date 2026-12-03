@@ -171,16 +171,6 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     ['{0} — {1} : −{2} dégâts {3}', '{0} — {1} : {3} 피해 −{2}'],
     ['{0} (J{1}) +{2}g (Zone {3})', '{0} ({1}P) +{2}g ({3})'],
     ['═══ Fin tour {0} ═══', '═══ {0}턴 종료 ═══'],
-    // Lanes (patch 1.4)
-    ['⚔ Vague {0:n} de creeps (×{1:n} HP et dégâts)', '⚔ 크립 {0}웨이브 (HP와 피해 ×{1})'],
-    ['🏰 {0} prend {1} pour cible !', '🏰 {0|이} {1|을} 표적으로 삼습니다 !'],
-    ['🏰 {0} détruite ! Sa zone de soin disparaît', '🏰 {0} 파괴 ! 그 회복 구역이 사라집니다'],
-    ['{0} achève {1} : +{2:n}g', '{0|이} {1|을} 처치 : +{2}g'],
-    ['Tour du haut J{0:n}', '{0}P 위 포탑'],
-    ['Tour du milieu J{0:n}', '{0}P 중앙 포탑'],
-    ['Tour du bas J{0:n}', '{0}P 아래 포탑'],
-    ['{0:n} physiques', '물리 {0}'],
-    ['{0:n} magiques', '마법 {0}'],
 
     // ── Boutique ──
     ['{0} est réservé aux {1}s !', '{0|은} {1} 전용입니다 !'],

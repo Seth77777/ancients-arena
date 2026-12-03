@@ -279,8 +279,7 @@ export function legalActions(g, opts = {}) {
     if (g.autoAttacksUsed < g.autoAttacksAllowed) {
       const layia = hero.passive === 'layia_passive';
       for (const t of g.getAttackTargets()) {
-        const p = t.isTower ? g._nearestTowerCell(t, hero.position) : t.position;
-        if (layia || g._hasLineOfSight(hero.position, p)) out.push({ type: 'ATTACK', target: t.instanceId });
+        if (layia || g._hasLineOfSight(hero.position, t.position)) out.push({ type: 'ATTACK', target: t.instanceId });
       }
     }
     // Sorts
@@ -302,9 +301,9 @@ function inAmourFouZone(g, hero) {
     Math.abs(hero.position.x - z.cx) + Math.abs(hero.position.y - z.cy) <= z.size);
 }
 
-// Héros, creep ou tour (patch 1.4)
 function heroById(g, id) {
-  return g.getUnitById(id);
+  for (const p of g.players) for (const h of p.heroes) if (h && h.instanceId === id) return h;
+  return null;
 }
 
 /**

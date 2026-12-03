@@ -276,8 +276,7 @@ class InputHandler {
 
     // ── Attaque ───────────────────────────────────────────────
     if (mode === 'attack') {
-      // Héros ou creep sur la case, sinon tour ennemie (cliquer l'une de ses 4 cases)
-      const target = g.getHeroAt(cell.x, cell.y) || g.towers.find(t => t.isAlive && t.cells.some(c => c.x === cell.x && c.y === cell.y)) || null;
+      const target = g.getHeroAt(cell.x, cell.y);
       if (target && target.playerIdx !== g.currentHero.playerIdx) {
         if (isGuest) {
           window.OnlineMode.sendGuestAction({ type: 'attack', heroId: target.instanceId });
@@ -426,15 +425,8 @@ class InputHandler {
     const heroAtCell = cell
       ? g.players.flatMap(p => p.heroes).find(h => h.isAlive && h.position && h.position.x === cell.x && h.position.y === cell.y)
       : null;
-    // Patch 1.4 : creeps et tours ont aussi leur infobulle
-    const unitAtCell = !heroAtCell && cell
-      ? (g.creeps.find(c => c.isAlive && c.position && c.position.x === cell.x && c.position.y === cell.y)
-        || g.towers.find(t => t.cells.some(c => c.x === cell.x && c.y === cell.y)))
-      : null;
     if (heroAtCell) {
       r.showMapHeroTooltip(heroAtCell, e.clientX, e.clientY);
-    } else if (unitAtCell) {
-      r.showMapUnitTooltip(unitAtCell, e.clientX, e.clientY);
     } else {
       r.hideMapHeroTooltip();
     }

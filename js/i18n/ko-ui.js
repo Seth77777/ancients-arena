@@ -13,7 +13,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
 
   Object.assign(ko.exact, {
     // ── Menu principal ──
-    'ver. Alpha 1.4.0 · Patch du 4 Décembre 2026': 'ver. Alpha 1.4.0 · 2026년 12월 4일 패치',
+    'ver. Alpha 1.3.0 · Patch du 3 Décembre 2026': 'ver. Alpha 1.3.0 · 2026년 12월 3일 패치',
     '⚔ Draft (Local)': '⚔ 드래프트 (로컬)',
     '🌐 Jouer en ligne': '🌐 온라인 플레이',
     '📋 Infos Générales': '📋 게임 정보',
@@ -58,16 +58,6 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'Starter': '시작 아이템',
     'Bottes': '신발',
     'Armure / RM': '방어력 / 마법 저항력',
-    // Creeps et tours (patch 1.4) : infobulles
-    'Dégâts': '피해',
-    'Portée': '사거리',
-    'Vague': '웨이브',
-    '💰 Dernier coup': '💰 마지막 일격',
-    'Tire sur les ennemis qui entrent dans sa zone. Seules les attaques de base l\'endommagent.': '구역에 들어온 적을 공격합니다. 기본 공격으로만 피해를 입습니다.',
-    'Détruite — plus de zone de soin': '파괴됨 — 회복 구역 없음',
-    'Creep Corps à Corps': '근접 크립',
-    'Creep Mage': '마법사 크립',
-    'Creep Canon': '대포 크립',
     'Mana': '마나',
     'Utilitaire': '유틸리티',
     'Critique': '치명타',
@@ -432,23 +422,10 @@ window.I18N_PACKS = window.I18N_PACKS || {};
         </div>
 
         <div class="rules-section">
-          <h2 class="rules-section-title">🛤 라인, 크립, 포탑</h2>
-          <ul>
-            <li>맵에는 <strong>3개의 라인</strong>(위, 중앙, 아래)이 있습니다. 각 팀은 라인마다 하나씩, 자기 진영 가장자리 근처에 <strong>2×2 포탑 3개</strong>가 있고, 각 포탑 주위를 <strong>6×6 회복 구역</strong>이 둘러쌉니다.</li>
-            <li><strong>크립 웨이브</strong>는 1, 5, 9, 13… 턴에 등장합니다 : 라인마다 근접 3, 마법사 2, 대포 1이 줄지어 나옵니다. 웨이브마다 HP와 피해가 1웨이브 수치의 100%씩 증가합니다(최대 +800%).</li>
-            <li>전체 턴이 끝날 때 각 크립은 사거리 안의 대상(포탑, 없으면 가장 가까운 영웅, 없으면 가장 가까운 크립)을 공격하고, 대상이 없으면 적 포탑 쪽으로 <strong>3칸</strong> 전진합니다. 크립은 길을 막지만 시야는 막지 않습니다.</li>
-            <li>스킬, 공격, 아이템은 크립에게도 적용되지만 <strong>룬은 크립과 포탑에 적용되지 않습니다</strong>.</li>
-            <li><strong>회복 구역 :</strong> 자기 포탑의 구역에서 턴을 마친 영웅은 <strong>잃은 HP의 8%</strong>를 재사용 대기시간 없이 회복합니다.</li>
-            <li><strong>포탑 :</strong> HP 1500, 기본 공격(강화 공격 포함)으로만 피해를 입습니다. 구역 안의 적 크립에게, 그리고 구역 안에 적 크립이 없을 때 들어오거나 머무는 적 영웅에게 <strong>물리 피해 100 (+턴마다 10)</strong>을 입힙니다. 구역 안에서 구역 안의 영웅을 공격한 영웅은 구역을 벗어날 때까지 포탑의 표적이 됩니다.</li>
-            <li>포탑이 파괴되면 그 회복 구역이 사라집니다. 포탑을 파괴해도 게임에서 이기지는 않습니다.</li>
-          </ul>
-        </div>
-
-        <div class="rules-section">
           <h2 class="rules-section-title">💰 경제</h2>
           <ul>
-            <li><strong>기본 골드 :</strong> 전체 턴이 끝날 때마다 모든 영웅이 <strong>150g</strong>을 받습니다.</li>
-            <li><strong>크립 :</strong> 적 크립에게 마지막 일격을 가하면 그 골드를 얻습니다(근접 100g, 마법사 80g, 대포 200g). <strong>로머는 10턴까지 이 골드의 절반만</strong> 받습니다. 크립이나 포탑이 처치한 크립은 골드를 주지 않습니다.</li>
+            <li><strong>기본 골드 :</strong> 전체 턴이 끝날 때마다 모든 영웅이 <strong>200g</strong>을 받습니다.</li>
+            <li><strong>점령 구역 (북 / 중앙 / 남) :</strong> 턴이 끝날 때 구역 안에 있는 영웅들이 <strong>500g</strong>을 머릿수대로 나누어 받습니다. <strong>로머는 이 구역에서 평소 금액의 1/3만</strong> 받습니다.</li>
             <li><strong>전리품 칸 (로머 전용) :</strong> 게임 시작 시 특별한 칸 8개가 맵에 무작위로 배치됩니다. 로머가 그 위를 밟으면 <strong>150g</strong>을 얻고, 칸은 즉시 맵의 다른 곳으로 옮겨집니다.</li>
           </ul>
         </div>

@@ -17,14 +17,14 @@ function midGame(seed, n = 1200) {
 }
 
 test('distances de marche : orthogonal 1, diagonal 2, murs infranchissables', () => {
-  const d = walkDistances(2, 2, 60);
-  assert.equal(d[2 * MAP_SIZE + 2], 0);
-  assert.equal(d[2 * MAP_SIZE + 3], 1);
-  assert.equal(d[3 * MAP_SIZE + 3], 2);
+  const d = walkDistances(3, 3, 60);
+  assert.equal(d[3 * MAP_SIZE + 3], 0);
+  assert.equal(d[3 * MAP_SIZE + 4], 1);
+  assert.equal(d[4 * MAP_SIZE + 4], 2);
   for (let i = 0; i < MAP_SIZE * MAP_SIZE; i++) {
     const x = i % MAP_SIZE, y = (i / MAP_SIZE) | 0;
     if (isWall(x, y)) assert.equal(d[i], 0x7fff, 'un mur n\'est jamais atteint');
-    else if (d[i] < 0x7fff) assert.ok(d[i] >= Math.abs(x - 2) + Math.abs(y - 2), 'jamais moins que Manhattan');
+    else if (d[i] < 0x7fff) assert.ok(d[i] >= Math.abs(x - 3) + Math.abs(y - 3), 'jamais moins que Manhattan');
   }
 });
 

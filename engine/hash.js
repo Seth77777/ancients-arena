@@ -138,15 +138,7 @@ export function hashGameState(state) {
     if (IGNORED_STATE_KEYS.has(k)) continue;
     const e = state[k];
     if (e === undefined || typeof e === 'function') continue;
-    if (k === 'creeps' || k === 'towers') {
-      // Creeps et tours (patch 1.4) : hachés en entier ici (ils portent un instanceId comme les héros)
-      let ca = T_ARR ^ e.length, cb = fmix(T_ARR ^ SALT_B ^ e.length);
-      for (let i = 0; i < e.length; i++) {
-        hashValue(e[i], 0, true);
-        ca = fmix(Math.imul(ca, 31) + A); cb = fmix(Math.imul(cb, 37) + B);
-      }
-      A = ca; B = cb;
-    } else if (k === 'players') {
+    if (k === 'players') {
       // Héros hachés en entier à leur place canonique ; partout ailleurs, par identifiant.
       let pa = 0, pb = 0;
       for (let pi = 0; pi < e.length; pi++) {
