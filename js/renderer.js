@@ -393,7 +393,8 @@ class Renderer {
 
       // Zone de soin de chaque tour (disparaît avec la tour) — teinte de l'équipe
       for (let _pi = 0; _pi < 2; _pi++) {
-        if (!HEAL_ZONE_SETS[_pi].has(key) || !this.game.towers[_pi]?.isAlive) continue;
+        const _tw = this.game.towers?.find(t => t.isAlive && HEAL_ZONE_SETS[t.zone]?.has(key));
+        if (!_tw || _tw.playerIdx !== _pi) continue;
         ctx.fillStyle = 'rgba(46,204,113,0.20)';
         ctx.fillRect(px, py, cs, cs);
         ctx.strokeStyle = _pi === 0 ? 'rgba(0,210,255,0.35)' : 'rgba(255,107,53,0.35)';

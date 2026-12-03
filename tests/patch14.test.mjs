@@ -48,8 +48,12 @@ test('carte 1.4 : routes des creeps libres, à 2 cases des murs, symétriques ; 
       assert.deepEqual(rot[i], { x: 29 - c.x, y: 29 - c.y }, 'symétrie par rotation');
     });
   }
-  // zones de soin 6×6 (32 cases + la tour)
-  assert.equal(HEAL_ZONE_SETS[0].size, 32);
+  // 3 tours par équipe (une par lane), chacune avec sa zone de soin 6×6 (32 cases + la tour), disjointes
+  assert.equal(TOWER_CELLS.length, 6);
+  assert.ok(HEAL_ZONE_SETS.every(s => s.size === 32));
+  const all = HEAL_ZONE_SETS.flatMap(s => [...s]);
+  assert.equal(new Set(all).size, all.length, 'zones disjointes');
+  for (const k of all) assert.ok(!isWall(...k.split(',').map(Number)), `zone de soin sur un mur : ${k}`);
 });
 
 test('vagues : tours 1, 5, 9… ; 3 cac, 2 mages, 1 canon par lane ; file avec une case d\'écart ; ×(vague) plafonné à ×9', () => {
@@ -134,13 +138,15 @@ test('or : dernier coup d\'un héros seulement ; Roam ½ jusqu\'au tour 10 ; pas
 
 test('tour : attaques de base seulement, jamais de sort ; zone de soin 8 % sans recharge ; détruite → plus de zone', () => {
   const { g, H } = setup({ creeps: false });
-  const tower = g.towers[1];
+  assert.equal(g.towers.length, 6);
+  assert.deepEqual(g.towers.map(t => t.name), ['Tour du haut J1', 'Tour du milieu J1', 'Tour du bas J1', 'Tour du haut J2', 'Tour du milieu J2', 'Tour du bas J2']);
+  const tower = g.towers.find(t => t.playerIdx === 1 && t.lane === 'mid');
   assert.equal(tower.maxHP, TOWER.hp);
   const solo = H('solo_7');   // Maahes, J1, corps à corps
-  solo.position = { x: 22, y: 14 };     // collé à la tour de J2 (dans sa zone)
+  solo.position = { x: 24, y: 14 };     // collé à la tour de J2 (dans sa zone)
   tank(solo);
   makeCurrent(g, solo);
-  assert.ok(!g._getEnemies(0).includes(tower) && !g.getHeroAt(23, 14), 'la tour n\'est pas une cible de sort');
+  assert.ok(!g._getEnemies(0).includes(tower) && !g.getHeroAt(25, 14), 'la tour n\'est pas une cible de sort');
   assert.ok(g.getAttackTargets().includes(tower));
   assert.equal(g.castSpell(solo.spells[0], { hero: tower }), false, 'sort refusé sur la tour');
   assert.ok(g.autoAttack(tower), 'attaque de base acceptée');
@@ -149,7 +155,7 @@ test('tour : attaques de base seulement, jamais de sort ; zone de soin 8 % sans 
   // Zone de soin : 8 % des HP manquants en fin de tour, à chaque tour
   const ally = H('solo_4');   // héros de J2 dans sa propre zone
   ally.maxHP = 3000; ally.currentHP = 2000; ally.hemorrhageTurns = 0;
-  ally.position = { x: 25, y: 16 };
+  ally.position = { x: 27, y: 17 };
   makeCurrent(g, ally);
   g.endHeroTurn();
   assert.equal(ally.currentHP, 2080);
@@ -167,6 +173,17 @@ test('tour : attaques de base seulement, jamais de sort ; zone de soin 8 % sans 
   makeCurrent(g, ally);
   g.endHeroTurn();
   assert.equal(ally.currentHP, 2000);
+  // ... mais les zones des deux autres lanes soignent toujours
+  ally.position = { x: 27, y: 7 };
+  makeCurrent(g, ally);
+  g.endHeroTurn();
+  assert.equal(ally.currentHP, 2080, 'zone du haut toujours active');
+  // un héros n'est pas soigné dans une zone adverse
+  solo.maxHP = 3000; solo.currentHP = 2000; solo.hemorrhageTurns = 0;
+  solo.position = { x: 27, y: 25 };
+  makeCurrent(g, solo);
+  g.endHeroTurn();
+  assert.ok(solo.currentHP <= 2000);
 });
 
 test('tour : tir à l\'entrée s\'il n\'y a pas de creep ennemi ; aggro en attaquant un héros dans la zone', () => {
@@ -175,26 +192,27 @@ test('tour : tir à l\'entrée s\'il n\'y a pas de creep ennemi ; aggro en attaq
   tank(hero);
   const dmg = g._reduceDmg(towerDamage(g.globalTurn), 'physical', hero);
   // Entrée sans creep allié de Faëna dans la zone : tir
-  hero.position = { x: 20, y: 13 };
+  hero.position = { x: 22, y: 13 };
   makeCurrent(g, hero);
-  assert.ok(g.moveHero(21, 13));
+  assert.ok(g.moveHero(23, 13));
   assert.equal(99999 - hero.currentHP, dmg, 'tir à l\'entrée');
   // Ressortir puis rentrer avec un creep de J1 dans la zone : pas de tir
   makeCurrent(g, hero);
-  assert.ok(g.moveHero(20, 13));
+  assert.ok(g.moveHero(22, 13));
   const c = g._spawnCreep(0, 'mid', 'melee', 1);
-  c.position = { x: 22, y: 17 };
+  c.position = { x: 24, y: 17 };
   tank(hero);
   makeCurrent(g, hero);
-  assert.ok(g.moveHero(21, 13));
+  assert.ok(g.moveHero(23, 13));
   assert.equal(hero.currentHP, 99999, 'le creep est prioritaire');
   // Attaquer Velna (dans la zone) depuis la zone : aggro → tir immédiat
   tank(foe);
-  foe.position = { x: 21, y: 12 };
+  foe.position = { x: 23, y: 12 };
   hero.po = 1;
   makeCurrent(g, hero);
   assert.ok(g.autoAttack(foe));
-  assert.equal(hero._towerAggro, true);
+  const midTower = g.towers.find(t => t.playerIdx === 1 && t.lane === 'mid');
+  assert.equal(hero._towerAggro, midTower.instanceId, 'aggro de la tour du milieu');
   assert.equal(99999 - hero.currentHP, dmg, 'tir immédiat sur l\'agresseur');
   // Fin de tour global : la tour tire sur le creep ET sur l'agresseur
   const hp = hero.currentHP;

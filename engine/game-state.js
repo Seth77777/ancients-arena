@@ -10,7 +10,7 @@ import { EQUIPMENT } from './data/equipment.js';
 import { RUNES } from './data/runes.js';
 import {
   CREEP_TYPES, WAVE_ORDER, CREEP_WAVE_INTERVAL, CREEP_MOVE, creepWaveMult, LANE_IDS, CREEP_ROUTES,
-  TOWER, towerDamage, TOWER_ORIGINS, TOWER_CELLS, HEAL_ZONE_CELLS, HEAL_ZONE_PCT, QUARTER_WALLS,
+  TOWER, towerDamage, TOWER_DEFS, LANE_NAMES, TOWER_CELLS, HEAL_ZONE_CELLS, HEAL_ZONE_PCT, QUARTER_WALLS,
   ROAM_CREEP_GOLD_PCT, ROAM_CREEP_GOLD_UNTIL_TURN,
 } from './data/lanes.js';
 import { Rng } from './rng.js';
@@ -118,9 +118,9 @@ export function inZone(zone, pos) {
 // DPT & Support: coin bas (lane basse), colonnes séparées
 export const SPAWN_POSITIONS = [
   // Player 0 (P1) — côté gauche
-  [{x:3,y:2},{x:1,y:2},{x:7,y:12},{x:3,y:27},{x:1,y:27}],
+  [{x:3,y:2},{x:1,y:2},{x:5,y:12},{x:3,y:27},{x:1,y:27}],
   // Player 1 (P2) — côté droit (miroir)
-  [{x:26,y:2},{x:28,y:2},{x:22,y:12},{x:26,y:27},{x:28,y:27}]
+  [{x:26,y:2},{x:28,y:2},{x:24,y:12},{x:26,y:27},{x:28,y:27}]
 ];
 
 export const SPAWN_CELL_SET = [
@@ -128,12 +128,12 @@ export const SPAWN_CELL_SET = [
   new Set(SPAWN_POSITIONS[1].map(c => `${c.x},${c.y}`))
 ];
 
-// Zones de soin (patch 1.4) : une zone 6×6 par équipe, centrée sur sa tour. Elle soigne son
+// Zones de soin (patch 1.4) : une zone 6×6 par tour (3 par équipe, une par lane), centrée sur la tour. Elle soigne son
 // équipe (8 % des HP manquants en fin de tour, sans recharge), la tour y tire sur les ennemis,
 // et elle disparaît quand la tour est détruite.
 export const HEAL_ZONE_SETS = HEAL_ZONE_CELLS.map(cells => new Set(cells.map(c => `${c.x},${c.y}`)));
 // Toutes les cases de soin des deux équipes (affichage)
-export const HEAL_ZONE_CELL_SET = new Set([...HEAL_ZONE_SETS[0], ...HEAL_ZONE_SETS[1]]);
+export const HEAL_ZONE_CELL_SET = new Set(HEAL_ZONE_SETS.flatMap(s => [...s]));
 
 // Type de héros générique servant de gabarit aux unités non-héros (creeps, tours) : elles ont
 // tous les champs d'un héros, pour que sorts, attaques et passifs s'y appliquent sans cas spécial.
@@ -392,7 +392,7 @@ export class GameState {
 
     this._generateBrownSpots(8);
     // Tours et première vague de creeps (tour global 1)
-    this.towers = [0, 1].map(pi => this._makeTower(pi));
+    this.towers = TOWER_DEFS.map((d, i) => this._makeTower(i));
     this._enqueueWave();
     this._spawnQueuedCreeps();
     this.phase = 'playing';
@@ -2398,8 +2398,8 @@ export class GameState {
     const out = this._getEnemies(hero.playerIdx).filter(e =>
       this._manhattan(hero.position, e.position) <= effectivePO
     );
-    const tower = this.towers?.[1 - hero.playerIdx];
-    if (tower?.isAlive && this._towerDist(tower, hero.position) <= effectivePO) out.push(tower);
+    for (const tower of this.towers || [])
+      if (tower.isAlive && tower.playerIdx !== hero.playerIdx && this._towerDist(tower, hero.position) <= effectivePO) out.push(tower);
     return out;
   }
 
@@ -5295,11 +5295,14 @@ export class GameState {
     return u;
   }
 
-  _makeTower(pi) {
-    const o = TOWER_ORIGINS[pi];
-    const t = this._makeUnit(pi, `tower_${pi}`, `${TOWER.name} J${pi + 1}`, { hp: TOWER.hp, armor: TOWER.armor, mr: TOWER.mr });
+  // i = index dans TOWER_DEFS (= index de sa zone de soin dans HEAL_ZONE_SETS)
+  _makeTower(i) {
+    const { playerIdx: pi, lane, origin: o } = TOWER_DEFS[i];
+    const t = this._makeUnit(pi, `tower_${pi}_${lane}`, `${TOWER.name} ${LANE_NAMES[lane]} J${pi + 1}`, { hp: TOWER.hp, armor: TOWER.armor, mr: TOWER.mr });
     t.isTower  = true;
-    t.cells    = TOWER_CELLS[pi].map(c => ({ ...c }));
+    t.lane     = lane;
+    t.zone     = i;
+    t.cells    = TOWER_CELLS[i].map(c => ({ ...c }));
     t.position = { x: o.x, y: o.y };
     return t;
   }
@@ -5401,9 +5404,11 @@ export class GameState {
   _creepTarget(c) {
     if (!c.isAlive || !c.position) return null;
     const enemyPi = 1 - c.playerIdx;
-    const tower = this.towers[enemyPi];
-    if (tower?.isAlive && this._towerDist(tower, c.position) <= c.po
-        && this._hasLineOfSight(c.position, this._nearestTowerCell(tower, c.position), false)) return tower;
+    const towers = this.towers.filter(t => t.isAlive && t.playerIdx === enemyPi
+        && this._towerDist(t, c.position) <= c.po
+        && this._hasLineOfSight(c.position, this._nearestTowerCell(t, c.position), false))
+      .sort((a, b) => this._towerDist(a, c.position) - this._towerDist(b, c.position));
+    if (towers.length) return towers[0];
     const pick = list => {
       let best = null, bd = Infinity;
       for (const u of list) {
@@ -5486,9 +5491,9 @@ export class GameState {
     for (const tower of this.towers) {
       if (!tower.isAlive) continue;
       const pi = tower.playerIdx;
-      const enemyCreeps = this.creeps.filter(c => c.isAlive && c.playerIdx !== pi && this._inHealZone(pi, c.position));
-      const heroes = this.players[1 - pi].heroes.filter(h => h.isAlive && this._inHealZone(pi, h.position)
-        && (h._towerAggro || !enemyCreeps.length));
+      const enemyCreeps = this.creeps.filter(c => c.isAlive && c.playerIdx !== pi && this._inTowerZone(tower, c.position));
+      const heroes = this.players[1 - pi].heroes.filter(h => h.isAlive && this._inTowerZone(tower, h.position)
+        && (h._towerAggro === tower.instanceId || !enemyCreeps.length));
       for (const t of [...enemyCreeps, ...heroes]) this._towerShoot(tower, t);
     }
 
@@ -5497,9 +5502,16 @@ export class GameState {
     this._checkGameOver();
   }
 
-  _inHealZone(pi, pos) { return !!pos && HEAL_ZONE_SETS[pi].has(`${pos.x},${pos.y}`); }
-  _inOwnHealZone(hero) { return !!this.towers[hero.playerIdx]?.isAlive && this._inHealZone(hero.playerIdx, hero.position); }
-  _enemyCreepsInZone(pi) { return this.creeps.some(c => c.isAlive && c.playerIdx !== pi && this._inHealZone(pi, c.position)); }
+  // Les zones ne se chevauchent pas : une case appartient au plus à une tour.
+  _inTowerZone(tower, pos) { return !!pos && HEAL_ZONE_SETS[tower.zone].has(`${pos.x},${pos.y}`); }
+  _towerZoneAt(pos) { return pos ? this.towers.find(t => this._inTowerZone(t, pos)) || null : null; }
+  _inOwnHealZone(hero) {
+    const t = this._towerZoneAt(hero.position);
+    return !!t && t.isAlive && t.playerIdx === hero.playerIdx;
+  }
+  _enemyCreepsInZone(tower) {
+    return this.creeps.some(c => c.isAlive && c.playerIdx !== tower.playerIdx && this._inTowerZone(tower, c.position));
+  }
 
   _towerShoot(tower, t) {
     if (!tower.isAlive || !t.isAlive) return;
@@ -5512,10 +5524,10 @@ export class GameState {
   // la tour prend l'attaquant pour cible (tir immédiat, puis à chaque tour) jusqu'à ce qu'il sorte.
   _checkTowerAggro(attacker, target) {
     if (attacker.isCreep || attacker.isTower || target.isCreep || target.isTower) return;
-    const tower = this.towers[target.playerIdx];
-    if (!tower?.isAlive || !this._inHealZone(target.playerIdx, attacker.position) || !this._inHealZone(target.playerIdx, target.position)) return;
-    if (!attacker._towerAggro) {
-      attacker._towerAggro = true;
+    const tower = this._towerZoneAt(target.position);
+    if (!tower?.isAlive || tower.playerIdx !== target.playerIdx || !this._inTowerZone(tower, attacker.position)) return;
+    if (attacker._towerAggro !== tower.instanceId) {
+      attacker._towerAggro = tower.instanceId;
       attacker._towerAggroNew = true;
       this.addLog(`🏰 ${tower.name} prend ${attacker.name} pour cible !`);
     }
@@ -5528,13 +5540,19 @@ export class GameState {
     for (const tower of this.towers) {
       const pi = tower.playerIdx;
       for (const h of this.players[1 - pi].heroes) {
-        const inside = tower.isAlive && h.isAlive && this._inHealZone(pi, h.position);
-        if (!inside) { h._inTowerZone = false; h._towerAggro = false; h._towerAggroNew = false; continue; }
-        const entered = !h._inTowerZone;
-        h._inTowerZone = true;
+        const inside = tower.isAlive && h.isAlive && this._inTowerZone(tower, h.position);
+        if (!inside) {
+          // sortie de CETTE zone : on n'efface que l'état lié à cette tour
+          if (h._towerZoneId === tower.instanceId) h._towerZoneId = false;
+          if (h._towerAggro === tower.instanceId) { h._towerAggro = false; h._towerAggroNew = false; }
+          continue;
+        }
+        const entered = h._towerZoneId !== tower.instanceId;
+        h._towerZoneId = tower.instanceId;
         if (!shoot) continue;
-        if (h._towerAggroNew) { h._towerAggroNew = false; this._towerShoot(tower, h); continue; }
-        if (entered && (h._towerAggro || !this._enemyCreepsInZone(pi))) this._towerShoot(tower, h);
+        const aggro = h._towerAggro === tower.instanceId;
+        if (aggro && h._towerAggroNew) { h._towerAggroNew = false; this._towerShoot(tower, h); continue; }
+        if (entered && (aggro || !this._enemyCreepsInZone(tower))) this._towerShoot(tower, h);
       }
     }
     this.creeps = this.creeps.filter(c => c.isAlive);
@@ -5546,7 +5564,7 @@ export class GameState {
     u.currentHP = 0;
     u.isAlive   = false;
     if (u.isTower) {
-      this.addLog(`🏰 ${u.name} détruite ! La zone de soin du Joueur ${u.playerIdx + 1} disparaît`);
+      this.addLog(`🏰 ${u.name} détruite ! Sa zone de soin disparaît`);
       return;
     }
     u.position = null;

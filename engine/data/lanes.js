@@ -36,8 +36,15 @@ export function towerDamage(globalTurn) { return TOWER.baseDmg + TOWER.dmgPerTur
 // Zone de soin (6×6 autour de la tour) : % des HP manquants en fin de tour du héros, sans recharge
 export const HEAL_ZONE_PCT = 0.08;
 
-// Coin haut-gauche de chaque tour 2×2 ; la zone de soin 6×6 est centrée dessus
-export const TOWER_ORIGINS = [{ x: 5, y: 14 }, { x: 23, y: 14 }];
+export const LANE_IDS = ['top', 'mid', 'bot'];
+export const LANE_NAMES = { top: 'du haut', mid: 'du milieu', bot: 'du bas' };
+
+// Une tour 2×2 par lane et par équipe, près du bord (2 cases de couloir derrière elle) ; la zone
+// de soin 6×6 est centrée dessus. TOWER_DEFS[i] ↔ game.towers[i], TOWER_CELLS[i], HEAL_ZONE_CELLS[i].
+const LANE_ROW = { top: 4, mid: 14, bot: 24 };
+export const TOWER_DEFS = [];
+for (const pi of [0, 1]) for (const lane of LANE_IDS)
+  TOWER_DEFS.push({ playerIdx: pi, lane, origin: { x: pi === 0 ? 3 : 25, y: LANE_ROW[lane] } });
 
 function towerCells(o) { return [{ x: o.x, y: o.y }, { x: o.x + 1, y: o.y }, { x: o.x, y: o.y + 1 }, { x: o.x + 1, y: o.y + 1 }]; }
 function healZoneCells(o) {
@@ -49,14 +56,14 @@ function healZoneCells(o) {
   }
   return cells;
 }
-export const TOWER_CELLS = TOWER_ORIGINS.map(towerCells);
-export const HEAL_ZONE_CELLS = TOWER_ORIGINS.map(healZoneCells);
+export const TOWER_CELLS = TOWER_DEFS.map(d => towerCells(d.origin));
+export const HEAL_ZONE_CELLS = TOWER_DEFS.map(d => healZoneCells(d.origin));
 
 // ── Routes des creeps ──
-// Chaque route va de la case d'apparition jusqu'à la case adjacente à la tour adverse.
-// Les deux camps sont symétriques par rotation de 180° autour du centre : (x, y) → (29−x, 29−y).
-// Les files adverses d'une même lane avancent sur deux lignes voisines : elles ne se croisent pas
-// mais se retrouvent côte à côte et se battent.
+// Chaque lane est une ligne droite, de la case devant sa propre tour jusqu'à la case devant la tour
+// adverse de la même lane. Les deux camps sont symétriques par rotation de 180° autour du centre :
+// (x, y) → (29−x, 29−y). Les files adverses d'une même lane avancent sur les deux lignes de la tour
+// (J1 en haut, J2 en bas) : elles ne se croisent pas mais se retrouvent côte à côte et se battent.
 function seg(a, b) {
   const out = [];
   const dx = Math.sign(b.x - a.x), dy = Math.sign(b.y - a.y);
@@ -75,11 +82,10 @@ function route(...pts) {
 }
 const rot = r => r.map(({ x, y }) => ({ x: 29 - x, y: 29 - y }));
 const P0_ROUTES = {
-  top: route({ x: 7, y: 4 },  { x: 23, y: 4 },  { x: 23, y: 13 }),
-  mid: route({ x: 7, y: 14 }, { x: 22, y: 14 }),
-  bot: route({ x: 7, y: 24 }, { x: 23, y: 24 }, { x: 23, y: 16 }),
+  top: route({ x: 5, y: 4 },  { x: 24, y: 4 }),
+  mid: route({ x: 5, y: 14 }, { x: 24, y: 14 }),
+  bot: route({ x: 5, y: 24 }, { x: 24, y: 24 }),
 };
-export const LANE_IDS = ['top', 'mid', 'bot'];
 export const CREEP_ROUTES = [
   P0_ROUTES,
   { top: rot(P0_ROUTES.bot), mid: rot(P0_ROUTES.mid), bot: rot(P0_ROUTES.top) },
@@ -91,8 +97,8 @@ export const CREEP_ROUTES = [
 export const QUARTER_WALLS = [
   // couverture au-dessus de la lane haute
   [11, 2], [12, 2],
-  // entre le couloir des roams (x = 1-2) et la descente de la lane (x = 6)
-  [4, 7], [4, 8], [4, 9],
+  // pilier entre les zones de soin du haut et du milieu (couloir des roams libre en x = 1-3)
+  [4, 9], [4, 10],
   // jungle entre la lane haute et la lane du milieu
   [8, 7], [9, 7], [10, 7], [8, 8],
   [13, 7], [14, 7],
