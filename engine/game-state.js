@@ -4787,6 +4787,13 @@ export class GameState {
       target.dots = (target.dots || []).filter(d => !(d.label === 'Torche Sombre' && d.caster === caster));
       target.dots.push({ dmgPerTurn: dotDmg, type: 'magical', turns: 3, caster, label: 'Torche Sombre' });
     }
+    // Passif Masque de Larme : DOT brut 3 tours (2% HP max cible) — s'additionne à chaque sort
+    // (conservé au patch 1.3, en plus du bonus de dégâts en combat)
+    if (caster.items?.includes('masque_de_larme') && target.playerIdx !== caster.playerIdx && target.isAlive) {
+      const dotDmg = Math.floor(target.maxHP * 0.02);
+      target.dots = target.dots || [];
+      target.dots.push({ dmgPerTurn: dotDmg, type: 'raw', turns: 3, caster, label: 'Masque de Larme' });
+    }
     // Passif Sceptre du Malin : si ultime (index 2) magique → 20+0.15AP dégâts magiques bonus
     if (caster.items?.includes('sceptre_du_malin') && spell.damageType === 'magical'
         && target.playerIdx !== caster.playerIdx && target.isAlive) {

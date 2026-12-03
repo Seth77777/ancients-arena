@@ -463,7 +463,7 @@ export const EQUIPMENT = {
   masque_de_larme:    { tier: 3, categories: ['mage', 'bruiser'], name: 'Masque de Larme',     icon: 'img/items/masque_de_larme.png',    combineCost: 0,
                         recipe: ['masque_hante', 'baton_magique'],
                         stats: { ap: 75, maxHP: 300 },
-                        passive: 'Gagnez +2% de dégâts par tour passé en combat (max +10%). Le bonus disparaît après 2 tours sans infliger ni subir de dégâts.' },
+                        passive: 'Toucher un ennemi avec un sort lui inflige 2% de ses HP max en dégâts bruts par tour pendant 3 tours. De plus, gagnez +2% de dégâts par tour passé en combat (max +10%) ; ce bonus disparaît après 2 tours sans infliger ni subir de dégâts.' },
 
   baton_anciennete:   { tier: 3, categories: ['mage', 'bruiser'], name: "Bâton d'Ancienneté", icon: 'img/items/baton_anciennete.png',  combineCost: 200,
                         recipe: ['catalyseur_noir', 'baton_magique'],

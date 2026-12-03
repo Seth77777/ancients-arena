@@ -200,6 +200,14 @@ test('Masque de Larme : +2 % de dégâts par tour en combat, max 10 %', () => {
   t.maxHP = t.currentHP = 99999; t.shield = 0;
   g._applyDamage(t, 1000, h, 'magical');
   assert.equal(99999 - t.currentHP, 1100);
+  // L'ancien passif est conservé : un sort pose un DOT brut de 2 % des HP max pendant 3 tours
+  t.dots = [];
+  g._applySpellDamage(h, h.spells[0], t, 100);
+  const dot = t.dots.find(d => d.label === 'Masque de Larme');
+  assert.ok(dot, 'DOT du Masque posé');
+  assert.equal(dot.dmgPerTurn, Math.floor(t.maxHP * 0.02));
+  assert.equal(dot.type, 'raw');
+  assert.equal(dot.turns, 3);
 });
 
 test('Velna — Saut lumineux : zone 1-3-5-3-1 sur les cases 4 à 8', () => {

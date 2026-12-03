@@ -223,7 +223,10 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
   (HTML, innerHTML, journal de combat, title/placeholder, alert/confirm) passe par un
   MutationObserver : dictionnaire exact puis gabarits `{0}` (particules coréennes `{0|이}`...).
 - Packs : `js/i18n/ko-data.js` (données), `ko-ui.js` (interface + règles), `ko-log.js`
-  (messages `addLog` du moteur). Les patch notes restent en français.
+  (messages `addLog` du moteur). Patch notes : seule la 1.3.0 existe aussi en coréen, écrite à la
+  main dans `patchnotes.html` (`<div class="patch-body" data-lang="fr|ko">`, choisi au chargement
+  d'après `localStorage.aa_lang`) ; les plus anciennes restent en français. Toute modification de
+  la 1.3.0 doit être faite dans les deux versions.
 - **Après tout ajout/modification de message `addLog` ou de héros/objet/rune** :
   `node tools/i18n-check.mjs` (liste ce qui n'est pas traduit ; `--show` affiche tout).
 
