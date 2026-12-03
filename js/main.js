@@ -827,8 +827,7 @@ window.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('online:guest-action', e => {
     const action = e.detail;
     const g = game;
-    const all   = [...g.players[0].heroes, ...g.players[1].heroes];
-    const byId  = id => all.find(h => h.instanceId === id) ?? null;
+    const byId  = id => g.getUnitById(id);   // héros, creep ou tour (patch 1.4)
 
     switch (action.type) {
       case 'move':

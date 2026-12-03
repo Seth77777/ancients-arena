@@ -44,6 +44,17 @@ class Renderer {
       this._portraits[t.id] = img;
     });
 
+    // Images des creeps et des tours (patch 1.4) — facultatives : dessin par défaut si absentes
+    this._unitImgs = {};
+    const _loadImg = (key, src) => {
+      const img = new Image();
+      img.onload = () => { if (this.game.phase === 'playing') this.render(); };
+      img.src = src;
+      this._unitImgs[key] = img;
+    };
+    for (const type of ['melee', 'mage', 'canon']) for (const p of [1, 2]) _loadImg(`${type}_p${p}`, `img/creeps/${type}_p${p}.png`);
+    for (const k of ['tower_p1', 'tower_p2', 'tower_ruins']) _loadImg(k, `img/towers/${k}.png`);
+
   }
 
   // ============================================================
@@ -380,10 +391,14 @@ class Renderer {
         ctx.fillRect(px, py, cs, cs);
       }
 
-      // Zone de soin
-      if (HEAL_ZONE_CELL_SET.has(key)) {
-        ctx.fillStyle = 'rgba(46,204,113,0.22)';
+      // Zone de soin de chaque tour (disparaît avec la tour) — teinte de l'équipe
+      for (let _pi = 0; _pi < 2; _pi++) {
+        if (!HEAL_ZONE_SETS[_pi].has(key) || !this.game.towers[_pi]?.isAlive) continue;
+        ctx.fillStyle = 'rgba(46,204,113,0.20)';
         ctx.fillRect(px, py, cs, cs);
+        ctx.strokeStyle = _pi === 0 ? 'rgba(0,210,255,0.35)' : 'rgba(255,107,53,0.35)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px + 1.5, py + 1.5, cs - 3, cs - 3);
       }
 
       // Move highlight
@@ -473,6 +488,10 @@ class Renderer {
       ctx.strokeRect(px, py, cs, cs);
     }
 
+    // Tours et creeps (patch 1.4)
+    (this.game.towers || []).forEach(t => this._drawTower(t));
+    (this.game.creeps || []).forEach(c => { if (c.isAlive && c.position) this._drawCreep(c); });
+
     // Heroes
     this.game.players.forEach(p => p.heroes.forEach(h => {
       if (h.isAlive && h.position) this._drawHero(h);
@@ -485,6 +504,7 @@ class Renderer {
     // Attack rings
     this.highlightAttack.forEach(h => {
       if (!h.isAlive || !h.position) return;
+      if (h.isTower) { this._drawTowerRing(h, '#e74c3c'); return; }
       this._drawRing(h.position, '#e74c3c', 2.5);
     });
 
@@ -562,6 +582,78 @@ class Renderer {
         ctx.fillText(charges, badgeX, badgeY);
       }
     }
+  }
+
+  // Couleur d'un pourcentage de HP : vert (plein) → jaune → rouge (presque mort)
+  _hpColor(pct) {
+    return `hsl(${Math.round(120 * Math.max(0, Math.min(1, pct)))}, 80%, 45%)`;
+  }
+
+  // Creep : petit disque rempli selon ses HP restants, bordure de l'équipe, icône du type
+  _drawCreep(c) {
+    const ctx = this.ctx, cs = CELL_SIZE;
+    const cx = c.position.x * cs + cs / 2, cy = c.position.y * cs + cs / 2;
+    const r = c.creepType === 'canon' ? cs / 2 - 5 : cs / 2 - 8;
+    const pct = c.currentHP / c.maxHP;
+    ctx.fillStyle = c.playerIdx === 0 ? '#00d2ff' : '#ff6b35';
+    ctx.beginPath(); ctx.arc(cx, cy, r + 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = this._hpColor(pct);
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    const img = this._unitImgs?.[`${c.creepType}_p${c.playerIdx + 1}`];
+    if (img && img.complete && img.naturalWidth > 0) {
+      // Image du creep dans un anneau de la couleur de ses HP
+      const ir = r - 3;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, ir, 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(img, cx - ir, cy - ir, ir * 2, ir * 2);
+      ctx.restore();
+      return;
+    }
+    ctx.fillStyle = '#111';
+    ctx.font = `bold ${Math.floor(cs * 0.30)}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(c.creepType === 'melee' ? '⚔' : c.creepType === 'mage' ? '✦' : '●', cx, cy + 1);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+
+  // Tour 2×2 : bloc aux couleurs de l'équipe avec barre de HP ; ruines une fois détruite
+  _drawTower(t) {
+    const ctx = this.ctx, cs = CELL_SIZE;
+    const xs = t.cells.map(c => c.x), ys = t.cells.map(c => c.y);
+    const px = Math.min(...xs) * cs, py = Math.min(...ys) * cs, w = 2 * cs, h = 2 * cs;
+    const team = t.playerIdx === 0 ? '#00d2ff' : '#ff6b35';
+    const _ok = im => im && im.complete && im.naturalWidth > 0;
+    const img = this._unitImgs?.[t.isAlive ? `tower_p${t.playerIdx + 1}` : 'tower_ruins'];
+    if (!t.isAlive) {
+      ctx.fillStyle = '#2d2d2d'; ctx.fillRect(px, py, w, h);
+      if (_ok(img)) { ctx.drawImage(img, px, py, w, h); return; }
+      ctx.fillStyle = '#777';
+      ctx.font = `${Math.floor(cs * 0.8)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🪨', px + w / 2, py + h / 2);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      return;
+    }
+    ctx.fillStyle = '#3b3f4a'; ctx.fillRect(px, py, w, h);
+    if (_ok(img)) {
+      ctx.drawImage(img, px, py, w, h);
+    } else {
+      ctx.font = `${Math.floor(cs * 0.9)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🏰', px + w / 2, py + h / 2 - 3);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    }
+    ctx.strokeStyle = team; ctx.lineWidth = 3; ctx.strokeRect(px + 1.5, py + 1.5, w - 3, h - 3);
+    const pct = t.currentHP / t.maxHP;
+    ctx.fillStyle = '#111'; ctx.fillRect(px + 4, py + h - 9, w - 8, 5);
+    ctx.fillStyle = this._hpColor(pct); ctx.fillRect(px + 4, py + h - 9, Math.floor((w - 8) * pct), 5);
+  }
+
+  _drawTowerRing(t, color) {
+    const ctx = this.ctx, cs = CELL_SIZE;
+    const px = Math.min(...t.cells.map(c => c.x)) * cs, py = Math.min(...t.cells.map(c => c.y)) * cs;
+    ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+    ctx.strokeRect(px + 2, py + 2, 2 * cs - 4, 2 * cs - 4);
   }
 
   _drawGlow(hero) {
@@ -904,6 +996,40 @@ class Renderer {
       <div class="mht-items">${itemsHtml}</div>
       ${(() => { const _pd = HERO_TYPES[hero.id]?.passiveDescription; return _pd ? `<div class="mht-passive">⚡ ${_pd}</div>` : ''; })()}`;
 
+    tip.style.display = 'block';
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = clientX + 14, top = clientY - th / 2;
+    if (left + tw > window.innerWidth)  left = clientX - tw - 14;
+    if (top < 4)                        top  = 4;
+    if (top + th > window.innerHeight)  top  = window.innerHeight - th - 4;
+    tip.style.left = left + 'px';
+    tip.style.top  = top  + 'px';
+  }
+
+  // Infobulle d'un creep ou d'une tour (patch 1.4)
+  showMapUnitTooltip(u, clientX, clientY) {
+    const tip = this._mapHeroTooltip;
+    const pct = Math.round(u.currentHP / u.maxHP * 100);
+    const color = u.playerIdx === 0 ? '#00d2ff' : '#ff6b35';
+    let rows;
+    if (u.isTower) {
+      rows = u.isAlive ? `
+        <div class="mht-row"><span>❤ HP</span><span style="color:${this._hpColor(u.currentHP / u.maxHP)}">${u.currentHP}/${u.maxHP} <span class="mht-pct">(${pct}%)</span></span></div>
+        <div class="mht-row"><span>Dégâts</span><span>${towerDamage(this.game.globalTurn)} physiques</span></div>
+        <div class="mht-row"><span>Armure / RM</span><span>${u.armor} / ${u.mr}</span></div>
+        <div class="mht-passive">Tire sur les ennemis qui entrent dans sa zone. Seules les attaques de base l'endommagent.</div>`
+        : `<div class="mht-passive">Détruite — plus de zone de soin</div>`;
+    } else {
+      const T = CREEP_TYPES[u.creepType];
+      rows = `
+        <div class="mht-row"><span>❤ HP</span><span style="color:${this._hpColor(u.currentHP / u.maxHP)}">${u.currentHP}/${u.maxHP} <span class="mht-pct">(${pct}%)</span></span></div>
+        <div class="mht-row"><span>Dégâts</span><span>${u.ad} ${u.dmgType === 'magical' ? 'magiques' : 'physiques'}</span></div>
+        <div class="mht-row"><span>Portée</span><span>${u.po}</span></div>
+        <div class="mht-row"><span>Armure / RM</span><span>${u.armor} / ${u.mr}</span></div>
+        <div class="mht-row"><span>Vague</span><span>${u.wave} (×${creepWaveMult(u.wave)})</span></div>
+        <div class="mht-row"><span>💰 Dernier coup</span><span>${T.gold}g</span></div>`;
+    }
+    tip.innerHTML = `<div class="mht-name" style="color:${color}">${u.name}</div>${rows}`;
     tip.style.display = 'block';
     const tw = tip.offsetWidth, th = tip.offsetHeight;
     let left = clientX + 14, top = clientY - th / 2;

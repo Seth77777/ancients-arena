@@ -12,6 +12,9 @@ const TEAMS = [
 
 function setup(runes = {}) {
   const g = newGame({ seed: 13, setup: { teams: TEAMS, runes } });
+  // Tests de sorts : pas de creeps (patch 1.4) pour garder les états construits à la main isolés
+  g.creeps = [];
+  g.creepQueue = [{ top: [], mid: [], bot: [] }, { top: [], mid: [], bot: [] }];
   const H = id => g.players.flatMap(p => p.heroes).find(h => h.id === id);
   return { g, H };
 }
@@ -53,7 +56,7 @@ function advanceTo(g, hero, beforeLast = null) {
 test('Shallah — Glyphe de Douleur : dégâts par PM dépensé dans la glyphe, glyphe conservée', () => {
   const { g, H } = setup();
   const shallah = H('mage_3'), foe = H('solo_4');
-  const c = openArea(g, 5, 2);
+  const c = openArea(g, 5, 1);
   shallah.ap = 100;
   const spell = shallah.spells.find(s => s.id === 'shallah_q');
   assert.equal(spell.baseDamage, 70);
@@ -82,7 +85,7 @@ test('Shallah — Glyphe de Douleur : dégâts par PM dépensé dans la glyphe, 
 test('Shallah — Glyphe Ultime : ennemi enfermé 2 tours + 20 + 0,4 AP magiques par tour', () => {
   const { g, H } = setup();
   const shallah = H('mage_3'), foe = H('solo_4');
-  const c = openArea(g, 5, 2);
+  const c = openArea(g, 5, 1);
   shallah.ap = 100;
   const spell = shallah.spells.find(s => s.id === 'shallah_r');
   assert.equal(spell.baseDamage, 20);
@@ -121,7 +124,8 @@ test('Voodoo — Statue : se déclenche seule quand l\'allié le plus proche sub
   const voodoo = H('support_1'), ally = H('solo_7'), gabriel = H('support_5');
   const statue = voodoo.spells.find(s => s.autoCast);
   assert.ok(statue, 'sort automatique');
-  const c = openArea(g, 3);
+  const c0 = openArea(g, 2, 2);
+  const c = { x: c0.x, y: c0.y - 1 };
   voodoo.position = { x: c.x, y: c.y };
   ally.position = { x: c.x + 2, y: c.y };
   gabriel.position = { x: c.x + 2, y: c.y + 3 };
@@ -145,7 +149,8 @@ test('Voodoo — Statue : se déclenche seule quand l\'allié le plus proche sub
 test('Gabriel — Parole Divine immobilise tous les ennemis de la zone', () => {
   const { g, H } = setup();
   const gabriel = H('support_5'), a = H('solo_7'), b = H('roam_6');
-  const c = openArea(g, 3);
+  const c0 = openArea(g, 2, 2);
+  const c = { x: c0.x, y: c0.y - 1 };
   gabriel.position = { x: c.x, y: c.y + 3 };
   a.position = { x: c.x, y: c.y };
   b.position = { x: c.x + 1, y: c.y };
@@ -195,7 +200,7 @@ test('Attaque Rapide : 3 AA sur la même cible → +12 %, perdu en changeant de 
 test('Lame Électrique : 80 dégâts magiques autour de la cible, CD 1 tour', () => {
   const { g, H } = setup();
   const h = H('dpt_3'), t1 = H('solo_4'), t2 = H('roam_1');
-  const c = openArea(g, 3);
+  const c = openArea(g, 2, 1);
   h.items.push('lame_electrique');
   t1.position = { x: c.x, y: c.y };
   t2.position = { x: c.x + 2, y: c.y };
@@ -231,8 +236,8 @@ test('Masque de Larme : +2 % de dégâts par tour en combat, max 10 %', () => {
 test('Velna — Saut lumineux : zone 1-3-5-3-1 sur les cases 4 à 8', () => {
   const { g, H } = setup();
   const velna = H('mage_7'), foe = H('solo_7');
-  const c0 = openArea(g, 6, 2);
-  const c = { x: c0.x - 2, y: c0.y };   // Velna en c.x-4, arrivée du dash en c.x-3
+  const c0 = openArea(g, 6, 1);
+  const c = { x: c0.x - 2, y: c0.y - 1 };   // décalages latéraux 0..2 vers le bas   // Velna en c.x-4, arrivée du dash en c.x-3
   // [distance devant l'arrivée, décalage latéral, touché ?] — ligne 1-3, zone losange centrée à 6
   for (const [d, off, expectHit] of [[3, 0, true], [4, 0, true], [5, 1, true], [6, 2, true], [8, 0, true],
     [3, 1, false], [7, 2, false], [9, 0, false]]) {
@@ -249,7 +254,7 @@ test('Velna — Saut lumineux : zone 1-3-5-3-1 sur les cases 4 à 8', () => {
 test('Enchanteur Rouge : +1 attaque de base aux alliés proches', () => {
   const { g, H } = setup();
   const owner = H('support_1'), ally = H('dpt_3');
-  const c = openArea(g, 3);
+  const c = openArea(g, 2, 1);
   owner.position = { x: c.x, y: c.y };
   ally.position = { x: c.x + 2, y: c.y };
   owner.items.push('enchanteur_rouge');

@@ -317,7 +317,8 @@
   <div class="patch-version">PATCH NOTES</div>
   <div class="patch-subtitle">Ancients Arena</div>
   <div class="patch-tabs">
-    <button class="patch-tab active" onclick="showPatch('patch-130', this)">Alpha 1.3.0</button>
+    <button class="patch-tab active" onclick="showPatch('patch-140', this)">Alpha 1.4.0</button>
+<button class="patch-tab" onclick="showPatch('patch-130', this)">Alpha 1.3.0</button>
     <button class="patch-tab" onclick="showPatch('patch-122', this)">Alpha 1.2.2</button>
     <button class="patch-tab" onclick="showPatch('patch-121', this)">Alpha 1.2.1</button>
     <button class="patch-tab" onclick="showPatch('patch-120', this)">Alpha 1.2.0</button>
@@ -334,9 +335,143 @@
 </div>
 
 <!-- ══════════════════════════════════════════════════════ -->
+<!-- PATCH ALPHA 1.4.0                                      -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="patch-140" class="patch-section active">
+<div class="patch-body" data-lang="fr">
+
+  <div class="patch-main">
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">✦</span> LANES, CREEPS ET TOURS</div>
+      <div class="sys-grid">
+
+        <div class="sys-card new">
+          <div class="sys-card-title">Nouvelle carte — 3 lanes</div>
+          <ul>
+            <li>La carte est redessinée autour de <strong>3 lanes</strong> : haut, milieu et bas.</li>
+            <li>Un <strong>couloir</strong> reste libre sur chaque bord pour les roams ; des murs stratégiques bordent les lanes, avec des passages pour traverser.</li>
+            <li>Les héros commencent près de leur lane : Solo et Roam en haut, Mage près de sa tour, DPT et Support en bas.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card new">
+          <div class="sys-card-title">Tours</div>
+          <ul>
+            <li>Chaque équipe a une <strong>tour 2×2</strong> au milieu de son côté, à l'écart des murs. <strong>1500 HP</strong>.</li>
+            <li>Elle ne peut pas être ciblée par les sorts ni déplacée : seules les <strong>attaques de base</strong> (renforcées comprises) l'endommagent.</li>
+            <li>Elle inflige <strong>100 dégâts physiques (+10 par tour)</strong> aux creeps ennemis dans sa zone.</li>
+            <li>Elle tire sur un héros ennemi qui entre ou reste dans sa zone quand <strong>aucun creep ennemi</strong> n'y est. Un héros qui attaque un héros en étant tous les deux dans la zone devient sa cible (tir immédiat, puis à chaque tour) jusqu'à ce qu'il en sorte.</li>
+            <li>Détruire une tour ne fait pas gagner : elle laisse des ruines infranchissables et sa <strong>zone de soin disparaît</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Zones de soin</div>
+          <ul>
+            <li>Une seule zone par équipe, <strong>6×6</strong> autour de sa tour (au lieu des petites zones près des spawns).</li>
+            <li>Soin : <strong>35 % → 8 %</strong> des HP manquants en fin de tour, <strong>sans recharge</strong> (au lieu de 4 tours). Seulement dans la zone de sa propre équipe.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card new">
+          <div class="sys-card-title">Creeps</div>
+          <ul>
+            <li>Une vague apparaît aux tours <strong>1, 5, 9, 13…</strong> : dans chaque lane, <strong>3 Corps à Corps, 2 Mages et 1 Canon</strong> par équipe, en file avec une case d'écart.</li>
+            <li>HP de départ : Corps à Corps <strong>50</strong>, Mage <strong>30</strong>, Canon <strong>100</strong>. HP et dégâts augmentent de <strong>100 % des valeurs de la vague 1</strong> à chaque vague (maximum +800 %).</li>
+            <li>En fin de tour global, chaque creep attaque une cible à portée — la tour, sinon le héros le plus proche, sinon le creep le plus proche — sans poursuivre ; sinon il avance de <strong>3 cases</strong> vers la tour adverse.</li>
+            <li>Les deux files d'une lane avancent côte à côte sans se croiser et se battent quand elles se rencontrent.</li>
+            <li>Les creeps bloquent le passage mais pas la ligne de vue. Sorts, attaques et objets les touchent ; <strong>les runes ne s'appliquent pas</strong> aux creeps ni aux tours.</li>
+            <li>Survolez un creep pour voir ses stats ; sa couleur indique ses HP restants (vert → rouge).</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Économie</div>
+          <ul>
+            <li>Les <strong>zones à gold disparaissent</strong>. L'or vient surtout des creeps.</li>
+            <li>Dernier coup sur un creep : Corps à Corps <strong>100g</strong>, Mage <strong>80g</strong>, Canon <strong>200g</strong>. Un creep tué par un creep ou une tour ne rapporte rien.</li>
+            <li>Roam : <strong>la moitié</strong> de l'or des creeps jusqu'au tour 10.</li>
+            <li>Or passif : <strong>200 → 150</strong> par tour global. Kill d'un héros : 200g (inchangé).</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /patch-main -->
+
+</div><!-- /patch-body -->
+<div class="patch-body" data-lang="ko" style="display:none">
+
+  <div class="patch-main">
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">✦</span> 라인, 크립, 포탑</div>
+      <div class="sys-grid">
+
+        <div class="sys-card new">
+          <div class="sys-card-title">새 맵 — 3라인</div>
+          <ul>
+            <li>맵이 <strong>3개의 라인</strong>(위, 중앙, 아래) 중심으로 새로 그려졌습니다.</li>
+            <li>로머를 위해 양쪽 가장자리에 <strong>통로</strong>가 남아 있고, 라인 주변에는 건너갈 수 있는 틈이 있는 전략적인 벽이 있습니다.</li>
+            <li>영웅은 자기 라인 근처에서 시작합니다 : 솔로와 로머는 위, 메이지는 포탑 근처, DPT와 서포터는 아래.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card new">
+          <div class="sys-card-title">포탑</div>
+          <ul>
+            <li>각 팀은 자기 진영 가운데, 벽에서 떨어진 곳에 <strong>2×2 포탑</strong>이 있습니다. <strong>HP 1500</strong>.</li>
+            <li>스킬의 대상이 되거나 이동되지 않으며, <strong>기본 공격</strong>(강화 공격 포함)으로만 피해를 입습니다.</li>
+            <li>구역 안의 적 크립에게 <strong>물리 피해 100 (+턴마다 10)</strong>을 입힙니다.</li>
+            <li>구역 안에 <strong>적 크립이 없을 때</strong> 구역에 들어오거나 머무는 적 영웅을 공격합니다. 둘 다 구역 안에 있을 때 영웅을 공격한 영웅은 구역을 벗어날 때까지 포탑의 표적이 됩니다(즉시 공격, 이후 매 턴).</li>
+            <li>포탑을 파괴해도 이기지는 않습니다 : 지나갈 수 없는 폐허가 남고 <strong>회복 구역이 사라집니다</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">회복 구역</div>
+          <ul>
+            <li>팀마다 포탑 주위 <strong>6×6</strong> 구역 하나(스폰 근처의 작은 구역 대신).</li>
+            <li>회복 : 턴 종료 시 잃은 HP의 <strong>35% → 8%</strong>, <strong>재사용 대기시간 없음</strong>(기존 4턴). 자기 팀 구역에서만.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card new">
+          <div class="sys-card-title">크립</div>
+          <ul>
+            <li><strong>1, 5, 9, 13…</strong>턴마다 웨이브가 등장합니다 : 라인마다 팀별로 <strong>근접 3, 마법사 2, 대포 1</strong>이 한 칸씩 띄워 줄지어 나옵니다.</li>
+            <li>시작 HP : 근접 <strong>50</strong>, 마법사 <strong>30</strong>, 대포 <strong>100</strong>. 웨이브마다 HP와 피해가 <strong>1웨이브 수치의 100%</strong>씩 증가합니다(최대 +800%).</li>
+            <li>전체 턴이 끝날 때 각 크립은 사거리 안의 대상(포탑, 없으면 가장 가까운 영웅, 없으면 가장 가까운 크립)을 쫓아가지 않고 공격하며, 대상이 없으면 적 포탑 쪽으로 <strong>3칸</strong> 전진합니다.</li>
+            <li>한 라인의 두 줄은 서로 엇갈리지 않고 나란히 전진하며, 마주치면 싸웁니다.</li>
+            <li>크립은 길을 막지만 시야는 막지 않습니다. 스킬, 공격, 아이템은 크립에게 적용되지만 <strong>룬은 크립과 포탑에 적용되지 않습니다</strong>.</li>
+            <li>크립 위에 마우스를 올리면 능력치가 보이며, 색깔이 남은 HP를 나타냅니다(초록 → 빨강).</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">경제</div>
+          <ul>
+            <li><strong>골드 구역이 사라집니다</strong>. 골드는 주로 크립에게서 나옵니다.</li>
+            <li>크립 마지막 일격 : 근접 <strong>100g</strong>, 마법사 <strong>80g</strong>, 대포 <strong>200g</strong>. 크립이나 포탑이 처치한 크립은 골드를 주지 않습니다.</li>
+            <li>로머 : 10턴까지 크립 골드의 <strong>절반</strong>.</li>
+            <li>기본 골드 : 전체 턴마다 <strong>200 → 150</strong>. 영웅 처치 : 200g (변경 없음).</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /patch-main -->
+
+</div><!-- /patch-body -->
+</div><!-- /patch-140 -->
+
+<!-- ══════════════════════════════════════════════════════ -->
 <!-- PATCH ALPHA 1.3.0                                      -->
 <!-- ══════════════════════════════════════════════════════ -->
-<div id="patch-130" class="patch-section active">
+<div id="patch-130" class="patch-section">
 <div class="patch-body" data-lang="fr">
 
   <div class="patch-main">
@@ -4850,7 +4985,7 @@
 <div class="patch-footer">ANCIENTS ARENA &nbsp;·&nbsp; PATCH NOTES &nbsp;·&nbsp; 2026</div>
 
 <script>
-  // Langue du jeu : la patch note 1.3.0 existe aussi en coréen (les plus anciennes restent en français)
+  // Langue du jeu : les patch notes 1.3.0 et 1.4.0 existent aussi en coréen (les plus anciennes restent en français)
   (function () {
     let lang = 'fr';
     try { lang = localStorage.getItem('aa_lang') || 'fr'; } catch (e) { /* stockage indisponible */ }

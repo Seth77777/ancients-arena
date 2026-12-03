@@ -56,7 +56,8 @@ test.skip('cohérence avec le jeu actuel : ancien game.js et nouveau moteur donn
   }
 });
 
-test('recherche de chemin optimisée = version d\'origine (cases atteignables, coûts)', () => {
+// Patch 1.4 : l'ancien moteur ne connaît ni la carte à 3 lanes ni les creeps (qui bloquent le passage)
+test('recherche de chemin optimisée = version d\'origine (cases atteignables, coûts)', { skip: 'carte 1.4 : murs et creeps inconnus de l\'ancien moteur' }, () => {
   const L = Object.getPrototypeOf(loadLegacy(1).state); // méthodes de l'ancien moteur
   const key = c => `${c.x},${c.y}`;
   let states = 0, paths = 0, step = 0;
