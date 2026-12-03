@@ -262,9 +262,13 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
 - **Patch 1.4 (2026-12-04, demandé par l'utilisateur) — lanes, creeps, tours.** Valeurs dans
   `engine/data/lanes.js` (dégâts/or/portée des creeps, armure de la tour : PROVISOIRES, l'utilisateur
   donnera les chiffres) ; moteur : section « LANES » de `game-state.js` ; tests `tests/patch14.test.mjs`.
-  - Carte : 3 lanes ; routes des creeps symétriques par rotation de 180° (les deux files d'une lane
-    sur deux lignes voisines, elles ne se croisent pas) ; murs à ≥ 2 cases des routes ; couloir libre
-    x = 1-2 / 27-28 pour les roams. Tours 2×2 = cases murs (restent des ruines une fois détruites).
+  - Carte : 3 lanes droites (lignes 4-5 / 14-15 / 24-25) ; **une tour 2×2 + zone de soin 6×6 par
+    lane et par équipe** (6 tours, `TOWER_DEFS[i]` ↔ `game.towers[i]` ↔ `HEAL_ZONE_SETS[i]`, zones
+    disjointes) en x = 3-4 / 25-26 ; routes des creeps symétriques par rotation de 180° (les deux
+    files d'une lane sur les deux lignes de la tour, elles ne se croisent pas) ; murs à ≥ 2 cases des
+    routes ; couloir libre x = 1-2 / 27-28 pour les roams. Tours 2×2 = cases murs (restent des ruines
+    une fois détruites). Aggro et présence dans une zone stockées par tour : `hero._towerAggro` /
+    `hero._towerZoneId` = `instanceId` de la tour.
   - Creeps = unités au gabarit d'un héros (`_makeUnit`) : inclus dans `_getEnemies` et `getHeroAt`
     (sorts, AA, objets s'appliquent), bloquent le passage, PAS la ligne de vue ; `_getAllies` = héros
     seulement ; runes jamais appliquées aux creeps/tours (`_unit` dans `_applyDamage`, gardes des hooks).
