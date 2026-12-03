@@ -192,6 +192,24 @@ test('Attaque Rapide : 3 AA sur la même cible → +12 %, perdu en changeant de 
   assert.equal(h.runeCd, 3);
 });
 
+test('Lame Électrique : 80 dégâts magiques autour de la cible, CD 1 tour', () => {
+  const { g, H } = setup();
+  const h = H('dpt_3'), t1 = H('solo_4'), t2 = H('roam_1');
+  const c = openArea(g, 3);
+  h.items.push('lame_electrique');
+  t1.position = { x: c.x, y: c.y };
+  t2.position = { x: c.x + 2, y: c.y };
+  t2.maxHP = t2.currentHP = 99999; t2.shield = 0;
+  g._applyLameElectrique(h, t1);
+  assert.equal(99999 - t2.currentHP, g._reduceDmg(80, 'magical', t2, 0));
+  assert.equal(h.lameElectriqueCooldown, 1);
+  // Recharge : rien tant que le CD court, de nouveau disponible au tour suivant de l'attaquant
+  g._applyLameElectrique(h, t1);
+  assert.equal(99999 - t2.currentHP, g._reduceDmg(80, 'magical', t2, 0));
+  advanceTo(g, h); g.endHeroTurn(); advanceTo(g, h);
+  assert.equal(h.lameElectriqueCooldown, 0);
+});
+
 test('Masque de Larme : +2 % de dégâts par tour en combat, max 10 %', () => {
   const { g, H } = setup();
   const h = H('mage_3'), t = H('solo_4');
@@ -268,5 +286,6 @@ test('Valeurs du patch 1.3 (données)', async () => {
   assert.equal(HERO_TYPES.solo_4.spells.find(s => s.id === 'grolith_q').baseDamage, 50);
   assert.equal(HERO_TYPES.mage_1.spells.find(s => s.id === 'electro_q').baseDamage, 40);
   assert.equal(EQUIPMENT.lame_d_infini.stats.ad, 70);
+  assert.equal(EQUIPMENT.canon_de_feu.totalCost, 2100);
   assert.ok(RUNES.attaque_rapide && RUNES.vitesse_letale);
 });

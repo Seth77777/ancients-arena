@@ -5391,7 +5391,7 @@ export class GameState {
   _applyLameElectrique(attacker, primaryTarget) {
     if ((attacker.lameElectriqueCooldown || 0) > 0) return;
     const SPLASH_RANGE = 6;
-    const SPLASH_DMG = 250;
+    const SPLASH_DMG = 80;   // patch 1.3 : 250 → 80, CD 3 → 1
     const allEnemies = this._getEnemies(attacker.playerIdx).filter(e => e.isAlive && e.position);
     const splashTargets = allEnemies.filter(e =>
       e !== primaryTarget && this._manhattan(primaryTarget.position, e.position) <= SPLASH_RANGE
@@ -5402,7 +5402,7 @@ export class GameState {
       this._applyDamage(e, dmg, attacker, 'magical');
       this.addLog(`${e.name} — Lame Électrique : −${dmg} dégâts magiques`);
     });
-    attacker.lameElectriqueCooldown = 3;
+    attacker.lameElectriqueCooldown = 1;
     this._checkGameOver();
   }
 

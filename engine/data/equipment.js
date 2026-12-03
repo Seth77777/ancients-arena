@@ -226,7 +226,7 @@ export const EQUIPMENT = {
   lame_electrique: { tier: 3, categories: ['dpt'], name: 'Lame Électrique',       icon: 'img/items/lame_electrique.png', combineCost: 250,
                      recipe: ['epees_croisees', 'petit_arc'],
                      stats: { critChance: 25, extraAutoAttacks: 1 },
-                     passive: 'Vos auto-attaques infligent 250 dégâts magiques à tous les ennemis à moins de 6 cases Manhattan de la cible (CD 3 tours).' },
+                     passive: 'Vos auto-attaques infligent 80 dégâts magiques à tous les ennemis à moins de 6 cases Manhattan de la cible (CD 1 tour).' },
 
   anneau_divin:          { tier: 3, notInUtil: true, categories: ['dpt', 'assassin'], name: 'Anneau Divin',              icon: 'img/items/anneau_divin.png',         combineCost: 300,
                            recipe: ['dague_destructrice', 'marteau_sinad'],
@@ -243,7 +243,7 @@ export const EQUIPMENT = {
                            stats: { ad: 60 },
                            passive: 'Ignore 4,5% de l\'armure adverse (peut devenir négative). Lorsque vous attaquez une cible qui a un bouclier, les dégâts infligés sont doublés contre le bouclier (normaux contre les HP).' },
 
-  canon_de_feu:    { tier: 3, categories: ['dpt'], name: 'Canon de Feu',          icon: 'img/items/canon_de_feu.png',    combineCost: 500,
+  canon_de_feu:    { tier: 3, categories: ['dpt'], name: 'Canon de Feu',          icon: 'img/items/canon_de_feu.png',    combineCost: 200,
                      recipe: ['epees_croisees', 'petit_arc'],
                      stats: { critChance: 25, extraAutoAttacks: 1 },
                      passive: 'Votre attaque de base gagne 1 PO.' },
