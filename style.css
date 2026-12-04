@@ -635,12 +635,23 @@ body {
   gap: 12px;
   flex-shrink: 0;
   overflow-x: auto;
-  min-height: 80px;
+  overflow-y: hidden;
+  /* Hauteur fixe : la barre ne change plus de taille d'un tour à l'autre
+     (tour adverse en ligne = barre vide, héros avec plus ou moins de boutons) */
+  box-sizing: border-box;
+  height: 100px;
 }
 
 #current-hero-info { min-width: 200px; flex: 1; }
-#hero-actions      { flex: 1; justify-content: center; }
-#action-counter    { flex: 1; text-align: right; }
+/* Les boutons restent sur une seule ligne (sinon la barre grandissait pour certains héros) */
+#hero-actions      { flex: 0 1 auto; justify-content: center; flex-wrap: nowrap !important; }
+/* Compteur au-dessus du bouton Abandonner : la barre tient sur une ligne même en 1280 px */
+#action-counter    { flex: 1; text-align: right; flex-direction: column; align-items: flex-end !important; gap: 6px; }
+@media (max-width: 1400px) {
+  #action-panel      { gap: 8px; }
+  #current-hero-info { min-width: 150px; }
+  #action-panel .action-btn:not(.spell-btn) { padding: 5px 8px; }
+}
 
 #hero-name-display {
   font-weight: bold;
