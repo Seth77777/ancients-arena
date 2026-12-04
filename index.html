@@ -13,16 +13,45 @@
   ════════════════════════════════════════════ -->
   <div id="menu-screen" class="screen active">
     <div id="menu-content">
-      <h1 id="menu-title">⚔ ANCIENTS ARENA</h1>
+      <!-- Logo : assets/logo.png remplace le titre texte s'il existe (sinon le texte reste affiché) -->
+      <h1 id="menu-title">
+        <span id="menu-logo-wrap">
+          <img id="menu-logo" src="assets/logo.png" alt="Ancients Arena"
+               onload="this.closest('#menu-title').classList.add('has-logo')" onerror="this.parentNode.remove()">
+        </span>
+        <span class="menu-title-text">⚔ ANCIENTS ARENA</span>
+      </h1>
       <div id="menu-version">ver. Alpha 1.4.0 &nbsp;·&nbsp; Patch du 4 Décembre 2026</div>
+      <!-- Menu en cartes horizontales (portrait de héros, icône, libellé) -->
       <div id="menu-buttons">
-        <button id="btn-menu-draft"   class="menu-btn">⚔ Draft (Local)</button>
-        <button id="btn-menu-online"  class="menu-btn">🌐 Jouer en ligne</button>
-        <button id="btn-menu-heroes"  class="menu-btn">📋 Infos Générales</button>
-        <button id="btn-menu-stats"   class="menu-btn">📊 Statistiques</button>
-        <button id="btn-menu-history" class="menu-btn">📜 Historique</button>
-        <button id="btn-menu-rules"   class="menu-btn">📖 Règles du jeu</button>
-        <button id="btn-menu-patch"   class="menu-btn" onclick="window.open('patchnotes.html','_blank')">🗒 Patch Notes</button>
+        <button id="btn-menu-draft"   class="menu-card menu-card--main" style="--art:url(assets/heroes/grolith.png);--accent:#f0c040;--i:0">
+          <span class="mc-art"></span><span class="mc-shine"></span>
+          <span class="mc-icon">⚔</span><span class="mc-label">Draft (Local)</span>
+        </button>
+        <button id="btn-menu-online"  class="menu-card menu-card--main" style="--art:url(assets/heroes/electro.png);--accent:#00d2ff;--i:1">
+          <span class="mc-art"></span><span class="mc-shine"></span>
+          <span class="mc-icon">🌐</span><span class="mc-label">Jouer en ligne</span>
+        </button>
+        <button id="btn-menu-heroes"  class="menu-card" style="--art:url(assets/heroes/shallah.png);--accent:#a371f7;--i:2">
+          <span class="mc-art"></span><span class="mc-shine"></span>
+          <span class="mc-icon">📋</span><span class="mc-label">Infos Générales</span>
+        </button>
+        <button id="btn-menu-stats"   class="menu-card" style="--art:url(assets/heroes/chronos.png);--accent:#3fb950;--i:3">
+          <span class="mc-art"></span><span class="mc-shine"></span>
+          <span class="mc-icon">📊</span><span class="mc-label">Statistiques</span>
+        </button>
+        <button id="btn-menu-history" class="menu-card" style="--art:url(assets/heroes/anastasia.png);--accent:#ff6b35;--i:4">
+          <span class="mc-art"></span><span class="mc-shine"></span>
+          <span class="mc-icon">📜</span><span class="mc-label">Historique</span>
+        </button>
+        <button id="btn-menu-rules"   class="menu-card" style="--art:url(assets/heroes/sylvia.png);--accent:#56d364;--i:5">
+          <span class="mc-art"></span><span class="mc-shine"></span>
+          <span class="mc-icon">📖</span><span class="mc-label">Règles du jeu</span>
+        </button>
+        <button id="btn-menu-patch"   class="menu-card" style="--art:url(assets/heroes/pibot.png);--accent:#58a6ff;--i:6" onclick="window.open('patchnotes.html','_blank')">
+          <span class="mc-art"></span><span class="mc-shine"></span>
+          <span class="mc-icon">🗒</span><span class="mc-label">Patch Notes</span>
+        </button>
       </div>
     </div>
   </div>
@@ -425,5 +454,7 @@
   <script defer src="js/input.js"></script>
   <script defer src="js/online.js"></script>
   <script defer src="js/main.js"></script>
+  <script defer src="js/music.js"></script>
+  <script defer src="js/fullscreen.js"></script>
 </body>
 </html>

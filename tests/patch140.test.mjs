@@ -290,3 +290,20 @@ test('Mur de haine (Sharagoth) : bloque la ligne de vue des ennemis, pas celle d
   foe.position = { x: 10, y: 20 }; ally.position = { x: 10, y: 22 };
   assert.ok(!g._hasLineOfSight(foe.position, target), 'ennemi : bloqué');
 });
+
+test('en ligne : les noms des héros et des sorts restent dans la langue du joueur qui reçoit', () => {
+  const host = newGame({ seed: 145, setup: { teams: TEAMS } });
+  const h0 = host.players[0].heroes[0];
+  const frName = h0.name, frSpell = h0.spells[0].name;
+  // hôte en coréen : ses héros portent des noms coréens, son journal aussi
+  const state = JSON.parse(host.serialize());
+  state.players[0].heroes[0].name = '그롤리스';
+  state.players[0].heroes[0].spells[0].name = '바위 던지기';
+  state.log.push('그롤리스 — 바위 던지기 : −50 HP');
+  const guest = newGame({ seed: 1, setup: { teams: TEAMS } });
+  guest.applySerializedState(state);
+  const g0 = guest.players[0].heroes[0];
+  assert.equal(g0.name, frName);
+  assert.equal(g0.spells[0].name, frSpell);
+  assert.equal(guest.log.at(-1), `${frName} — ${frSpell} : −50 HP`);
+});

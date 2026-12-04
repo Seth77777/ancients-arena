@@ -21,6 +21,14 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     '📜 Historique': '📜 전적',
     '📖 Règles du jeu': '📖 게임 규칙',
     '🗒 Patch Notes': '🗒 패치 노트 (프랑스어)',
+    // Menu en cartes (icône et libellé séparés)
+    'Draft (Local)': '드래프트 (로컬)',
+    'Jouer en ligne': '온라인 플레이',
+    'Infos Générales': '게임 정보',
+    'Statistiques': '통계',
+    'Historique': '전적',
+    'Règles du jeu': '게임 규칙',
+    'Patch Notes': '패치 노트',
     '← Menu': '← 메뉴',
     '← Retour': '← 뒤로',
 

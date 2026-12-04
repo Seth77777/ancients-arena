@@ -6009,6 +6009,26 @@ export class GameState {
   applySerializedState(stateStr) {
     const s = typeof stateStr === 'string' ? JSON.parse(stateStr, _setAwareReviver) : stateStr;
 
+    // Journal venu d'un hôte dans une autre langue (ex. coréen) : remplacer ses noms de héros et de
+    // sorts par ceux de la langue locale. Un hôte en français n'a pas besoin de ça : le traducteur
+    // de l'invité reconnaît déjà les noms français (et remplacer des noms latins courts dans du
+    // texte français risquerait de toucher d'autres mots).
+    const _renames = [];
+    const _latin = /^[\u0000-ɏ’]+$/;
+    (s.players || []).forEach(p => (p.heroes || []).forEach(h => {
+      const t = HERO_TYPES[h.id];
+      if (!t) return;
+      if (h.name && h.name !== t.name && !_latin.test(h.name)) _renames.push([h.name, t.name]);
+      (h.spells || []).forEach(sp => {
+        const ts = (t.spells || []).find(x => x.id === sp.id);
+        if (ts && sp.name && sp.name !== ts.name && !_latin.test(sp.name)) _renames.push([sp.name, ts.name]);
+      });
+    }));
+    if (_renames.length && Array.isArray(s.log)) {
+      _renames.sort((a, b) => b[0].length - a[0].length);
+      s.log = s.log.map(m => typeof m === 'string' ? _renames.reduce((acc, [a, b]) => acc.split(a).join(b), m) : m);
+    }
+
     this.phase              = s.phase;
     this.players            = s.players;
     this.draft              = { ...s.draft, banned: new Set(s.draft.banned) };
@@ -6053,6 +6073,20 @@ export class GameState {
 
     const all  = [...this.players[0].heroes, ...this.players[1].heroes];
     const byId = id => all.find(h => h.instanceId === id) ?? null;
+
+    // En ligne : l'hôte envoie les héros avec les textes de SA langue (nom, sorts). On reprend
+    // ceux des données locales (déjà traduites dans la langue de ce joueur), par identifiant.
+    all.forEach(h => {
+      const t = HERO_TYPES[h.id];
+      if (!t) return;
+      h.name = t.name;
+      (h.spells || []).forEach(sp => {
+        const ts = (t.spells || []).find(x => x.id === sp.id);
+        if (!ts) return;
+        sp.name = ts.name;
+        if (ts.description) sp.description = ts.description;
+      });
+    });
 
     this.currentHero   = byId(s.currentHeroId);
     this.selectedSpell = this.currentHero?.spells.find(sp => sp.id === s.selectedSpellId) ?? null;
