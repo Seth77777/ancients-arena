@@ -5335,8 +5335,11 @@ export class GameState {
   }
 
   // Ligne de vue — Bresenham. Murs et héros (sauf from/to) bloquent.
+  // Mur de haine (Sharagoth) : ne bloque que l'équipe adverse (celui qui regarde = héros en `from`).
   _hasLineOfSight(from, to, blockHeroes = true) {
     if (from.x === to.x && from.y === to.y) return true;
+    const _viewer = this.getHeroAt(from.x, from.y) || this.currentHero;
+    const _hateWalls = (this.hateWalls || []).filter(w => !_viewer || w.ownerPlayerIdx !== _viewer.playerIdx);
     let x = from.x, y = from.y;
     const dx = Math.abs(to.x - x), dy = Math.abs(to.y - y);
     const sx = to.x > x ? 1 : -1, sy = to.y > y ? 1 : -1;
@@ -5348,7 +5351,7 @@ export class GameState {
       if (x === to.x && y === to.y) return true;
       if (isWall(x, y)) return false;
       if (blockHeroes && this.getHeroAt(x, y)) return false;
-      if (this.hateWalls?.some(w => w.cells.some(c => c.x === x && c.y === y))) return false;
+      if (_hateWalls.some(w => w.cells.some(c => c.x === x && c.y === y))) return false;
     }
   }
 

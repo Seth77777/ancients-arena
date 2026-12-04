@@ -274,3 +274,19 @@ test('objets 1.4.0 : Anneau du Mage Mineur, Anneau Magique, Faux Noire, Voyageur
   assert.equal(E.EQUIPMENT.le_voyageur.stats.goldPerTurn, 30);
   assert.equal(E.EQUIPMENT.soldier_dagger.passive.includes('25 HP'), true);
 });
+
+test('Mur de haine (Sharagoth) : bloque la ligne de vue des ennemis, pas celle des alliés', () => {
+  const g = newGame({ seed: 144, setup: { teams: TEAMS } });
+  const all = g.players.flatMap(p => p.heroes);
+  all.forEach((h, i) => { h.position = { x: 1, y: 3 + i * 2 }; });
+  const ally = g.players[0].heroes[0], foe = g.players[1].heroes[0];
+  // ligne y = 20, x 10 → 14, mur en (12, 19..21) posé par le joueur 0
+  ally.position = { x: 10, y: 20 };
+  foe.position  = { x: 10, y: 20 };
+  g.hateWalls = [{ cells: [{ x: 12, y: 19 }, { x: 12, y: 20 }, { x: 12, y: 21 }], ownerPlayerIdx: 0, turnsLeft: 2 }];
+  foe.position = { x: 10, y: 22 };
+  const target = { x: 14, y: 20 };
+  assert.ok(g._hasLineOfSight(ally.position, target), 'allié : voit à travers');
+  foe.position = { x: 10, y: 20 }; ally.position = { x: 10, y: 22 };
+  assert.ok(!g._hasLineOfSight(foe.position, target), 'ennemi : bloqué');
+});

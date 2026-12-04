@@ -271,7 +271,8 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
     Hornet (la marque dure jusqu'au tour global + 2).
   - Ondine : HP 2450 → 2100, régén 45 → 35 ; Q 100+1 AD → 40+1,2 AD ; W (partie physique) 40+0,4 AD →
     20+0,5 AD, partie brute inchangée ; R 160+0,6 AD → 100+0,8 AD.
-  - Sharagoth (changement, pas un nerf) : HP 2400 → 2100 ; R (Changement de corps) recharge 12 → 9.
+  - Sharagoth (changement, pas un nerf) : HP 2400 → 2100 ; R (Changement de corps) recharge 12 → 9 ;
+    W (Mur de haine) ne bloque plus la LdV de son équipe (`_hasLineOfSight` : regardeur = héros en `from`).
   - Cases de butin (`brownSpots`) : 4 par côté (x ≤ 14 / x ≥ 15) ; au départ, droite = miroir de
     gauche ; une case prise réapparaît du même côté à ≥ 5 cases (Manhattan) du héros/loup
     (`_respawnBrownSpot`, sinon la plus éloignée de ce côté) ; jamais sur une zone de soin.
