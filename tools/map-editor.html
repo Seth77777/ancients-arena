@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ancients Arena — éditeur de carte</title>
+<style>
+  :root { --cs: 30px; }
+  * { box-sizing: border-box; }
+  body { background: #0f1420; color: #e8e6df; font: 14px/1.45 system-ui, sans-serif; margin: 0; padding: 20px; }
+  h1 { font-size: 19px; margin: 0 0 4px; }
+  .sub { color: #a9a594; margin: 0 0 16px; }
+  .wrap { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+  canvas { display: block; border-radius: 6px; cursor: crosshair; image-rendering: pixelated; }
+  .panel { width: 330px; display: flex; flex-direction: column; gap: 14px; }
+  .box { background: #161d2c; border-radius: 8px; padding: 12px; }
+  .box h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #a9a594; margin: 0 0 8px; }
+  .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tool { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; border: 1px solid #2a3449;
+          background: #1b2335; color: inherit; cursor: pointer; font: inherit; text-align: left; }
+  .tool:hover { border-color: #4a5a7a; }
+  .tool.active { border-color: #f0c040; background: #2a2614; }
+  .sw { flex: none; width: 16px; height: 16px; border-radius: 3px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button.act { padding: 7px 12px; border-radius: 6px; border: 1px solid #3a4866; background: #22304a; color: inherit; cursor: pointer; font: inherit; }
+  button.act:hover { background: #2b3c5c; }
+  button.primary { background: #6b5410; border-color: #f0c040; }
+  button.primary:hover { background: #82660f; }
+  label { cursor: pointer; }
+  textarea { width: 100%; height: 150px; background: #0b0f18; color: #cfe; border: 1px solid #2a3449; border-radius: 6px; font: 12px/1.35 ui-monospace, Consolas, monospace; padding: 8px; }
+  .hint { color: #a9a594; font-size: 12.5px; }
+  #info { min-height: 20px; font-size: 13px; }
+  .stats td { padding: 1px 8px 1px 0; }
+</style>
+</head>
+<body>
+  <h1>Éditeur de carte — Ancients Arena</h1>
+  <p class="sub">Clic ou glisser pour peindre · clic droit pour effacer · chaque modification est copiée en miroir.</p>
+  <div class="wrap">
+    <canvas id="cv"></canvas>
+    <div class="panel">
+      <div class="box">
+        <h2>Outil</h2>
+        <div class="tools" id="tools"></div>
+        <p class="hint" id="toolHint" style="margin:8px 0 0"></p>
+      </div>
+      <div class="box">
+        <h2>Miroir</h2>
+        <div class="row"><label><input type="checkbox" checked disabled> Gauche ↔ droite (toujours)</label></div>
+        <div class="row"><label><input type="checkbox" id="mirrorTB" checked> Haut ↔ bas (Nord ↔ Sud)</label></div>
+        <p class="hint" style="margin:6px 0 0">Les apparitions des héros ne sont copiées qu'en gauche ↔ droite.</p>
+      </div>
+      <div class="box">
+        <h2>Case survolée</h2>
+        <div id="info">—</div>
+      </div>
+      <div class="box">
+        <h2>Comptes</h2>
+        <table class="stats" id="stats"></table>
+      </div>
+      <div class="box">
+        <h2>Fichier</h2>
+        <div class="row">
+          <button class="act primary" id="btnExport">Exporter</button>
+          <button class="act" id="btnCopy">Copier</button>
+          <button class="act" id="btnDownload">Télécharger</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="act" id="btnImport">Importer le texte</button>
+          <button class="act" id="btnUndo">Annuler (Ctrl+Z)</button>
+          <button class="act" id="btnReset">Revenir à la carte du jeu</button>
+        </div>
+        <textarea id="io" placeholder="Cliquez sur Exporter, puis copiez ce texte et envoyez-le à Claude. Vous pouvez aussi coller un export ici puis cliquer sur Importer." style="margin-top:8px"></textarea>
+        <p class="hint" id="ioMsg" style="margin:6px 0 0"></p>
+      </div>
+    </div>
+  </div>
+
+<script>
+// Carte de départ = carte actuelle du jeu (engine/data/map.js)
+const INITIAL = {"version":1,"size":30,"walls":[[10,3],[19,3],[10,4],[19,4],[6,5],[9,5],[10,5],[19,5],[20,5],[23,5],[1,6],[5,6],[9,6],[20,6],[24,6],[28,6],[2,7],[27,7],[11,8],[12,8],[17,8],[18,8],[4,9],[5,9],[10,9],[19,9],[24,9],[25,9],[3,10],[9,10],[20,10],[26,10],[13,11],[16,11],[5,12],[12,12],[17,12],[24,12],[11,13],[18,13],[11,16],[18,16],[5,17],[12,17],[17,17],[24,17],[13,18],[16,18],[3,19],[9,19],[20,19],[26,19],[4,20],[5,20],[10,20],[19,20],[24,20],[25,20],[11,21],[12,21],[17,21],[18,21],[2,22],[27,22],[1,23],[5,23],[9,23],[20,23],[24,23],[28,23],[6,24],[9,24],[10,24],[19,24],[20,24],[23,24],[10,25],[19,25],[10,26],[19,26]],"zones":{"N":[[8,1],[9,1],[10,1],[11,1],[12,1],[13,1],[14,1],[15,1],[16,1],[17,1],[18,1],[19,1],[20,1],[21,1],[8,2],[9,2],[10,2],[11,2],[12,2],[13,2],[14,2],[15,2],[16,2],[17,2],[18,2],[19,2],[20,2],[21,2],[8,3],[9,3],[11,3],[12,3],[13,3],[14,3],[15,3],[16,3],[17,3],[18,3],[20,3],[21,3],[8,4],[9,4],[11,4],[12,4],[13,4],[14,4],[15,4],[16,4],[17,4],[18,4],[20,4],[21,4]],"C":[[13,8],[14,8],[15,8],[16,8],[11,9],[12,9],[13,9],[14,9],[15,9],[16,9],[17,9],[18,9],[10,10],[11,10],[12,10],[13,10],[14,10],[15,10],[16,10],[17,10],[18,10],[19,10],[9,11],[10,11],[11,11],[12,11],[14,11],[15,11],[17,11],[18,11],[19,11],[20,11],[8,12],[9,12],[10,12],[11,12],[13,12],[14,12],[15,12],[16,12],[18,12],[19,12],[20,12],[21,12],[8,13],[9,13],[10,13],[12,13],[13,13],[14,13],[15,13],[16,13],[17,13],[19,13],[20,13],[21,13],[8,14],[9,14],[10,14],[11,14],[12,14],[13,14],[14,14],[15,14],[16,14],[17,14],[18,14],[19,14],[20,14],[21,14],[8,15],[9,15],[10,15],[11,15],[12,15],[13,15],[14,15],[15,15],[16,15],[17,15],[18,15],[19,15],[20,15],[21,15],[8,16],[9,16],[10,16],[12,16],[13,16],[14,16],[15,16],[16,16],[17,16],[19,16],[20,16],[21,16],[8,17],[9,17],[10,17],[11,17],[13,17],[14,17],[15,17],[16,17],[18,17],[19,17],[20,17],[21,17],[9,18],[10,18],[11,18],[12,18],[14,18],[15,18],[17,18],[18,18],[19,18],[20,18],[10,19],[11,19],[12,19],[13,19],[14,19],[15,19],[16,19],[17,19],[18,19],[19,19],[11,20],[12,20],[13,20],[14,20],[15,20],[16,20],[17,20],[18,20],[13,21],[14,21],[15,21],[16,21]],"S":[[8,25],[9,25],[11,25],[12,25],[13,25],[14,25],[15,25],[16,25],[17,25],[18,25],[20,25],[21,25],[8,26],[9,26],[11,26],[12,26],[13,26],[14,26],[15,26],[16,26],[17,26],[18,26],[20,26],[21,26],[8,27],[9,27],[10,27],[11,27],[12,27],[13,27],[14,27],[15,27],[16,27],[17,27],[18,27],[19,27],[20,27],[21,27],[8,28],[9,28],[10,28],[11,28],[12,28],[13,28],[14,28],[15,28],[16,28],[17,28],[18,28],[19,28],[20,28],[21,28]]},"centers":[[11,1],[12,1],[13,1],[14,1],[15,1],[16,1],[17,1],[18,1],[11,2],[12,2],[13,2],[14,2],[15,2],[16,2],[17,2],[18,2],[11,3],[12,3],[13,3],[14,3],[15,3],[16,3],[17,3],[18,3],[11,4],[12,4],[13,4],[14,4],[15,4],[16,4],[17,4],[18,4],[14,11],[15,11],[13,12],[14,12],[15,12],[16,12],[12,13],[13,13],[14,13],[15,13],[16,13],[17,13],[11,14],[12,14],[13,14],[14,14],[15,14],[16,14],[17,14],[18,14],[11,15],[12,15],[13,15],[14,15],[15,15],[16,15],[17,15],[18,15],[12,16],[13,16],[14,16],[15,16],[16,16],[17,16],[13,17],[14,17],[15,17],[16,17],[14,18],[15,18],[11,25],[12,25],[13,25],[14,25],[15,25],[16,25],[17,25],[18,25],[11,26],[12,26],[13,26],[14,26],[15,26],[16,26],[17,26],[18,26],[11,27],[12,27],[13,27],[14,27],[15,27],[16,27],[17,27],[18,27],[11,28],[12,28],[13,28],[14,28],[15,28],[16,28],[17,28],[18,28]],"heal":{"N":[[4,1],[5,1],[6,1],[7,1],[22,1],[23,1],[24,1],[25,1],[4,2],[5,2],[6,2],[7,2],[22,2],[23,2],[24,2],[25,2],[4,3],[5,3],[6,3],[7,3],[22,3],[23,3],[24,3],[25,3],[4,4],[5,4],[6,4],[7,4],[22,4],[23,4],[24,4],[25,4]],"C":[[4,13],[5,13],[6,13],[7,13],[22,13],[23,13],[24,13],[25,13],[4,14],[5,14],[6,14],[7,14],[22,14],[23,14],[24,14],[25,14],[4,15],[5,15],[6,15],[7,15],[22,15],[23,15],[24,15],[25,15],[4,16],[5,16],[6,16],[7,16],[22,16],[23,16],[24,16],[25,16]],"S":[[4,25],[5,25],[6,25],[7,25],[22,25],[23,25],[24,25],[25,25],[4,26],[5,26],[6,26],[7,26],[22,26],[23,26],[24,26],[25,26],[4,27],[5,27],[6,27],[7,27],[22,27],[23,27],[24,27],[25,27],[4,28],[5,28],[6,28],[7,28],[22,28],[23,28],[24,28],[25,28]]},"spawns":[[[5,3],[8,8],[5,15],[5,27],[5,26]],[[24,3],[21,8],[24,15],[24,27],[24,26]]]};
+const N = INITIAL.size;
+const CS = 30;
+const LANES = ['N', 'C', 'S'];
+const LANE_NAME = { N: 'Nord', C: 'Centre', S: 'Sud' };
+const ROLES = ['S', 'R', 'M', 'D', 'P'];
+const ROLE_NAME = { S: 'Solo', R: 'Roam', M: 'Mage', D: 'DPT', P: 'Support' };
+
+// ── État : une grille de cases { wall, zone: 'N'|'C'|'S'|null, center, heal: lane|null } + apparitions
+let grid, spawns;
+function blank() { return Array.from({ length: N * N }, () => ({ wall: false, zone: null, center: false, heal: null })); }
+const at = (x, y) => grid[y * N + x];
+const border = (x, y) => x === 0 || y === 0 || x === N - 1 || y === N - 1;
+function load(m) {
+  grid = blank();
+  for (let i = 0; i < N; i++) { at(i, 0).wall = at(i, N - 1).wall = at(0, i).wall = at(N - 1, i).wall = true; }
+  m.walls.forEach(([x, y]) => { at(x, y).wall = true; });
+  LANES.forEach(l => (m.zones[l] || []).forEach(([x, y]) => { at(x, y).zone = l; }));
+  (m.centers || []).forEach(([x, y]) => { at(x, y).center = true; });
+  LANES.forEach(l => (m.heal[l] || []).forEach(([x, y]) => { at(x, y).heal = l; }));
+  spawns = m.spawns.map(team => team.map(([x, y]) => ({ x, y })));
+}
+function snapshot() { return JSON.stringify({ grid, spawns }); }
+function restore(s) { const o = JSON.parse(s); grid = o.grid; spawns = o.spawns; }
+
+// ── Outils
+const TOOLS = [
+  { id: 'wall', label: 'Mur', color: '#6b7a90' },
+  { id: 'erase', label: 'Gomme', color: '#1a2238', border: '#556' },
+  { id: 'zone-N', label: 'Zone Nord', color: 'rgba(212,172,13,0.6)' },
+  { id: 'zone-C', label: 'Zone Centre', color: 'rgba(212,172,13,0.6)' },
+  { id: 'zone-S', label: 'Zone Sud', color: 'rgba(212,172,13,0.6)' },
+  { id: 'center', label: 'Centre (+25 %)', color: '#c9a31a' },
+  { id: 'heal-N', label: 'Soin Nord', color: '#2e8b6a' },
+  { id: 'heal-C', label: 'Soin Centre', color: '#2e8b6a' },
+  { id: 'heal-S', label: 'Soin Sud', color: '#2e8b6a' },
+  ...ROLES.map(r => ({ id: 'spawn-' + r, label: 'Départ ' + ROLE_NAME[r], color: '#00d2ff', round: true })),
+];
+const HINTS = {
+  wall: 'Mur infranchissable. Efface zone, centre et soin sur la case.',
+  erase: 'Efface tout sur la case (sauf les apparitions et la bordure).',
+  center: 'Bascule le « centre » d\'une case de zone à gold (poids 1,25). Ne marche que sur une case de zone.',
+  'zone-N': 'Case de la zone à gold Nord.', 'zone-C': 'Case de la zone à gold Centre.', 'zone-S': 'Case de la zone à gold Sud.',
+  'heal-N': 'Zone de soin rattachée à la lane Nord. L\'équipe dépend du côté (gauche = J1, droite = J2).',
+  'heal-C': 'Zone de soin rattachée à la lane Centre.', 'heal-S': 'Zone de soin rattachée à la lane Sud.',
+};
+let tool = 'wall';
+const toolsEl = document.getElementById('tools');
+TOOLS.forEach(t => {
+  const b = document.createElement('button');
+  b.className = 'tool'; b.dataset.id = t.id;
+  b.innerHTML = `<span class="sw" style="background:${t.color};${t.round ? 'border-radius:50%;' : ''}${t.border ? 'border:1px solid ' + t.border : ''}"></span>${t.label}`;
+  b.onclick = () => setTool(t.id);
+  toolsEl.appendChild(b);
+});
+function setTool(id) {
+  tool = id;
+  document.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+  document.getElementById('toolHint').textContent = HINTS[id] || 'Place l\'apparition de ce rôle (J1 à gauche, J2 à droite en miroir).';
+}
+setTool('wall');
+
+// ── Miroir
+const mirrorTB = document.getElementById('mirrorTB');
+const swapLane = l => l === 'N' ? 'S' : l === 'S' ? 'N' : l;
+function images(x, y) {
+  // [x, y, laneSwap]
+  const out = [[x, y, false], [N - 1 - x, y, false]];
+  if (mirrorTB.checked) out.push([x, N - 1 - y, true], [N - 1 - x, N - 1 - y, true]);
+  const seen = new Set();
+  return out.filter(([a, b]) => { const k = a + ',' + b; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+function applyCell(x, y, t, swap) {
+  if (border(x, y)) return;
+  const c = at(x, y);
+  const lane = s => swap ? swapLane(s) : s;
+  if (t === 'wall') { c.wall = true; c.zone = null; c.center = false; c.heal = null; }
+  else if (t === 'erase') { c.wall = false; c.zone = null; c.center = false; c.heal = null; }
+  else if (t.startsWith('zone-')) { c.wall = false; c.heal = null; c.zone = lane(t.slice(5)); }
+  else if (t === 'center') { if (c.zone) c.center = paintCenterValue; }
+  else if (t.startsWith('heal-')) { c.wall = false; c.zone = null; c.center = false; c.heal = lane(t.slice(5)); }
+}
+let paintCenterValue = true;
+function paint(x, y, t) {
+  if (t.startsWith('spawn-')) {
+    const ri = ROLES.indexOf(t.slice(6));
+    if (border(x, y) || at(x, y).wall) return;
+    const left = x < N / 2;
+    spawns[left ? 0 : 1][ri] = { x, y };
+    spawns[left ? 1 : 0][ri] = { x: N - 1 - x, y };
+    return;
+  }
+  for (const [a, b, swap] of images(x, y)) applyCell(a, b, t, swap);
+}
+
+// ── Rendu (couleurs du jeu)
+const cv = document.getElementById('cv');
+cv.width = cv.height = N * CS;
+const ctx = cv.getContext('2d');
+let hover = null;
+function draw() {
+  ctx.fillStyle = '#1a2238'; ctx.fillRect(0, 0, cv.width, cv.height);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const c = at(x, y), px = x * CS, py = y * CS;
+    if (c.wall) { ctx.fillStyle = '#6b7a90'; ctx.fillRect(px, py, CS, CS); }
+    if (c.zone) { ctx.fillStyle = c.center ? 'rgba(212,172,13,0.55)' : 'rgba(212,172,13,0.35)'; ctx.fillRect(px, py, CS, CS); }
+    if (c.heal) {
+      ctx.fillStyle = 'rgba(46,204,113,0.30)'; ctx.fillRect(px, py, CS, CS);
+      ctx.strokeStyle = x < N / 2 ? 'rgba(0,210,255,0.7)' : 'rgba(255,107,53,0.7)'; ctx.lineWidth = 1;
+      ctx.strokeRect(px + 1.5, py + 1.5, CS - 3, CS - 3);
+      ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(c.heal, px + CS / 2, py + CS / 2);
+    }
+    if (c.zone && !c.wall) {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.font = '9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(c.zone, px + 2, py + 1);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1; ctx.strokeRect(px + .5, py + .5, CS - 1, CS - 1);
+  }
+  // ligne de symétrie
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(N * CS / 2, 0); ctx.lineTo(N * CS / 2, N * CS); ctx.stroke();
+  if (mirrorTB.checked) { ctx.beginPath(); ctx.moveTo(0, N * CS / 2); ctx.lineTo(N * CS, N * CS / 2); ctx.stroke(); }
+  ctx.setLineDash([]);
+  // apparitions
+  spawns.forEach((team, pi) => team.forEach((s, ri) => {
+    const cx = s.x * CS + CS / 2, cy = s.y * CS + CS / 2;
+    ctx.beginPath(); ctx.arc(cx, cy, CS * 0.36, 0, Math.PI * 2);
+    ctx.fillStyle = '#10161f'; ctx.fill();
+    ctx.strokeStyle = pi === 0 ? '#00d2ff' : '#ff6b35'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(ROLES[ri], cx, cy + 1);
+  }));
+  if (hover) {
+    ctx.strokeStyle = '#f0c040'; ctx.lineWidth = 2;
+    for (const [a, b] of images(hover.x, hover.y)) ctx.strokeRect(a * CS + 1, b * CS + 1, CS - 2, CS - 2);
+  }
+  stats();
+}
+
+function stats() {
+  const n = { N: 0, C: 0, S: 0 }, ctr = { N: 0, C: 0, S: 0 }, h = { N: 0, C: 0, S: 0 }; let w = 0;
+  grid.forEach((c, i) => {
+    const x = i % N, y = Math.floor(i / N);
+    if (c.wall && !border(x, y)) w++;
+    if (c.zone) { n[c.zone]++; if (c.center) ctr[c.zone]++; }
+    if (c.heal) h[c.heal]++;
+  });
+  document.getElementById('stats').innerHTML =
+    `<tr><td></td><td>Nord</td><td>Centre</td><td>Sud</td></tr>
+     <tr><td>Zone à gold</td><td>${n.N}</td><td>${n.C}</td><td>${n.S}</td></tr>
+     <tr><td>dont centre</td><td>${ctr.N}</td><td>${ctr.C}</td><td>${ctr.S}</td></tr>
+     <tr><td>Soin (2 camps)</td><td>${h.N}</td><td>${h.C}</td><td>${h.S}</td></tr>
+     <tr><td>Murs intérieurs</td><td colspan="3">${w}</td></tr>`;
+}
+
+// ── Souris
+const undo = [];
+let painting = false, paintTool = null;
+function cellAt(e) {
+  const r = cv.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) / r.width * N), y = Math.floor((e.clientY - r.top) / r.height * N);
+  return x >= 0 && y >= 0 && x < N && y < N ? { x, y } : null;
+}
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('mousedown', e => {
+  const p = cellAt(e); if (!p) return;
+  undo.push(snapshot()); if (undo.length > 200) undo.shift();
+  painting = true;
+  paintTool = e.button === 2 ? 'erase' : tool;
+  if (paintTool === 'center') paintCenterValue = !at(p.x, p.y).center;
+  paint(p.x, p.y, paintTool); draw();
+});
+window.addEventListener('mouseup', () => { painting = false; });
+cv.addEventListener('mousemove', e => {
+  const p = cellAt(e); hover = p;
+  if (p) {
+    const c = at(p.x, p.y);
+    const parts = [`(${p.x}, ${p.y})`, x2side(p.x)];
+    if (c.wall) parts.push('mur');
+    if (c.zone) parts.push(`zone ${LANE_NAME[c.zone]}${c.center ? ' — centre (1,25)' : ' — côté (1,06)'}`);
+    if (c.heal) parts.push(`soin ${LANE_NAME[c.heal]} (${p.x < N / 2 ? 'J1' : 'J2'}, poids 1)`);
+    spawns.forEach((t, pi) => t.forEach((s, ri) => { if (s.x === p.x && s.y === p.y) parts.push(`départ ${ROLE_NAME[ROLES[ri]]} J${pi + 1}`); }));
+    document.getElementById('info').textContent = parts.join(' · ');
+  }
+  if (painting && p && !paintTool.startsWith('spawn-')) paint(p.x, p.y, paintTool);
+  draw();
+});
+cv.addEventListener('mouseleave', () => { hover = null; draw(); });
+const x2side = x => x < N / 2 ? 'côté gauche' : 'côté droit';
+window.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); }
+});
+function doUndo() { if (undo.length) { restore(undo.pop()); draw(); } }
+mirrorTB.addEventListener('change', draw);
+
+// ── Export / import
+function exportMap() {
+  const walls = [], zones = { N: [], C: [], S: [] }, centers = [], heal = { N: [], C: [], S: [] };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const c = at(x, y);
+    if (c.wall && !border(x, y)) walls.push([x, y]);
+    if (c.zone) zones[c.zone].push([x, y]);
+    if (c.zone && c.center) centers.push([x, y]);
+    if (c.heal) heal[c.heal].push([x, y]);
+  }
+  return { version: 1, size: N, walls, zones, centers, heal, spawns: spawns.map(t => t.map(s => [s.x, s.y])) };
+}
+const io = document.getElementById('io'), ioMsg = document.getElementById('ioMsg');
+document.getElementById('btnExport').onclick = () => {
+  io.value = 'ANCIENTS-ARENA-MAP ' + JSON.stringify(exportMap());
+  io.select(); ioMsg.textContent = 'Texte prêt : copiez-le et envoyez-le à Claude.';
+};
+document.getElementById('btnCopy').onclick = async () => {
+  if (!io.value) document.getElementById('btnExport').click();
+  try { await navigator.clipboard.writeText(io.value); ioMsg.textContent = 'Copié dans le presse-papiers.'; }
+  catch { io.select(); document.execCommand('copy'); ioMsg.textContent = 'Copié.'; }
+};
+document.getElementById('btnDownload').onclick = () => {
+  const blob = new Blob([JSON.stringify(exportMap(), null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'carte-ancients-arena.json'; a.click();
+  ioMsg.textContent = 'Fichier carte-ancients-arena.json téléchargé.';
+};
+document.getElementById('btnImport').onclick = () => {
+  try {
+    const m = JSON.parse(io.value.replace(/^\s*ANCIENTS-ARENA-MAP\s*/, ''));
+    undo.push(snapshot()); load(m); draw(); ioMsg.textContent = 'Carte importée.';
+  } catch (e) { ioMsg.textContent = 'Texte invalide : ' + e.message; }
+};
+document.getElementById('btnUndo').onclick = doUndo;
+document.getElementById('btnReset').onclick = () => { undo.push(snapshot()); load(INITIAL); draw(); ioMsg.textContent = 'Carte du jeu rechargée.'; };
+
+// Brouillon conservé dans le navigateur
+const KEY = 'aa_map_editor_draft';
+setInterval(() => { try { localStorage.setItem(KEY, JSON.stringify(exportMap())); } catch {} }, 2000);
+load(INITIAL);
+try { const d = localStorage.getItem(KEY); if (d) { load(JSON.parse(d)); ioMsg.textContent = 'Brouillon précédent restauré (« Revenir à la carte du jeu » pour repartir de zéro).'; } } catch {}
+draw();
+</script>
+</body>
+</html>

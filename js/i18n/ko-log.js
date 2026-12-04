@@ -98,6 +98,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
   });
 
   ko.patterns.push(
+    ['Déjà {0:n} loups !', '이미 늑대가 {0}마리 있습니다 !'],
     ['(+{0:n} Écho)', '(+{0} 메아리)'],
     ['+{0:n} Écho', '+{0} 메아리'],
     // « CRITIQUE » inséré juste après le nom du sort (Flèches de douleur)

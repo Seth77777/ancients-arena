@@ -9,6 +9,7 @@ import { HERO_TYPES, createHeroInstance } from './data/heroes.js';
 import { EQUIPMENT } from './data/equipment.js';
 import { RUNES } from './data/runes.js';
 import { Rng } from './rng.js';
+import { MAP_DATA } from './data/map.js';
 
 // Collecteur de statistiques par défaut : ne fait rien (simulations).
 export const NULL_STATS = Object.freeze({
@@ -50,46 +51,8 @@ export function buildWallSet() {
     set.add(`${i},0`); set.add(`${i},${MAP_SIZE - 1}`);
     set.add(`0,${i}`); set.add(`${MAP_SIZE - 1},${i}`);
   }
-  // Internal walls — symmetric left-right (x → 29-x) and top-bottom (y → 29-y)
-  [
-    // Top arch below Zone Nord (narrows passage to x=11-18)
-    {x:10,y:5},{x:19,y:5},
-    {x:9,y:6},{x:10,y:6},{x:19,y:6},{x:20,y:6},
-    // Bottom arch (mirror)
-    {x:10,y:24},{x:19,y:24},
-    {x:9,y:23},{x:10,y:23},{x:19,y:23},{x:20,y:23},
-    // Nord zone cover walls — flanking pillars + split low wall
-    {x:11,y:2},{x:11,y:3},   // left pillar
-    {x:18,y:2},{x:18,y:3},   // right pillar  [29-11=18]
-    {x:12,y:4},{x:13,y:4},   // left bottom wall
-    {x:16,y:4},{x:17,y:4},   // right bottom wall [29-12=17, 29-13=16]
-    // Sud zone cover walls (mirror: y → 29-y)
-    {x:11,y:26},{x:11,y:27},
-    {x:18,y:26},{x:18,y:27},
-    {x:12,y:25},{x:13,y:25},
-    {x:16,y:25},{x:17,y:25},
-    // Left outer-top diagonal
-    {x:6,y:7},{x:7,y:8},
-    // Left vertical wall — gap of 4 in the middle (y=13-16)
-    {x:5,y:9},{x:5,y:10},{x:5,y:11},{x:5,y:12},
-    {x:5,y:17},{x:5,y:18},{x:5,y:19},{x:5,y:20},
-    // Left outer-bottom diagonal
-    {x:7,y:21},{x:6,y:22},
-    // Right outer-top diagonal (mirror: 29-x)
-    {x:23,y:7},{x:22,y:8},
-    // Right vertical wall — gap of 4 in the middle (y=13-16)
-    {x:24,y:9},{x:24,y:10},{x:24,y:11},{x:24,y:12},
-    {x:24,y:17},{x:24,y:18},{x:24,y:19},{x:24,y:20},
-    // Right outer-bottom diagonal
-    {x:22,y:21},{x:23,y:22},
-    // Diamond walls centered at (14.5,14.5), double thickness — perfect symmetry
-    // Openings (2 cells wide) N/S/E/W cut through both layers
-    // Inner ring (a+b=2, corners only):
-    {x:13,y:13},{x:16,y:13},{x:13,y:16},{x:16,y:16},
-    // Outer ring (a+b=3, diagonals only):
-    {x:13,y:12},{x:16,y:12},{x:12,y:13},{x:17,y:13},
-    {x:12,y:16},{x:17,y:16},{x:13,y:17},{x:16,y:17},
-  ].forEach(({x, y}) => set.add(`${x},${y}`));
+  // Murs intérieurs : carte de engine/data/map.js (éditeur tools/map-editor.html)
+  MAP_DATA.walls.forEach(([x, y]) => set.add(`${x},${y}`));
   return set;
 }
 export const WALL_SET = buildWallSet();
@@ -111,35 +74,25 @@ const _INF = 0x3fffffff;
 const _NB = [];
 for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (dx || dy) _NB.push([dx, dy, (dx && dy) ? 2 : 1]);
 
-export const ZONES = [
-  // Nord: x=9-20, y=1-4, excluding cover walls
-  { id: 'N', name: 'Zone Nord', cells: (() => {
-    const r = [];
-    for (let x = 9; x <= 20; x++)
-      for (let y = 1; y <= 4; y++)
-        if (!isWall(x, y)) r.push({ x, y });
-    return r;
-  })() },
-  // Centre: ring autour du losange (distance ≤ 5 du centre, hors murs)
-  { id: 'C', name: 'Zone Centre', cells: (() => {
-    const r = [];
-    for (let x = 8; x <= 21; x++)
-      for (let y = 8; y <= 21; y++)
-        if (Math.abs(x - 14.5) + Math.abs(y - 14.5) <= 7 && !isWall(x, y)) r.push({ x, y });
-    return r;
-  })() },
-  // Sud: mirror de Nord (y → 29-y)
-  { id: 'S', name: 'Zone Sud', cells: (() => {
-    const r = [];
-    for (let x = 9; x <= 20; x++)
-      for (let y = 25; y <= 28; y++)
-        if (!isWall(x, y)) r.push({ x, y });
-    return r;
-  })() }
-];
+// Zones à gold : cases de engine/data/map.js (patch 1.3.1)
+const ZONE_NAMES = { N: 'Zone Nord', C: 'Zone Centre', S: 'Zone Sud' };
+export const ZONES = ['N', 'C', 'S'].map(id => ({
+  id, name: ZONE_NAMES[id],
+  cells: MAP_DATA.zones[id].filter(([x, y]) => !isWall(x, y)).map(([x, y]) => ({ x, y })),
+}));
 
 export const ZONE_CELL_SET = new Set();
 ZONES.forEach(z => z.cells.forEach(c => ZONE_CELL_SET.add(`${c.x},${c.y}`)));
+
+// Partage pondéré de l'or d'une zone (patch 1.3.1), selon la case où le héros finit son tour :
+//  - centre de la zone (cases « centers » de la carte) : 1,25 (+25 % par rapport à la zone de soin) ;
+//  - côtés de la zone (entre le centre et la zone de soin) : 15 % de moins que le centre ;
+//  - zone de soin de la lane : 1.
+export const ZONE_CENTER_WEIGHT = 1.25;
+export const ZONE_SIDE_WEIGHT   = 1.25 * 0.85;
+export const ZONE_HEAL_WEIGHT   = 1;
+export const ZONE_CENTER_CELL_SET = new Set(
+  MAP_DATA.centers.map(([x, y]) => `${x},${y}`).filter(k => ZONE_CELL_SET.has(k)));
 
 // Données statiques gelées : partagées (jamais copiées) par clone(), hachées une seule fois.
 // Toute écriture accidentelle lèverait une erreur (modules ES = mode strict).
@@ -162,40 +115,28 @@ export function inZone(zone, pos) {
   return pos.x >= 0 && pos.x < MAP_SIZE && pos.y >= 0 && pos.y < MAP_SIZE && grid[pos.y * MAP_SIZE + pos.x] === 1;
 }
 
-// Starting positions per player — order matches roleOrder: [Solo, Roam, Mage, DPT, Support]
-// Solo & Roam: top area, colonnes séparées (Solo joue avant Roam, pas de blocage)
-// Mage: couloir gauche/droit proche de la zone centre
-// DPT & Support: bas, colonnes séparées (DPT joue avant Support, pas de blocage)
-export const SPAWN_POSITIONS = [
-  // Player 0 (P1) — côté gauche
-  [{x:3,y:2},{x:1,y:2},{x:8,y:14},{x:3,y:26},{x:1,y:26}],
-  // Player 1 (P2) — côté droit (miroir)
-  [{x:26,y:2},{x:28,y:2},{x:21,y:14},{x:26,y:26},{x:28,y:26}]
-];
+// Positions de départ — ordre des rôles : [Solo, Roam, Mage, DPT, Support] (engine/data/map.js)
+export const SPAWN_POSITIONS = MAP_DATA.spawns.map(team => team.map(([x, y]) => ({ x, y })));
 
 export const SPAWN_CELL_SET = [
   new Set(SPAWN_POSITIONS[0].map(c => `${c.x},${c.y}`)),
   new Set(SPAWN_POSITIONS[1].map(c => `${c.x},${c.y}`))
 ];
 
-// Zones de soin — autour des spawns (25% HP manquant par tour individuel)
-// Coins (indices 0,1,3,4) : 3×3 | Midlane (index 2) : 2×2 décalé vers les côtés
-export const HEAL_ZONE_CELL_SET = (() => {
-  const cells = new Set();
-  const add = (x, y) => { if (!isWall(x, y)) cells.add(`${x},${y}`); };
-  // Spawns de coin : 3×3
-  [0, 1, 3, 4].forEach(i => {
-    [SPAWN_POSITIONS[0][i], SPAWN_POSITIONS[1][i]].forEach(({ x, y }) => {
-      for (let dx = -1; dx <= 1; dx++)
-        for (let dy = -1; dy <= 1; dy++)
-          add(x + dx, y + dy);
-    });
-  });
-  // Midlane : 2×2, côté gauche (x=3-4, y=14-15) et droit miroir (x=25-26)
-  [[3,14],[3,15],[4,14],[4,15]].forEach(([x,y]) => add(x, y));
-  [[25,14],[25,15],[26,14],[26,15]].forEach(([x,y]) => add(x, y));
-  return cells;
-})();
+// Zones de soin (patch 1.3.1) : une zone par lane et par camp, dans le prolongement de la zone
+// à gold de la lane, côté de son équipe. Elle ne soigne que son équipe (un ennemi peut y entrer mais
+// n'est pas soigné) ; elle compte comme la zone à gold de sa lane pour le partage de l'or.
+export const HEAL_HEAL_PCT = 0.10;        // 10 % des HP manquants en fin de tour, sans recharge
+export const HEAL_LAST_TURN = 15;         // ne soigne plus après le tour global 15
+// Une zone par lane et par camp (cases de engine/data/map.js ; x ≤ 14 → J1, x ≥ 15 → J2)
+export const HEAL_ZONES = ['N', 'C', 'S'].flatMap(zoneId => [0, 1].map(playerIdx => deepFreeze({
+  playerIdx, zoneId,
+  cells: MAP_DATA.heal[zoneId].filter(([x]) => (x < MAP_SIZE / 2 ? 0 : 1) === playerIdx).map(([x, y]) => ({ x, y })),
+}))).filter(h => h.cells.length);
+export const HEAL_ZONE_CELL_SET = new Set(HEAL_ZONES.flatMap(h => h.cells.map(c => `${c.x},${c.y}`)));
+export function healZoneAt(pos) {
+  return pos ? HEAL_ZONES.find(h => h.cells.some(c => c.x === pos.x && c.y === pos.y)) || null : null;
+}
 
 // ============================================================
 // DRAFT CONFIGURATION
@@ -1048,24 +989,26 @@ export class GameState {
 
     // Mémorise la zone sur laquelle le héros termine son tour individuel (pour les golds de zone en fin de tour global)
     if (hero && hero.position) {
-      hero.zoneAtEndOfTurn = ZONES.find(z => inZone(z, hero.position)) || null;
+      const _hz = healZoneAt(hero.position);
+      hero.zoneAtEndOfTurn = ZONES.find(z => inZone(z, hero.position))
+        || (_hz ? ZONES.find(z => z.id === _hz.zoneId) : null) || null;
+      const _pk = `${hero.position.x},${hero.position.y}`;
+      hero.zoneWeightAtEndOfTurn = ZONE_CENTER_CELL_SET.has(_pk) ? ZONE_CENTER_WEIGHT
+        : ZONE_CELL_SET.has(_pk) ? ZONE_SIDE_WEIGHT : ZONE_HEAL_WEIGHT;
     } else if (hero) {
       hero.zoneAtEndOfTurn = null;
     }
 
-    // Zone de soin — 25% des HP manquants si le héros finit son tour sur une case de soin (CD 2 tours)
-    if (hero && hero.isAlive && hero.position && HEAL_ZONE_CELL_SET.has(`${hero.position.x},${hero.position.y}`)) {
-      if ((hero.healZoneCooldown || 0) === 0) {
-        const missing = hero.maxHP - hero.currentHP;
-        if (missing > 0) {
-          const healFactor = hero.hemorrhageTurns > 0 ? 0.5 : 1;
-          const heal = Math.floor(missing * 0.35 * healFactor);
-          hero.currentHP = Math.min(hero.maxHP, hero.currentHP + heal);
-          hero.healZoneCooldown = 4;
-          this.addLog(`${hero.name} — Zone de soin : +${heal} HP${hero.hemorrhageTurns > 0 ? ' (hémorragie -50%)' : ''}`);
-        }
-      } else {
-        this.addLog(`${hero.name} — Zone de soin en recharge (${hero.healZoneCooldown} tour${hero.healZoneCooldown > 1 ? 's' : ''})`);
+    // Zone de soin (patch 1.3.1) — 10 % des HP manquants si le héros finit son tour dans une zone
+    // de soin de SON équipe, sans recharge, jusqu'au tour global 15 inclus.
+    const _healZone = hero && hero.isAlive ? healZoneAt(hero.position) : null;
+    if (_healZone && _healZone.playerIdx === hero.playerIdx && this.globalTurn <= HEAL_LAST_TURN) {
+      const missing = hero.maxHP - hero.currentHP;
+      if (missing > 0) {
+        const healFactor = hero.hemorrhageTurns > 0 ? 0.5 : 1;
+        const heal = Math.floor(missing * HEAL_HEAL_PCT * healFactor);
+        hero.currentHP = Math.min(hero.maxHP, hero.currentHP + heal);
+        this.addLog(`${hero.name} — Zone de soin : +${heal} HP${hero.hemorrhageTurns > 0 ? ' (hémorragie -50%)' : ''}`);
       }
     }
 
@@ -1331,19 +1274,21 @@ export class GameState {
       });
     });
 
-    // Zone gold — basé sur la position à la fin du tour individuel de chaque héros
+    // Zone gold — basé sur la position à la fin du tour individuel de chaque héros (zone à gold ou
+    // zone de soin de la lane). Patch 1.3.1 : les Supports ne comptent pas et ne gagnent rien ;
+    // partage pondéré (centre de la zone 1,25, ailleurs 1) ; toutes les zones valent ZONE_GOLD.
     ZONES.forEach(zone => {
       const present = [];
       this.players.forEach((player, pi) => {
         player.heroes.forEach(hero => {
-          if (hero.isAlive && hero.zoneAtEndOfTurn && hero.zoneAtEndOfTurn.id === zone.id)
-            present.push({ hero, pi });
+          if (hero.isAlive && hero.roleId !== 'support' && hero.zoneAtEndOfTurn && hero.zoneAtEndOfTurn.id === zone.id)
+            present.push({ hero, pi, w: hero.zoneWeightAtEndOfTurn || 1 });
         });
       });
       if (!present.length) return;
-      const zoneGold = zone.id === 'S' ? 700 : ZONE_GOLD;
-      const share = Math.floor(zoneGold / present.length);
-      present.forEach(({ hero, pi }) => {
+      const totalW = present.reduce((s, p) => s + p.w, 0);
+      present.forEach(({ hero, pi, w }) => {
+        const share = Math.floor(ZONE_GOLD * w / totalW);
         const gold = hero.roleId === 'roam' ? Math.floor(share / 3) : share;
         this._giveGold(hero, gold);
         this.addLog(`${hero.name} (J${pi + 1}) +${gold}g (Zone ${zone.name})`);
@@ -1351,7 +1296,7 @@ export class GameState {
     });
     this.players.forEach(p => p.heroes.forEach(h => {
       h.zoneAtEndOfTurn = null;
-      if (h.healZoneCooldown > 0) h.healZoneCooldown--;
+      h.zoneWeightAtEndOfTurn = 1;
     }));
 
     // Pièges — décompte
@@ -2918,7 +2863,9 @@ export class GameState {
         if (!ally || ally.playerIdx !== caster.playerIdx) { success = false; break; }
         // Destinée (Gabriel R) : invincibilité
         if (spell.invincibility) {
-          ally.invincibleTurnsLeft = 1;
+          // Sur lui-même (patch 1.3.1) : le tour en cours ne compte pas, l'invincibilité dure
+          // jusqu'à la fin de son PROCHAIN tour (avant : elle s'arrêtait dès la fin du tour du lancer).
+          ally.invincibleTurnsLeft = ally === caster ? 2 : 1;
           ally.statusEffects = [];
           ally.rootTurns = 0;
           ally.hemorrhageTurns = 0;
@@ -3865,6 +3812,10 @@ export class GameState {
         if (isWall(qx, qy)) { this.addLog('Case invalide !'); success = false; break; }
         if (this.getHeroAt(qx, qy)) { this.addLog('Case occupée !'); success = false; break; }
         if (this.noyalaWolves.some(w => w.x === qx && w.y === qy)) { this.addLog('Un loup est déjà là !'); success = false; break; }
+        // Patch 1.3.1 : nombre de loups limité (par Noyala)
+        if (spell.maxWolves && this.noyalaWolves.filter(w => w.ownerInstanceId === caster.instanceId).length >= spell.maxWolves) {
+          this.addLog(`Déjà ${spell.maxWolves} loups !`); success = false; break;
+        }
         if (this._manhattan(caster.position, {x: qx, y: qy}) > spell.range) { this.addLog('Hors de portée !'); success = false; break; }
         this.noyalaWolves.push({
           x: qx, y: qy, hp: 100, maxHp: 100,
@@ -4527,8 +4478,10 @@ export class GameState {
         // Zone diamond size 1, portée 5 — même highlight que diamond_zone
         return { heroes: [], heroesOutOfRange: [], cells: _rangeCells() };
       case 'noyala_q': {
-        // Cases adjacentes libres (range 1)
+        // Cases adjacentes libres (range 1) ; aucune si Noyala a déjà son maximum de loups
         const nqCells = [];
+        if (spell.maxWolves && this.noyalaWolves.filter(w => w.ownerInstanceId === hero.instanceId).length >= spell.maxWolves)
+          return { heroes: [], heroesOutOfRange: [], cells: [] };
         [{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}].forEach(({dx, dy}) => {
           const cx = hero.position.x + dx, cy = hero.position.y + dy;
           if (cx >= 0 && cx < MAP_SIZE && cy >= 0 && cy < MAP_SIZE &&
@@ -5311,20 +5264,48 @@ export class GameState {
         const key = `${x},${y}`;
         if (isWall(x, y)) continue;
         if (ZONE_CELL_SET.has(key)) continue;
+        if (HEAL_ZONE_CELL_SET.has(key)) continue;   // patch 1.3.1 : jamais sur une zone de soin
         if (occupied.has(key)) continue;
         cells.push({ x, y });
       }
     return cells;
   }
 
+  // Côté de la carte d'une case (patch 1.3.1) : 0 = gauche (x ≤ 14), 1 = droite (x ≥ 15)
+  _brownSide(p) { return p.x < MAP_SIZE / 2 ? 0 : 1; }
+
+  // Patch 1.3.1 : autant de cases de chaque côté. En début de partie, les cases de gauche sont
+  // tirées au hasard et celles de droite sont leur miroir (x → 29 − x) ; si le miroir n'est pas
+  // libre, une case libre au hasard du côté droit.
   _generateBrownSpots(count) {
     this.brownSpots = [];
-    const candidates = this._brownCandidates();
-    for (let i = 0; i < count && candidates.length; i++) {
-      const idx = Math.floor(this.rng.next() * candidates.length);
-      this.brownSpots.push({ ...candidates[idx] });
-      candidates.splice(idx, 1);
+    const half = Math.floor(count / 2);
+    for (let i = 0; i < half; i++) {
+      const left = this._brownCandidates().filter(c => this._brownSide(c) === 0);
+      if (!left.length) break;
+      const pick = left[Math.floor(this.rng.next() * left.length)];
+      this.brownSpots.push({ ...pick });
     }
+    for (const s of this.brownSpots.slice()) {
+      const right = this._brownCandidates().filter(c => this._brownSide(c) === 1);
+      if (!right.length) break;
+      const mirror = right.find(c => c.x === MAP_SIZE - 1 - s.x && c.y === s.y);
+      this.brownSpots.push({ ...(mirror || right[Math.floor(this.rng.next() * right.length)]) });
+    }
+  }
+
+  // Une case de butin vient d'être prise (par un héros ou un loup en `from`) : elle réapparaît du
+  // MÊME côté de la carte, à au moins 5 cases (Manhattan) de `from` ; s'il n'y a aucune case assez
+  // loin, la plus éloignée de ce côté.
+  _respawnBrownSpot(idx, from) {
+    const side = this._brownSide(this.brownSpots[idx]);
+    const sameSide = this._brownCandidates().filter(c => this._brownSide(c) === side);
+    if (!sameSide.length) { this.brownSpots.splice(idx, 1); return; }
+    const far = sameSide.filter(c => this._manhattan(c, from) >= 5);
+    const pick = far.length
+      ? far[Math.floor(this.rng.next() * far.length)]
+      : sameSide.reduce((a, b) => (this._manhattan(b, from) > this._manhattan(a, from) ? b : a));
+    this.brownSpots[idx] = { ...pick };
   }
 
   // Ligne de vue — Bresenham. Murs et héros (sauf from/to) bloquent.
@@ -5535,13 +5516,7 @@ export class GameState {
     if (brownIdx !== -1 && noyala) {
       this._giveGold(noyala, 250);
       this.addLog(`Loup de ${noyala.name} collecte une zone de butin — +250g !`);
-      const candidates = this._brownCandidates();
-      if (candidates.length) {
-        const pick = candidates[Math.floor(this.rng.next() * candidates.length)];
-        this.brownSpots[brownIdx] = { ...pick };
-      } else {
-        this.brownSpots.splice(brownIdx, 1);
-      }
+      this._respawnBrownSpot(brownIdx, { x: wolf.x, y: wolf.y });
     }
 
     // Adjacent à un ennemi → attaque et meurt
@@ -5633,14 +5608,8 @@ export class GameState {
         this.addLog(`${hero.name} — Passif : zone ${hero.layiaBrownCount} (PO au prochain)`);
       }
     }
-    // Move spot to new random position immediately
-    const candidates = this._brownCandidates();
-    if (candidates.length) {
-      const pick = candidates[Math.floor(this.rng.next() * candidates.length)];
-      this.brownSpots[idx] = { ...pick };
-    } else {
-      this.brownSpots.splice(idx, 1);
-    }
+    // La case réapparaît aussitôt, du même côté, à au moins 5 cases du héros
+    this._respawnBrownSpot(idx, hero.position);
     if (this.ui) this.ui.refresh();
   }
 

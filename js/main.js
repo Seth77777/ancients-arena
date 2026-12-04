@@ -852,11 +852,6 @@ window.addEventListener('DOMContentLoaded', () => {
       case 'endTurn':
         if (g.currentHero?.playerIdx === 1) g.endHeroTurn();
         break;
-      case 'pauseTimer':
-        if (g.currentHero?.playerIdx === 1) {
-          if (g.timerPaused) g.resumeTimer(); else g.pauseTimer();
-        }
-        break;
       case 'buy':
         g.buyItem(action.itemId);
         break;

@@ -374,16 +374,20 @@ class Renderer {
       }
 
 
-      // Zone à gold
+      // Zone à gold (centre de la zone plus foncé : il compte pour +25 % dans le partage)
       if (ZONE_CELL_SET.has(key)) {
-        ctx.fillStyle = 'rgba(212,172,13,0.35)';
+        ctx.fillStyle = ZONE_CENTER_CELL_SET.has(key) ? 'rgba(212,172,13,0.55)' : 'rgba(212,172,13,0.35)';
         ctx.fillRect(px, py, cs, cs);
       }
 
-      // Zone de soin
+      // Zone de soin — teinte verte, bordée de la couleur de son équipe (ne soigne que celle-ci)
       if (HEAL_ZONE_CELL_SET.has(key)) {
-        ctx.fillStyle = 'rgba(46,204,113,0.22)';
+        ctx.fillStyle = 'rgba(46,204,113,0.30)';
         ctx.fillRect(px, py, cs, cs);
+        const _hz = healZoneAt({ x, y });
+        ctx.strokeStyle = _hz?.playerIdx === 0 ? 'rgba(0,210,255,0.6)' : 'rgba(255,107,53,0.6)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px + 1.5, py + 1.5, cs - 3, cs - 3);
       }
 
       // Move highlight
@@ -616,7 +620,7 @@ class Renderer {
       g.currentHero && g.currentHero.playerIdx !== window.OnlineMode.playerIdx;
     if (!_isOpponentTurn) {
       document.getElementById('action-counter-text').innerHTML =
-        `Actions: ${g.actionsUsed}/${MAX_ACTIONS} &nbsp;|&nbsp; <span class="pm-counter">👟 PM : ${g.movementLeft}</span>`;
+        `Actions: ${g.actionsUsed}/${MAX_ACTIONS} &nbsp;|&nbsp; <span class="pm-counter">👟 PM : ${(g.currentHero?.rootTurns || 0) > 0 ? 0 : g.movementLeft}</span>`;
     }
   }
 
@@ -754,7 +758,6 @@ class Renderer {
     const btnAttack = document.getElementById('btn-attack');
     const btnShop   = document.getElementById('btn-shop');
     const btnEndTurn = document.getElementById('btn-end-turn');
-    const btnPauseTimer = document.getElementById('btn-pause-timer');
     const actionCounter = document.getElementById('action-counter-text');
 
     // Online mode — opponent's turn: hide action controls, show waiting message
@@ -769,7 +772,6 @@ class Renderer {
       btnAttack.style.display = 'none';
       if (btnShop)    btnShop.style.display    = 'none';
       if (btnEndTurn) btnEndTurn.style.display  = 'none';
-      if (btnPauseTimer) btnPauseTimer.style.display = 'none';
       if (actionCounter) actionCounter.innerHTML = '<span style="opacity:.7">⏳ Adversaire en train de jouer…</span>';
       return;
     }
@@ -779,13 +781,11 @@ class Renderer {
     btnAttack.style.display = '';
     if (btnShop)    btnShop.style.display    = '';
     if (btnEndTurn) btnEndTurn.style.display  = '';
-    if (btnPauseTimer) btnPauseTimer.style.display = '';
 
     if (!hero) {
       nameEl.textContent = '—';
       statsEl.innerHTML = spellsEl.innerHTML = '';
       if (btnShop) btnShop.disabled = true;
-      if (btnPauseTimer) btnPauseTimer.disabled = true;
       return;
     }
 
@@ -820,7 +820,7 @@ class Renderer {
       ${(() => { const _pd = HERO_TYPES[hero.id]?.passiveDescription; return _pd ? `<div class="stat-passive">⚡ ${_pd}</div>` : ''; })()}`;
 
     btnMove.classList.toggle('active-mode', g.actionMode === 'move');
-    btnMove.disabled = g.movementLeft === 0 || g.actionsUsed >= MAX_ACTIONS;
+    btnMove.disabled = g.movementLeft === 0 || (hero.rootTurns || 0) > 0 || g.actionsUsed >= MAX_ACTIONS;
 
     btnAttack.classList.toggle('active-mode', g.actionMode === 'attack');
     btnAttack.disabled = g.autoAttacksUsed >= g.autoAttacksAllowed || g.actionsUsed >= MAX_ACTIONS;
@@ -863,13 +863,6 @@ class Renderer {
       btnShop.disabled = !g.canBuy || g.actionsUsed >= MAX_ACTIONS;
       btnShop.title    = g.canBuy ? '' : 'Boutique verrouillée (action déjà effectuée)';
     }
-
-    // Pause timer button
-    if (btnPauseTimer) {
-      btnPauseTimer.disabled = false;
-      btnPauseTimer.textContent = g.timerPaused ? '▶ Reprendre' : '⏸ Pause';
-      btnPauseTimer.classList.toggle('active-mode', !!g.timerPaused);
-    }
   }
 
   // ============================================================
@@ -899,7 +892,7 @@ class Renderer {
       ${shieldHtml}
       <div class="mht-row"><span>AD / AP</span><span>${hero.ad} / ${hero.ap}</span></div>
       <div class="mht-row"><span>Armure / RM</span><span>${hero.armor} / ${hero.mr}</span></div>
-      <div class="mht-row"><span>PM / PO</span><span>${hero.pm} / ${hero.po}</span></div>
+      <div class="mht-row"><span>PM / PO</span><span>${(hero.rootTurns || 0) > 0 ? 0 : hero.pm} / ${hero.po}</span></div>
       ${statusHtml ? `<div class="mht-statuses">${statusHtml}</div>` : ''}
       <div class="mht-items">${itemsHtml}</div>
       ${(() => { const _pd = HERO_TYPES[hero.id]?.passiveDescription; return _pd ? `<div class="mht-passive">⚡ ${_pd}</div>` : ''; })()}`;

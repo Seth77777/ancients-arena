@@ -887,9 +887,6 @@ body {
 .action-btn.end-turn:hover { background: #2a1c1c; }
 .action-btn.forfeit-btn { border-color: #6e4040; color: #8b6060; font-size: 0.8rem; }
 .action-btn.forfeit-btn:hover { background: #2a1c1c; color: #e74c3c; border-color: #e74c3c; }
-.action-btn.pause-timer-btn { border-color: #f0c040; color: #f0c040; }
-.action-btn.pause-timer-btn:hover:not(:disabled) { background: #3d2f0a; }
-.action-btn.pause-timer-btn.active-mode { border-color: #f0c040; background: #3d2f0a; color: #f0c040; }
 
 .spell-btn {
   border-color: #6e40c9;

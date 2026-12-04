@@ -259,6 +259,34 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
   - Assistant Magique : la version zone donne maintenant aussi 80 + 0,5 AP (incohérence corrigée).
   - Le test de cohérence contre `tests/fixtures/legacy` est désactivé (`test.skip`) : trop de
     règles changées ; le test de pathfinding ignore les états où le héros est enfermé.
+- **Patch 1.3.1 (2026-12-04, en cours, demandé par l'utilisateur)** — le patch 1.4 (lanes, creeps,
+  tours) a été annulé (conservé sur la branche `patch-1.4`). Tests `tests/patch131.test.mjs`.
+  - Noyala Q : 80 → 160 mana, recharge 4 → 6, 3 loups maximum par Noyala (`maxWolves`, refus +
+    aucune case proposée quand le maximum est atteint).
+  - Gabriel R sur lui-même : `invincibleTurnsLeft = 2` (le tour du lancer ne compte pas) ; sur un
+    allié, inchangé (jusqu'à la fin du prochain tour de l'allié, même si un ennemi frappe après).
+  - Egnamita : HP 2000 → 1800 ; Q 100+0,6 AP → 60+0,4 AP ; W au lancer 50+0,6 AP → 20+0,3 AP (DOT inchangé).
+  - Hornet Q : `maxUsesPerTurn: 2` supprimé → la réactivation n'est possible qu'au prochain tour de
+    Hornet (la marque dure jusqu'au tour global + 2).
+  - Ondine : HP 2450 → 2100, régén 45 → 35 ; Q 100+1 AD → 40+1,2 AD ; W (partie physique) 40+0,4 AD →
+    20+0,5 AD, partie brute inchangée ; R 160+0,6 AD → 100+0,8 AD.
+  - Cases de butin (`brownSpots`) : 4 par côté (x ≤ 14 / x ≥ 15) ; au départ, droite = miroir de
+    gauche ; une case prise réapparaît du même côté à ≥ 5 cases (Manhattan) du héros/loup
+    (`_respawnBrownSpot`, sinon la plus éloignée de ce côté) ; jamais sur une zone de soin.
+  - Sinys (buff) : HP 2000 → 2400, AD de base 50 → 58.
+  - **Carte** : données dans `engine/data/map.js` (`MAP_DATA`, export de l'éditeur
+    `tools/map-editor.html`, miroir gauche ↔ droite ; pour changer la carte, coller un nouvel export).
+    Zones N/C/S, centres (`ZONE_CENTER_CELL_SET`), zones de soin 4×4 par lane et par camp
+    (`HEAL_ZONES`, équipe = côté), positions de départ. Or des zones : 500 g partout (Sud 700 → 500),
+    partage pondéré centre 1,25 / côtés 1,25 × 0,85 / zone de soin de la lane 1 (elle compte pour la
+    zone de sa lane), Roam ⅓ de sa part, Supports exclus. Soin : 10 % des HP manquants, sans recharge,
+    son équipe seulement, jusqu'au tour 15 (`HEAL_HEAL_PCT`, `HEAL_LAST_TURN`). Test de chemin
+    contre l'ancien moteur figé désactivé (carte différente).
+  - **Objets liés aux zones à gold** (Anneau Magique, Compagnon Fidèle, Couronne/Diadème de la Reine,
+    Le Voyageur, Nos Noms Sont Liés) : ils ne regardent que les cases jaunes, pas les zones de soin ;
+    les Supports ne gagnent plus d'or en zone. **L'utilisateur va changer les objets Support : le lui
+    rappeler à chaque patch tant que ce n'est pas fait.**
+  - Interface : bouton Pause retiré ; héros root → 0 PM affiché, bouton Déplacement désactivé.
 
 ## Correctifs de plantages (Phase 2, trouvés par l'arène — à confirmer par l'utilisateur)
 
@@ -293,9 +321,10 @@ se passe pour le mort.
   pénétrations fixes/% ; dégâts bruts, boucliers, vol de vie, DoT, hémorragie, exécution 5 %.
 - **Aléatoire** : critiques (AA ×3,5 / ×4,5 ; Flèches de douleur), placements (brown spots,
   batteries, arbres), déplacements forcés (amour fou, poussées), ids des loups.
-- **Économie** : 500 g départ ; +200 g/tour global ; +200 g/kill ; zones de gold N 500 / C 500 /
-  **S 700**, partagées entre tous les présents (deux équipes), Roam ⅓ de sa part, selon la
-  position en fin de tour du héros ; zones de soin près des spawns.
+- **Économie** : 500 g départ ; +200 g/tour global ; +200 g/kill ; zones de gold N / C / S 500 g
+  chacune (patch 1.3.1), partage pondéré entre les présents des deux équipes (voir Patch 1.3.1),
+  Roam ⅓ de sa part, Supports exclus, selon la position en fin de tour du héros ; cases de butin
+  Roam 250 g.
 - **Shop** : achat seulement avant toute action du tour, partout ; 6 slots, 1 bottes, 1 starter ;
   recettes avec composants ; revente 80 %.
 - **Mort définitive** (pas de respawn). **Victoire** : éliminer les 5 ennemis. Tour 100 : nul.

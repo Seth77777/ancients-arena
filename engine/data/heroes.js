@@ -264,29 +264,29 @@ HERO_TYPES['solo_3'] = {
   colorFill: '#922b21', colorStroke: '#e74c3c',
   portrait: 'assets/heroes/ondine.png',
   passive: 'vaillance',
-  maxHP: 2450, maxMana: 400, hpRegen: 45, manaRegen: 50,
+  maxHP: 2100, maxMana: 400, hpRegen: 35, manaRegen: 50,
   ad: 60, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
   spells: [
     {
       id: 'ondine_q', name: 'Estoc',
-      description: '100 + 1 AD dégâts physiques sur un ennemi adjacent',
+      description: '40 + 1,2 AD dégâts physiques sur un ennemi adjacent',
       manaCost: 110, range: 1, cooldown: 2, cdMin: 1,
-      damageType: 'physical', baseDamage: 100, adRatio: 1, apRatio: 0,
+      damageType: 'physical', baseDamage: 40, adRatio: 1.2, apRatio: 0,
       targetType: 'enemy_hero', zone: null, effects: []
     },
     {
       id: 'ondine_w', name: 'Fendre la lame',
-      description: 'Ondine se rue derrière un adversaire en ligne droite (portée 3) et inflige 40 + 0,4 AD dégâts physiques + (20 + 0,4 AD) dégâts bruts',
+      description: 'Ondine se rue derrière un adversaire en ligne droite (portée 3) et inflige 20 + 0,5 AD dégâts physiques + (20 + 0,4 AD) dégâts bruts',
       manaCost: 60, range: 3, cooldown: 4, cdMin: 1,
-      damageType: 'physical', baseDamage: 40, adRatio: 0.4, apRatio: 0,
+      damageType: 'physical', baseDamage: 20, adRatio: 0.5, apRatio: 0,
       rawBase: 20, rawAdRatio: 0.4,
       targetType: 'dash_behind_enemy', ignoresLoS: true, zone: null, effects: []
     },
     {
       id: 'ondine_r', name: 'Lame d\'eau',
-      description: 'Zone 3×3 lancée à 2 cases en ligne droite. La zone se déplace d\'1 case par tour pendant 3 tours et inflige 160 + 0,6 AD dégâts physiques aux ennemis touchés.',
+      description: 'Zone 3×3 lancée à 2 cases en ligne droite. La zone se déplace d\'1 case par tour pendant 3 tours et inflige 100 + 0,8 AD dégâts physiques aux ennemis touchés.',
       manaCost: 100, range: 2, cooldown: 10, cdMin: 2,
-      damageType: 'physical', baseDamage: 160, adRatio: 0.6, apRatio: 0,
+      damageType: 'physical', baseDamage: 100, adRatio: 0.8, apRatio: 0,
       targetType: 'lame_eau', zone: null, effects: []
     },
     {
@@ -762,8 +762,8 @@ HERO_TYPES['roam_6'] = {
   spells: [
     {
       id: 'hornet_q', name: 'Lance Soyeuse',
-      description: 'Lance en ligne droite (portée 5) : marque la cible jusqu\'à la fin du prochain tour, infligeant 50 + 0,6×AD dégâts physiques. Réactivation (portée infinie, de n\'importe où) sur la cible marquée : dégâts +25 + 0,4×AD + téléportation adjacente (non diagonale).',
-      manaCost: 80, range: 5, cooldown: 5, maxUsesPerTurn: 2,
+      description: 'Lance en ligne droite (portée 5) : marque la cible jusqu\'à la fin du prochain tour, infligeant 50 + 0,6×AD dégâts physiques. Réactivation au prochain tour de Hornet (portée infinie, de n\'importe où) sur la cible marquée : dégâts +25 + 0,4×AD + téléportation adjacente (non diagonale).',
+      manaCost: 80, range: 5, cooldown: 5,
       damageType: 'physical', baseDamage: 50, adRatio: 0.6, apRatio: 0,
       targetType: 'enemy_hero', zone: null, effects: [], harpooned: true, reusable: true
     },
@@ -956,8 +956,8 @@ HERO_TYPES['roam_4'] = {
   spells: [
     {
       id: 'noyala_q', name: 'Invocation de Loups',
-      description: 'Invoque un loup (100 PV, PM = Noyala) sur une case adjacente. Les loups collectent les zones ROAM. Quand un loup arrive adjacent à un ennemi, il meurt et lui inflige 50 + 1×AD dégâts physiques.',
-      manaCost: 80, range: 1, cooldown: 4,
+      description: 'Invoque un loup (100 PV, PM = Noyala) sur une case adjacente (3 loups maximum). Les loups collectent les zones ROAM. Quand un loup arrive adjacent à un ennemi, il meurt et lui inflige 50 + 1×AD dégâts physiques.',
+      manaCost: 160, range: 1, cooldown: 6, maxWolves: 3,
       damageType: 'physical', baseDamage: 50, adRatio: 1.0, apRatio: 0,
       targetType: 'noyala_q', effects: []
     },
@@ -1098,21 +1098,21 @@ HERO_TYPES['mage_6'] = {
   colorFill: '#154360', colorStroke: '#2980b9',
   portrait: 'assets/heroes/egnamita.png',
   passive: 'egnamita_passive',
-  maxHP: 2000, maxMana: 680, hpRegen: 40, manaRegen: 35,
+  maxHP: 1800, maxMana: 680, hpRegen: 40, manaRegen: 35,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
       id: 'egnamita_q', name: 'Souillure',
-      description: 'Zone carrée 3×3 en ligne droite (portée 6). Inflige 100 + 0,6 AP dégâts magiques aux ennemis touchés.',
+      description: 'Zone carrée 3×3 en ligne droite (portée 6). Inflige 60 + 0,4 AP dégâts magiques aux ennemis touchés.',
       manaCost: 130, range: 6, cooldown: 4, cdMin: 1,
-      damageType: 'magical', baseDamage: 100, adRatio: 0, apRatio: 0.6,
+      damageType: 'magical', baseDamage: 60, adRatio: 0, apRatio: 0.4,
       targetType: 'zone', lineOnly: true, zone: { size: 1 }, effects: []
     },
     {
       id: 'egnamita_w', name: 'Instinct Brûlant',
-      description: 'Zone (1-3-5-3-1, portée 5). Inflige 50 + 0,6 AP dégâts magiques + DOT de 20 + 0,2 AP dégâts magiques par tour pendant 3 tours.',
+      description: 'Zone (1-3-5-3-1, portée 5). Inflige 20 + 0,3 AP dégâts magiques + DOT de 20 + 0,2 AP dégâts magiques par tour pendant 3 tours.',
       manaCost: 120, range: 5, cooldown: 4, cdMin: 1,
-      damageType: 'magical', baseDamage: 50, adRatio: 0, apRatio: 0.6,
+      damageType: 'magical', baseDamage: 20, adRatio: 0, apRatio: 0.3,
       targetType: 'egnamita_w', zone: { size: 2 }, effects: []
     },
     {
@@ -1162,8 +1162,8 @@ HERO_TYPES['solo_6'] = {
   colorFill: '#922b21', colorStroke: '#e74c3c',
   portrait: 'assets/heroes/sinys.png',
   passive: 'sinys_passive',
-  maxHP: 2000, maxMana: 0, hpRegen: 60, manaRegen: 0,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 3, po: 1,
+  maxHP: 2400, maxMana: 0, hpRegen: 60, manaRegen: 0,
+  ad: 58, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 3, po: 1,
   spells: [
     {
       id: 'sinys_q', name: 'Découpe enragée',

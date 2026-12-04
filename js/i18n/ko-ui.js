@@ -13,7 +13,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
 
   Object.assign(ko.exact, {
     // ── Menu principal ──
-    'ver. Alpha 1.3.0 · Patch du 3 Décembre 2026': 'ver. Alpha 1.3.0 · 2026년 12월 3일 패치',
+    'ver. Alpha 1.3.1 · Patch du 4 Décembre 2026': 'ver. Alpha 1.3.1 · 2026년 12월 4일 패치',
     '⚔ Draft (Local)': '⚔ 드래프트 (로컬)',
     '🌐 Jouer en ligne': '🌐 온라인 플레이',
     '📋 Infos Générales': '📋 게임 정보',
@@ -67,7 +67,6 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'Déplacer': '이동',
     'Attaque': '공격',
     '🛒 Boutique': '🛒 상점',
-    '⏸ Pause': '⏸ 일시정지',
     '▶ Reprendre': '▶ 재개',
     'Fin de tour ▶': '턴 종료 ▶',
     '🏳 Abandonner': '🏳 항복',
@@ -425,8 +424,9 @@ window.I18N_PACKS = window.I18N_PACKS || {};
           <h2 class="rules-section-title">💰 경제</h2>
           <ul>
             <li><strong>기본 골드 :</strong> 전체 턴이 끝날 때마다 모든 영웅이 <strong>200g</strong>을 받습니다.</li>
-            <li><strong>점령 구역 (북 / 중앙 / 남) :</strong> 턴이 끝날 때 구역 안에 있는 영웅들이 <strong>500g</strong>을 머릿수대로 나누어 받습니다. <strong>로머는 이 구역에서 평소 금액의 1/3만</strong> 받습니다.</li>
-            <li><strong>전리품 칸 (로머 전용) :</strong> 게임 시작 시 특별한 칸 8개가 맵에 무작위로 배치됩니다. 로머가 그 위를 밟으면 <strong>150g</strong>을 얻고, 칸은 즉시 맵의 다른 곳으로 옮겨집니다.</li>
+            <li><strong>점령 구역 (북 / 중앙 / 남) :</strong> 턴이 끝날 때 각 구역은 <strong>500g</strong>을 주며, 그 구역이나 그 라인의 회복 구역에서 턴을 마친 영웅들이 나누어 받습니다. 가중치 분배 : <strong>구역 중앙 ×1.25</strong>(더 밝은 칸), 양옆은 중앙보다 15% 적게, 회복 구역 ×1. <strong>로머는 자기 몫의 1/3만</strong> 받습니다. <strong>서포터는 분배에 포함되지 않으며</strong> 구역에서 골드를 얻지 못합니다.</li>
+            <li><strong>회복 구역 :</strong> 각 라인 끝, 양쪽에 4×4 구역이 있습니다. <strong>자기 팀</strong> 회복 구역에서 턴을 마친 영웅은 <strong>15턴까지</strong> 재사용 대기시간 없이 <strong>잃은 HP의 10%</strong>를 회복합니다. 적은 들어갈 수 있지만 회복되지 않습니다.</li>
+            <li><strong>전리품 칸 (로머 전용) :</strong> 특별한 칸 8개가 맵의 <strong>양쪽에 4개씩</strong> 있습니다(게임 시작 시 좌우 대칭으로 배치). 로머가 그 위를 밟으면 <strong>250g</strong>을 얻고, 칸은 즉시 <strong>같은 쪽</strong>에서 로머로부터 5칸 이상 떨어진 곳에 다시 나타납니다.</li>
           </ul>
         </div>
 
@@ -448,7 +448,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
             <li><strong>로머 :</strong> 맵을 돌아다니며 자원을 모으는 기동형 영웅. 점령 구역 수입이 줄어듭니다.</li>
             <li><strong>메이지 :</strong> 강력한 주문력(AP)을 가진 마법사.</li>
             <li><strong>딜러 :</strong> 높은 물리 피해(AD), 약하지만 매우 공격적입니다.</li>
-            <li><strong>서포터 :</strong> 치유와 보호를 맡습니다. 서포터 전용 아이템을 착용할 수 있습니다.</li>
+            <li><strong>서포터 :</strong> 치유와 보호를 맡습니다. 서포터 전용 아이템을 착용할 수 있습니다. 점령 구역에서 골드를 얻지 못합니다.</li>
           </ul>
         </div>
 

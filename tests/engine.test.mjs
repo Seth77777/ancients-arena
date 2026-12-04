@@ -56,7 +56,8 @@ test.skip('cohérence avec le jeu actuel : ancien game.js et nouveau moteur donn
   }
 });
 
-test('recherche de chemin optimisée = version d\'origine (cases atteignables, coûts)', () => {
+// (patch 1.3.1) carte entièrement redessinée : l'ancien moteur figé n'a plus les mêmes murs
+test('recherche de chemin optimisée = version d\'origine (cases atteignables, coûts)', { skip: 'carte 1.3.1 différente de l\'ancien moteur figé' }, () => {
   const L = Object.getPrototypeOf(loadLegacy(1).state); // méthodes de l'ancien moteur
   const key = c => `${c.x},${c.y}`;
   let states = 0, paths = 0, step = 0;

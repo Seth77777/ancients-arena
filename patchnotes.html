@@ -317,7 +317,8 @@
   <div class="patch-version">PATCH NOTES</div>
   <div class="patch-subtitle">Ancients Arena</div>
   <div class="patch-tabs">
-    <button class="patch-tab active" onclick="showPatch('patch-130', this)">Alpha 1.3.0</button>
+    <button class="patch-tab active" onclick="showPatch('patch-131', this)">Alpha 1.3.1</button>
+    <button class="patch-tab" onclick="showPatch('patch-130', this)">Alpha 1.3.0</button>
     <button class="patch-tab" onclick="showPatch('patch-122', this)">Alpha 1.2.2</button>
     <button class="patch-tab" onclick="showPatch('patch-121', this)">Alpha 1.2.1</button>
     <button class="patch-tab" onclick="showPatch('patch-120', this)">Alpha 1.2.0</button>
@@ -334,9 +335,269 @@
 </div>
 
 <!-- ══════════════════════════════════════════════════════ -->
+<!-- PATCH ALPHA 1.3.1                                      -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="patch-131" class="patch-section active">
+<div class="patch-body" data-lang="fr">
+
+  <div class="patch-main">
+
+    <div>
+      <div class="section-title"><span class="section-icon buff">↑</span> BUFFS — HÉROS</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/sinys.png" alt="Sinys">
+          <div class="hero-card-name">Sinys</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Sinys — Solo</div>
+            <ul>
+              <li><span class="up">HP : <strong>2000 → 2400</strong></span></li>
+              <li><span class="up">AD de base : <strong>50 → 58</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon nerf">↓</span> NERFS — HÉROS</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/noyala.png" alt="Noyala">
+          <div class="hero-card-name">Noyala</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Noyala — Roam</div>
+            <ul>
+              <li><span class="down">Sort 1 — Invocation de Loups : coût en mana <strong>80 → 160</strong></span></li>
+              <li><span class="down">Sort 1 — recharge : <strong>4 → 6</strong> tours</span></li>
+              <li><span class="down">Sort 1 — <strong>3 loups maximum</strong> en même temps</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/egnamita.png" alt="Egnamita">
+          <div class="hero-card-name">Egnamita</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Egnamita — Mage</div>
+            <ul>
+              <li><span class="down">HP : <strong>2000 → 1800</strong></span></li>
+              <li><span class="down">Sort 1 — Souillure : <strong>100+0,6×AP → 60+0,4×AP</strong></span></li>
+              <li><span class="down">Sort 2 — Instinct Brûlant (dégâts au lancer) : <strong>50+0,6×AP → 20+0,3×AP</strong> (DOT inchangé)</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/hornet.png" alt="Hornet">
+          <div class="hero-card-name">Hornet</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Hornet — Roam</div>
+            <ul>
+              <li><span class="down">Sort 1 — Lance Soyeuse : la réactivation n'est plus possible dans le même tour, seulement à <strong>son prochain tour</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/ondine.png" alt="Ondine">
+          <div class="hero-card-name">Ondine</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Ondine — Solo</div>
+            <ul>
+              <li><span class="down">HP : <strong>2450 → 2100</strong></span></li>
+              <li><span class="down">Régénération HP : <strong>45 → 35</strong> par tour</span></li>
+              <li><span class="down">Sort 1 — Estoc : <strong>100+1×AD → 40+1,2×AD</strong></span></li>
+              <li><span class="down">Sort 2 — Fendre la lame (dégâts physiques) : <strong>40+0,4×AD → 20+0,5×AD</strong> (dégâts bruts inchangés)</span></li>
+              <li><span class="down">Sort 3 — Lame d'eau : <strong>160+0,6×AD → 100+0,8×AD</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> CARTE, CORRECTIONS ET INTERFACE</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">Nouvelle carte — lanes, or et soin</div>
+          <ul>
+            <li>Carte redessinée : murs revus, zones à gold Nord et Sud <strong>allongées</strong> (x 8-21), zone Centre allongée sans changer sa hauteur. Nouvelles positions de départ.</li>
+            <li>Or des zones pondéré selon la case de fin de tour : <strong>centre ×1,25</strong>, côtés 15 % de moins que le centre, zone de soin de la lane ×1.</li>
+            <li>Zone Sud : <strong>700 → 500g</strong>.</li>
+            <li><strong>Supports</strong> : ne comptent plus dans le partage de l'or des zones et n'y gagnent plus rien (deux DPT seuls dans la zone Sud se partagent tout).</li>
+            <li>Zones de soin : <strong>4×4 au bout de chaque lane</strong>, de chaque côté. <strong>35 % (recharge 4 tours) → 10 %</strong> des HP manquants par tour, sans recharge, <strong>jusqu'au tour 15</strong>. Elles ne soignent que leur équipe ; les ennemis peuvent y entrer.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Cases de butin (Roam)</div>
+          <ul>
+            <li>Toujours <strong>4 cases de chaque côté</strong> de la carte : en début de partie, celles de droite sont le miroir de celles de gauche (avant, elles pouvaient toutes tomber du même côté).</li>
+            <li>Une case ramassée réapparaît aussitôt <strong>du même côté</strong>, à <strong>au moins 5 cases</strong> du héros (ou du loup) qui l'a prise.</li>
+            <li>Les cases de butin n'apparaissent jamais sur une zone de soin.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Gabriel — Destinée sur lui-même</div>
+          <ul>
+            <li>Lancée sur Gabriel lui-même, l'invincibilité s'arrêtait à la fin du tour où il la lançait : elle ne le protégeait jamais. Elle dure maintenant jusqu'à la fin de son <strong>prochain</strong> tour, comme pour un allié.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Interface</div>
+          <ul>
+            <li>Un héros immobilisé (root) affiche <strong>0 PM</strong> (compteur et infobulle) et le bouton Déplacement est désactivé.</li>
+            <li>Le bouton <strong>Pause</strong> (temporaire) est retiré.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /patch-main -->
+
+</div><!-- /patch-body fr -->
+<div class="patch-body" data-lang="ko" style="display:none">
+
+  <div class="patch-main">
+
+    <div>
+      <div class="section-title"><span class="section-icon buff">↑</span> 버프 — 영웅</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/sinys.png" alt="Sinys">
+          <div class="hero-card-name">시니스</div>
+          <div class="tooltip">
+            <div class="tooltip-name">시니스 — 솔로</div>
+            <ul>
+              <li><span class="up">HP : <strong>2000 → 2400</strong></span></li>
+              <li><span class="up">기본 AD : <strong>50 → 58</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon nerf">↓</span> 너프 — 영웅</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/noyala.png" alt="Noyala">
+          <div class="hero-card-name">Noyala</div>
+          <div class="tooltip">
+            <div class="tooltip-name">노얄라 — 로머</div>
+            <ul>
+              <li><span class="down">스킬 1 — 늑대 소환 : 마나 소모 <strong>80 → 160</strong></span></li>
+              <li><span class="down">스킬 1 — 재사용 대기시간 : <strong>4 → 6</strong>턴</span></li>
+              <li><span class="down">스킬 1 — 늑대는 동시에 <strong>최대 3마리</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/egnamita.png" alt="Egnamita">
+          <div class="hero-card-name">에그나미타</div>
+          <div class="tooltip">
+            <div class="tooltip-name">에그나미타 — 메이지</div>
+            <ul>
+              <li><span class="down">HP : <strong>2000 → 1800</strong></span></li>
+              <li><span class="down">스킬 1 — 더럽힘 : <strong>100+0.6×AP → 60+0.4×AP</strong></span></li>
+              <li><span class="down">스킬 2 — 타오르는 본능 (시전 피해) : <strong>50+0.6×AP → 20+0.3×AP</strong> (지속 피해는 그대로)</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/hornet.png" alt="Hornet">
+          <div class="hero-card-name">호넷</div>
+          <div class="tooltip">
+            <div class="tooltip-name">호넷 — 로머</div>
+            <ul>
+              <li><span class="down">스킬 1 — 비단 창 : 같은 턴에는 재사용할 수 없고, <strong>다음 턴</strong>에만 재사용할 수 있습니다</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/ondine.png" alt="Ondine">
+          <div class="hero-card-name">옹딘</div>
+          <div class="tooltip">
+            <div class="tooltip-name">옹딘 — 솔로</div>
+            <ul>
+              <li><span class="down">HP : <strong>2450 → 2100</strong></span></li>
+              <li><span class="down">HP 재생 : 턴당 <strong>45 → 35</strong></span></li>
+              <li><span class="down">스킬 1 — 찌르기 : <strong>100+1×AD → 40+1.2×AD</strong></span></li>
+              <li><span class="down">스킬 2 — 칼날 가르기 (물리 피해) : <strong>40+0.4×AD → 20+0.5×AD</strong> (고정 피해는 그대로)</span></li>
+              <li><span class="down">스킬 3 — 물의 칼날 : <strong>160+0.6×AD → 100+0.8×AD</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> 맵, 버그 수정 및 인터페이스</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">새 맵 — 라인, 골드, 회복</div>
+          <ul>
+            <li>맵을 새로 그렸습니다 : 벽 변경, 북쪽과 남쪽 골드 구역 <strong>확장</strong>(x 8-21), 중앙 구역은 높이를 유지한 채 좌우로 확장. 시작 위치 변경.</li>
+            <li>구역 골드는 턴을 마친 칸에 따라 가중치로 분배됩니다 : <strong>중앙 ×1.25</strong>, 양옆은 중앙보다 15% 적게, 그 라인의 회복 구역 ×1.</li>
+            <li>남쪽 구역 : <strong>700 → 500g</strong>.</li>
+            <li><strong>서포터</strong> : 구역 골드 분배에 포함되지 않고 골드를 얻지 못합니다(남쪽 구역에 DPT 둘만 있으면 둘이 전부 나눕니다).</li>
+            <li>회복 구역 : <strong>각 라인 끝 양쪽에 4×4</strong>. 턴당 잃은 HP의 <strong>35%(재사용 4턴) → 10%</strong>, 재사용 대기시간 없음, <strong>15턴까지</strong>. 자기 팀만 회복되며 적도 들어갈 수 있습니다.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">전리품 칸 (로머)</div>
+          <ul>
+            <li>맵의 <strong>양쪽에 항상 4개씩</strong> : 게임 시작 시 오른쪽 칸은 왼쪽 칸의 대칭입니다(이전에는 모두 한쪽에 몰릴 수 있었습니다).</li>
+            <li>획득한 칸은 즉시 <strong>같은 쪽</strong>에서, 그 칸을 얻은 영웅(또는 늑대)으로부터 <strong>5칸 이상</strong> 떨어진 곳에 다시 나타납니다.</li>
+            <li>전리품 칸은 회복 구역에 나타나지 않습니다.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">가브리엘 — 자신에게 쓴 운명</div>
+          <ul>
+            <li>가브리엘이 자신에게 쓰면 무적이 시전한 턴이 끝날 때 사라져 전혀 보호하지 못했습니다. 이제 아군에게 쓸 때처럼 <strong>다음</strong> 턴이 끝날 때까지 유지됩니다.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">인터페이스</div>
+          <ul>
+            <li>속박(root)된 영웅은 <strong>이동력 0</strong>으로 표시되고(카운터와 툴팁), 이동 버튼이 비활성화됩니다.</li>
+            <li>임시였던 <strong>일시정지</strong> 버튼을 제거했습니다.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /patch-main -->
+
+</div><!-- /patch-body ko -->
+</div><!-- /patch-131 -->
+
+<!-- ══════════════════════════════════════════════════════ -->
 <!-- PATCH ALPHA 1.3.0                                      -->
 <!-- ══════════════════════════════════════════════════════ -->
-<div id="patch-130" class="patch-section active">
+<div id="patch-130" class="patch-section">
 <div class="patch-body" data-lang="fr">
 
   <div class="patch-main">

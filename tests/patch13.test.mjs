@@ -29,6 +29,18 @@ function openArea(g, rx, ry = rx) {
   throw new Error(`aucune zone dégagée ${rx}×${ry}`);
 }
 
+// Centre c tel que toutes les cases c + offset soient libres (patch 1.3.1 : la carte n'a plus de
+// grand rectangle vide ; chaque test ne réserve que les cases qu'il utilise)
+function openCells(g, offsets) {
+  const blocked = (x, y) => isWall(x, y) || HEAL_ZONE_CELL_SET.has(`${x},${y}`) || g.getHeroAt(x, y);
+  for (let cy = 1; cy < MAP_SIZE - 1; cy++) for (let cx = 1; cx < MAP_SIZE - 1; cx++)
+    if (offsets.every(([dx, dy]) => cx + dx > 0 && cx + dx < MAP_SIZE - 1 && cy + dy > 0 && cy + dy < MAP_SIZE - 1 && !blocked(cx + dx, cy + dy)))
+      return { x: cx, y: cy };
+  throw new Error('aucune case dégagée pour ce motif');
+}
+const rowOffsets = (x1, x2) => Array.from({ length: x2 - x1 + 1 }, (_, i) => [x1 + i, 0]);
+const diamondOffsets = (cx, r) => { const o = []; for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) if (Math.abs(dx) + Math.abs(dy) <= r) o.push([cx + dx, dy]); return o; };
+
 // Rend un héros courant, avec ses ressources de début de tour
 function makeCurrent(g, hero, pm = 6) {
   g.currentHero = hero;
@@ -53,7 +65,7 @@ function advanceTo(g, hero, beforeLast = null) {
 test('Shallah — Glyphe de Douleur : dégâts par PM dépensé dans la glyphe, glyphe conservée', () => {
   const { g, H } = setup();
   const shallah = H('mage_3'), foe = H('solo_4');
-  const c = openArea(g, 5, 2);
+  const c = openCells(g, [...rowOffsets(-5, 5), ...diamondOffsets(0, 2)]);
   shallah.ap = 100;
   const spell = shallah.spells.find(s => s.id === 'shallah_q');
   assert.equal(spell.baseDamage, 70);
@@ -82,7 +94,7 @@ test('Shallah — Glyphe de Douleur : dégâts par PM dépensé dans la glyphe, 
 test('Shallah — Glyphe Ultime : ennemi enfermé 2 tours + 20 + 0,4 AP magiques par tour', () => {
   const { g, H } = setup();
   const shallah = H('mage_3'), foe = H('solo_4');
-  const c = openArea(g, 5, 2);
+  const c = openCells(g, [...rowOffsets(-5, 5), ...diamondOffsets(0, 3)]);
   shallah.ap = 100;
   const spell = shallah.spells.find(s => s.id === 'shallah_r');
   assert.equal(spell.baseDamage, 20);
@@ -231,8 +243,7 @@ test('Masque de Larme : +2 % de dégâts par tour en combat, max 10 %', () => {
 test('Velna — Saut lumineux : zone 1-3-5-3-1 sur les cases 4 à 8', () => {
   const { g, H } = setup();
   const velna = H('mage_7'), foe = H('solo_7');
-  const c0 = openArea(g, 6, 2);
-  const c = { x: c0.x - 2, y: c0.y };   // Velna en c.x-4, arrivée du dash en c.x-3
+  const c = openCells(g, [...rowOffsets(-4, 6), ...diamondOffsets(3, 2), [-2, 1], [1, 2], [4, 2]]);   // Velna en c.x-4, arrivée du dash en c.x-3
   // [distance devant l'arrivée, décalage latéral, touché ?] — ligne 1-3, zone losange centrée à 6
   for (const [d, off, expectHit] of [[3, 0, true], [4, 0, true], [5, 1, true], [6, 2, true], [8, 0, true],
     [3, 1, false], [7, 2, false], [9, 0, false]]) {
