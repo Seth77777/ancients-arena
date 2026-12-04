@@ -1,7 +1,7 @@
 // ============================================================
 // EFFETS SONORES — synthétisés (Web Audio), aucun fichier nécessaire
 // ============================================================
-// SFX.play('ban' | 'pick' | 'whoosh' | 'phase' | 'tick' | 'hero' | 'round')
+// SFX.play('ban' | 'pick' | 'whoosh' | 'phase' | 'tick' | 'hero' | 'round' | 'victory')
 // Le volume suit le réglage du bouton son (window.Music.settings : volume + coupure).
 (() => {
   let ctx = null;
@@ -108,6 +108,25 @@
       horn(220, 0.3, 0.75, 0.24);      // la (quinte)
       osc(ac, out, 'sine', 110, 42, t, 0.4, 0.7);       // tambour
       noise(ac, out, t, 0.18, 0.25, 'lowpass', 600, 150, 0.8);
+    },
+    // Fin de partie : fanfare montante (do-mi-sol-do) + accord tenu + cymbale
+    victory(ac, out, t) {
+      const brass = (f, start, dur, peak) => {
+        const lp = ac.createBiquadFilter();
+        lp.type = 'lowpass'; lp.Q.value = 1.5;
+        lp.frequency.setValueAtTime(700, t + start);
+        lp.frequency.linearRampToValueAtTime(2400, t + start + 0.1);
+        lp.frequency.exponentialRampToValueAtTime(900, t + start + dur);
+        lp.connect(out);
+        osc(ac, lp, 'sawtooth', f, f, t + start, dur, peak, 0.03);
+        osc(ac, lp, 'sawtooth', f * 1.005, f * 1.005, t + start, dur, peak * 0.5, 0.03);
+      };
+      brass(261.6, 0,    0.16, 0.14);
+      brass(329.6, 0.15, 0.16, 0.14);
+      brass(392,   0.3,  0.16, 0.15);
+      [523.3, 659.3, 784].forEach(f => brass(f, 0.45, 1.5, 0.1));
+      osc(ac, out, 'sine', 98, 40, t + 0.45, 0.6, 0.6);                       // timbale
+      noise(ac, out, t + 0.45, 1.4, 0.12, 'highpass', 5000, 7000, 0.6, 0.01); // cymbale
     },
   };
 

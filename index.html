@@ -233,10 +233,15 @@
        GAME OVER
   ════════════════════════════════════════════ -->
   <div id="gameover-screen" class="screen">
+    <div id="gameover-fx" aria-hidden="true"></div>
     <div id="gameover-container">
-      <h1 id="gameover-title">Fin de partie</h1>
+      <div id="gameover-banner">
+        <div id="gameover-crown" aria-hidden="true">🏆</div>
+        <div id="gameover-kicker">Fin de partie</div>
+        <h1 id="gameover-title">Fin de partie</h1>
+      </div>
       <div id="gameover-scoreboard"></div>
-      <button onclick="location.reload()" class="menu-btn" style="margin-top:24px">Rejouer</button>
+      <button id="gameover-replay" onclick="location.reload()" class="menu-btn">Rejouer</button>
     </div>
   </div>
 

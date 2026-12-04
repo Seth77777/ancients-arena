@@ -157,6 +157,92 @@ function renderScoreboard(matchResult) {
 }
 
 // ============================================================
+// ÉCRAN DE FIN DE PARTIE  (bannière + 2 équipes en cartes)
+// ============================================================
+
+function renderGameOver(matchResult) {
+  const fmt = n => (n || 0).toLocaleString('fr-FR');
+  const all = matchResult.players.flatMap(p => p.heroes);
+  const maxDmg  = Math.max(1, ...all.map(h => h.damageDealt || 0));
+  const maxHeal = Math.max(1, ...all.map(h => h.healingDone || 0));
+  const maxGold = Math.max(1, ...all.map(h => h.totalGold || 0));
+
+  // MVP : meilleur score de l'équipe gagnante (des deux équipes en cas de nul)
+  const score = h => (h.kills || 0) * 3 + (h.assists || 0) * 1.5 - (h.deaths || 0) * 1.5
+    + (h.damageDealt || 0) / 400 + (h.healingDone || 0) / 400 + (h.totalGold || 0) / 1000;
+  const pool = matchResult.players.some(p => p.won)
+    ? matchResult.players.filter(p => p.won).flatMap(p => p.heroes) : all;
+  const mvp = pool.reduce((b, h) => (!b || score(h) > score(b) ? h : b), null);
+
+  const kills = matchResult.players.map(p => p.heroes.reduce((s, h) => s + (h.kills || 0), 0));
+
+  const bar = (cls, icon, val, max, label) => `
+    <div class="go-stat ${cls}" title="${label}">
+      <span class="go-stat-ico">${icon}</span>
+      <span class="go-bar"><i style="width:${Math.round((val || 0) / max * 100)}%"></i></span>
+      <span class="go-stat-val">${fmt(val)}</span>
+    </div>`;
+
+  const teams = matchResult.players.map((player, pi) => {
+    const rgb = pi === 0 ? '0,210,255' : '255,107,53';
+    const heroes = player.heroes.map((h, hi) => {
+      const art = h.portrait
+        ? `<div class="go-art" style="background-image:url('${h.portrait}')"></div>`
+        : `<div class="go-art go-art--fallback" style="background:${h.colorFill}">${h.name[0]}</div>`;
+      const slots = Math.max(6, h.items.length);
+      const items = Array.from({ length: slots }, (_, i) => {
+        const it = EQUIPMENT[h.items[i]];
+        return it
+          ? `<span class="go-item" data-tier="${it.tier || 1}" title="${it.name}"><img src="${it.icon}" alt="" onerror="this.style.display='none'"></span>`
+          : '<span class="go-item go-item--empty"></span>';
+      }).join('');
+      const rune = h.runeId && typeof RUNES !== 'undefined' ? RUNES[h.runeId] : null;
+      const runeHtml = rune
+        ? `<div class="go-rune" title="${rune.desc}">${rune.img ? `<img src="${rune.img}" alt="" onerror="this.outerHTML='${rune.icon}'">` : rune.icon}<span>${rune.name}</span></div>`
+        : '';
+      const isMvp = h === mvp;
+      return `
+        <div class="go-hero${isMvp ? ' is-mvp' : ''}" style="--d:${0.35 + pi * 0.08 + hi * 0.07}s">
+          ${art}
+          <div class="go-main">
+            <div class="go-name-row"><span class="go-name">${h.name}</span>${isMvp ? '<span class="go-mvp">MVP</span>' : ''}</div>
+            <div class="go-kda" title="K / D / A"><b>${h.kills}</b><i>/</i><b class="go-deaths">${h.deaths}</b><i>/</i><b>${h.assists}</b></div>
+            ${runeHtml}
+          </div>
+          <div class="go-stats">
+            ${bar('go-dmg', '⚔', h.damageDealt, maxDmg, 'Dégâts infligés')}
+            ${bar('go-heal', '✚', h.healingDone, maxHeal, 'Soins prodigués')}
+            ${bar('go-gold', '💰', h.totalGold, maxGold, 'Or gagné')}
+          </div>
+          <div class="go-items">${items}</div>
+        </div>`;
+    }).join('');
+    const gold = player.heroes.reduce((s, h) => s + (h.totalGold || 0), 0);
+    const tag = matchResult.winner === null ? 'Match nul' : (player.won ? 'Victoire' : 'Défaite');
+    return `
+      <div class="go-team${player.won ? ' is-winner' : ''}${matchResult.winner !== null && !player.won ? ' is-loser' : ''}" style="--pc:${rgb}">
+        <div class="go-team-head">
+          <span class="go-team-name">${player.label}</span>
+          <span class="go-team-tag">${tag}</span>
+          <span class="go-team-gold">💰 ${fmt(gold)}</span>
+        </div>
+        ${heroes}
+      </div>`;
+  }).join('');
+
+  const turns = matchResult.turns != null
+    ? `<span class="go-turns">Durée : ${matchResult.turns} tour${matchResult.turns > 1 ? 's' : ''}</span>` : '';
+  return `
+    <div class="go-score">
+      <span class="go-score-n p1">${kills[0]}</span>
+      <span class="go-score-sep">⚔</span>
+      <span class="go-score-n p2">${kills[1]}</span>
+    </div>
+    ${turns}
+    <div class="go-teams">${teams}</div>`;
+}
+
+// ============================================================
 // HISTORY SCREEN
 // ============================================================
 

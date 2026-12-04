@@ -141,6 +141,11 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'Match nul !': '무승부 !',
     'Fin de partie': '게임 종료',
     'Rejouer': '다시 하기',
+    'Victoire': '승리',
+    'Défaite': '패배',
+    'Dégâts infligés': '가한 피해',
+    'Soins prodigués': '회복량',
+    'Or gagné': '획득 골드',
 
     // Effets d'état (types internes et libellés de DOT)
     'slow': '둔화', 'stun': '기절', 'root': '속박', 'mute': '침묵', 'hemorrhage': '출혈',

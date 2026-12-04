@@ -572,39 +572,11 @@ class Renderer {
       }
 
 
-      // Move highlight
-      if (this.highlightMove.some(c => c.x === x && c.y === y)) {
-        ctx.fillStyle = 'rgba(52,152,219,0.35)';
-        ctx.fillRect(px, py, cs, cs);
-      }
-
-      // Wolf move highlight
-      if (this.highlightWolfMove?.some(c => c.x === x && c.y === y)) {
-        ctx.fillStyle = 'rgba(100,200,50,0.35)';
-        ctx.fillRect(px, py, cs, cs);
-      }
+      // (déplacement, portée d'attaque et de sort : dessinés en zones avec contour, après la boucle)
 
       // Cells blocked by enemy traps
       if (this.highlightMoveTrapBlocked?.some(c => c.x === x && c.y === y)) {
         ctx.fillStyle = 'rgba(200,100,0,0.18)';
-        ctx.fillRect(px, py, cs, cs);
-      }
-
-      // Attack range highlight — rouge clair si LOS libre, rouge très sombre si bloqué
-      if (this.highlightAttackRange?.some(c => c.x === x && c.y === y)) {
-        ctx.fillStyle = 'rgba(231,76,60,0.22)';
-        ctx.fillRect(px, py, cs, cs);
-      } else if (this.highlightAttackRangeBlocked?.some(c => c.x === x && c.y === y)) {
-        ctx.fillStyle = 'rgba(100,20,20,0.18)';
-        ctx.fillRect(px, py, cs, cs);
-      }
-
-      // Spell cell highlight — violet si LOS libre, rouge si bloqué
-      if (this.highlightSpell.cells?.some(c => c.x === x && c.y === y)) {
-        ctx.fillStyle = 'rgba(155,89,182,0.30)';
-        ctx.fillRect(px, py, cs, cs);
-      } else if (this.highlightSpell.cellsBlocked?.some(c => c.x === x && c.y === y)) {
-        ctx.fillStyle = 'rgba(180,30,30,0.22)';
         ctx.fillRect(px, py, cs, cs);
       }
 
@@ -630,9 +602,22 @@ class Renderer {
         else if (_arrow.dy === -1) { ctx.moveTo(acx, acy-sz); ctx.lineTo(acx-sz, acy+sz); ctx.lineTo(acx+sz, acy+sz); }
         ctx.closePath(); ctx.fill();
       }
+    }
 
+    // Zones d'action : remplissage léger + contour net sur le bord extérieur
+    // (rouge sombre / rouge = hors ligne de vue, sans contour)
+    this._drawRegion(this.highlightAttackRangeBlocked, 'rgba(100,20,20,0.20)', null);
+    this._drawRegion(this.highlightSpell.cellsBlocked, 'rgba(180,30,30,0.18)', null);
+    this._drawRegion(this.highlightAttackRange, 'rgba(231,76,60,0.15)', 'rgba(255,120,100,0.9)');
+    this._drawRegion(this.highlightSpell.cells, 'rgba(155,89,182,0.20)', 'rgba(205,150,255,0.95)');
+    this._drawRegion(this.highlightWolfMove, 'rgba(100,200,50,0.20)', 'rgba(160,230,90,0.95)');
+    this._drawRegion(this.highlightMove, 'rgba(60,160,255,0.17)', 'rgba(130,205,255,0.95)');
+
+    if (this.zoneSpellTarget) for (let x = 0; x < MAP_SIZE; x++) for (let y = 0; y < MAP_SIZE; y++) {
+      if (isWall(x, y)) continue;
+      const px = x * cs, py = y * cs;
       // Spell hover preview
-      if (this.zoneSpellTarget) {
+      {
         const sp  = this.game.selectedSpell;
         const tx  = this.zoneSpellTarget.x, ty = this.zoneSpellTarget.y;
         const hero = this.game.currentHero;
@@ -686,10 +671,47 @@ class Renderer {
     return ZONE_CELL_SET.has(`${x},${y}`);
   }
 
+  // Zone de cases : remplissage, carrelage discret, et trait lumineux sur le bord extérieur
+  // uniquement (là où la case voisine n'est pas dans la zone).
+  _drawRegion(cells, fill, edge) {
+    if (!cells || !cells.length) return;
+    const ctx = this.ctx, cs = CELL_SIZE, N = MAP_SIZE;
+    const set = new Set(cells.map(c => c.y * N + c.x));
+    const has = (x, y) => x >= 0 && y >= 0 && x < N && y < N && set.has(y * N + x);
+    ctx.fillStyle = fill;
+    for (const c of cells) ctx.fillRect(c.x * cs, c.y * cs, cs, cs);
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (const c of cells) ctx.rect(c.x * cs + 2.5, c.y * cs + 2.5, cs - 5, cs - 5);
+    ctx.stroke();
+    if (!edge) return;
+    ctx.save();
+    ctx.strokeStyle = edge; ctx.lineWidth = 2; ctx.lineCap = 'square';
+    ctx.shadowColor = edge; ctx.shadowBlur = 6;
+    ctx.beginPath();
+    for (const c of cells) {
+      const x0 = c.x * cs, y0 = c.y * cs, x1 = x0 + cs, y1 = y0 + cs;
+      if (!has(c.x, c.y - 1)) { ctx.moveTo(x0, y0 + 1); ctx.lineTo(x1, y0 + 1); }
+      if (!has(c.x, c.y + 1)) { ctx.moveTo(x0, y1 - 1); ctx.lineTo(x1, y1 - 1); }
+      if (!has(c.x - 1, c.y)) { ctx.moveTo(x0 + 1, y0); ctx.lineTo(x0 + 1, y1); }
+      if (!has(c.x + 1, c.y)) { ctx.moveTo(x1 - 1, y0); ctx.lineTo(x1 - 1, y1); }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Position affichée d'un héros (en cases, éventuellement fractionnaire pendant le glissement
+  // d'un déplacement animé par js/map-fx.js). La position réelle (hero.position) ne change pas.
+  heroDrawPos(hero) {
+    const a = this.moveAnim;
+    return a && a.hero === hero && a.pos ? a.pos : hero.position;
+  }
+
   _drawHero(hero) {
     const ctx = this.ctx, cs = CELL_SIZE;
-    const cx  = hero.position.x * cs + cs / 2;
-    const cy  = hero.position.y * cs + cs / 2;
+    const pos = this.heroDrawPos(hero);
+    const cx  = pos.x * cs + cs / 2;
+    const cy  = pos.y * cs + cs / 2;
     const r   = cs / 2 - 4;
     const pc  = hero.playerIdx === 0 ? '#00d2ff' : '#ff6b35';
 
@@ -733,7 +755,7 @@ class Renderer {
 
     // Mini barre de PV (+ bouclier) : fond sombre, contour, couleur selon les PV restants
     const bw = cs - 8, bh = 5;
-    const bx = hero.position.x * cs + 4, by = hero.position.y * cs + cs - bh - 1;
+    const bx = pos.x * cs + 4, by = pos.y * cs + cs - bh - 1;
     const hpPct = Math.max(0, Math.min(1, hero.currentHP / hero.maxHP));
     const shPct = (hero.shield || 0) > 0 ? Math.min(1 - hpPct, hero.shield / hero.maxHP) : 0;
     ctx.fillStyle = 'rgba(0,0,0,0.85)';
@@ -752,8 +774,8 @@ class Renderer {
       const charges = quackshotCaster.quackshotCharges[hero.instanceId] || 0;
       if (charges > 0) {
         // Badge de charges en haut à droite du héros
-        const badgeX = hero.position.x * cs + cs - 8;
-        const badgeY = hero.position.y * cs + 6;
+        const badgeX = pos.x * cs + cs - 8;
+        const badgeY = pos.y * cs + 6;
         ctx.fillStyle = '#ffd700';
         ctx.beginPath();
         ctx.arc(badgeX, badgeY, 6, 0, Math.PI * 2);
@@ -769,8 +791,9 @@ class Renderer {
 
   _drawGlow(hero) {
     const ctx = this.ctx, cs = CELL_SIZE;
-    const cx  = hero.position.x * cs + cs / 2;
-    const cy  = hero.position.y * cs + cs / 2 - 1;
+    const pos = this.heroDrawPos(hero);
+    const cx  = pos.x * cs + cs / 2;
+    const cy  = pos.y * cs + cs / 2 - 1;
     // Anneau blanc fixe (le halo pulsé est dessiné par js/map-fx.js sur le calque animé)
     ctx.strokeStyle = 'rgba(255,255,255,0.9)';
     ctx.lineWidth   = 1.5;
@@ -1533,12 +1556,19 @@ class Renderer {
   showGameOver(winnerIdx, matchResult) {
     document.getElementById('game-screen').classList.remove('active');
     const screen = document.getElementById('gameover-screen');
+    const draw = winnerIdx === null || winnerIdx === undefined;
+    screen.classList.toggle('go-draw', draw);
+    screen.classList.toggle('go-win-p1', winnerIdx === 0);
+    screen.classList.toggle('go-win-p2', winnerIdx === 1);
+    // relance les animations d'entrée à chaque affichage
+    screen.classList.remove('go-anim'); void screen.offsetWidth; screen.classList.add('go-anim');
     screen.classList.add('active');
+    document.getElementById('gameover-kicker').textContent = draw ? 'Match nul' : 'Victoire';
+    document.getElementById('gameover-crown').textContent = draw ? '⚖️' : '🏆';
     document.getElementById('gameover-title').textContent =
-      winnerIdx === null ? 'Match nul !' : `Joueur ${winnerIdx + 1} remporte la partie !`;
-    if (matchResult) {
-      document.getElementById('gameover-scoreboard').innerHTML = renderScoreboard(matchResult);
-    }
+      draw ? 'Match nul !' : `Joueur ${winnerIdx + 1} remporte la partie !`;
+    document.getElementById('gameover-scoreboard').innerHTML = matchResult ? renderGameOver(matchResult) : '';
+    if (window.SFX) window.SFX.play(draw ? 'phase' : 'victory');
   }
 
   // Highlights

@@ -6,7 +6,10 @@
 // est affiché :
 //   - zone à gold : bande de lumière qui balaie la zone + petites étincelles ;
 //   - zones de soin : lueur verte qui respire + particules « + » qui montent ;
-//   - héros actif : halo pulsé à la couleur de son joueur.
+//   - héros actif : halo pulsé à la couleur de son joueur ;
+//   - survol : case visée éclairée, et en mode déplacement chemin prévu + coût en PM ;
+//   - déplacement : le héros glisse case par case (position affichée seulement) ;
+//   - chiffres flottants : dégâts en rouge, soins en vert, d'après les PV.
 // Avec « réduire les animations » (système), on dessine un état fixe, sans mouvement.
 (() => {
   if (typeof CELL_SIZE === 'undefined' || typeof MAP_SIZE === 'undefined') return;
@@ -101,10 +104,191 @@
     }
   }
 
+  // ── Survol : case visée éclairée ; en mode déplacement, chemin prévu + coût en PM ──
+  let hover = null;                         // { x, y } case sous la souris, ou null
+  function initHover() {
+    base.addEventListener('mousemove', e => {
+      const r = base.getBoundingClientRect();
+      const x = Math.floor((e.clientX - r.left - base.clientLeft) / base.clientWidth * MAP_SIZE);
+      const y = Math.floor((e.clientY - r.top - base.clientTop) / base.clientHeight * MAP_SIZE);
+      hover = x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE ? { x, y } : null;
+    });
+    base.addEventListener('mouseleave', () => { hover = null; });
+  }
+
+  // Chemin le plus court (droit = 1 PM, diagonale = 2 PM), mêmes obstacles que le moteur :
+  // murs et héros (sauf Danse des morts), pièges ennemis infranchissables sauf en destination.
+  // Purement visuel : le moteur recalcule et valide le déplacement lui-même.
+  function computePath(dest) {
+    const g = window.game, h = g && g.currentHero;
+    if (!h || !h.position) return null;
+    const N = MAP_SIZE, ghost = !!(h.items && h.items.includes('danse_des_morts'));
+    const block = new Uint8Array(N * N);
+    for (const p of g.players) for (const o of p.heroes) {
+      if (o && o.isAlive && o !== h && o.position) block[o.position.y * N + o.position.x] = 1;
+    }
+    for (const t of g.traps || []) {
+      if (t.playerIdx !== h.playerIdx && !(t.x === dest.x && t.y === dest.y)) block[t.y * N + t.x] = 2;
+    }
+    const start = h.position.y * N + h.position.x, goal = dest.y * N + dest.x;
+    const dist = new Int16Array(N * N).fill(-1), prev = new Int32Array(N * N).fill(-1);
+    const buckets = [[start]]; dist[start] = 0;
+    const max = g.movementLeft || 0;
+    const NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 2], [1, -1, 2], [-1, 1, 2], [-1, -1, 2]];
+    for (let c = 0; c <= max; c++) {
+      const b = buckets[c]; if (!b) continue;
+      for (const i of b) {
+        if (dist[i] !== c) continue;
+        if (i === goal) {
+          const path = [];
+          for (let k = i; k !== -1; k = prev[k]) path.push({ x: k % N, y: (k / N) | 0 });
+          return { cost: c, path: path.reverse() };
+        }
+        const x = i % N, y = (i / N) | 0;
+        for (const [dx, dy, w] of NB) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+          const j = ny * N + nx, nc = c + w;
+          if (nc > max || block[j] === 2) continue;
+          if (!ghost && (block[j] === 1 || isWall(nx, ny))) continue;
+          if (dist[j] !== -1 && dist[j] <= nc) continue;
+          dist[j] = nc; prev[j] = i;
+          (buckets[nc] = buckets[nc] || []).push(j);
+        }
+      }
+    }
+    return null;
+  }
+
+  let pathCache = { key: '', res: null };
+  function drawHover(t) {
+    const g = window.game, r = window.renderer;
+    if (!hover || !g || !r || isWall(hover.x, hover.y) || r.moveAnim) return;
+    const mode = g.actionMode;
+    const inMove = mode === 'move' && (r.highlightMove || []).some(c => c.x === hover.x && c.y === hover.y);
+    const px = hover.x * cs, py = hover.y * cs;
+
+    if (inMove) {
+      const h = g.currentHero;
+      const key = `${hover.x},${hover.y},${h && h.position && h.position.x},${h && h.position && h.position.y},${g.movementLeft}`;
+      if (pathCache.key !== key) pathCache = { key, res: computePath(hover) };
+      const res = pathCache.res;
+      if (res && res.path.length > 1) {
+        const pts = res.path.map(p => [p.x * cs + cs / 2, p.y * cs + cs / 2]);
+        // trait pointillé qui avance vers la destination
+        ctx.save();
+        ctx.strokeStyle = 'rgba(190,230,255,0.85)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.setLineDash([2, 7]); ctx.lineDashOffset = -(t / 40) % 9;
+        ctx.shadowColor = 'rgba(80,180,255,0.9)'; ctx.shadowBlur = 6;
+        ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+        ctx.restore();
+        // une pastille par case traversée
+        ctx.fillStyle = 'rgba(200,235,255,0.9)';
+        for (let i = 1; i < pts.length - 1; i++) { ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], 2.6, 0, Math.PI * 2); ctx.fill(); }
+      }
+      cellGlow(px, py, '130,205,255', t);
+      if (res) {                            // coût du déplacement au-dessus de la case
+        const label = `−${res.cost} PM`;
+        ctx.font = 'bold 11px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const w = ctx.measureText(label).width + 10, lx = px + cs / 2, ly = py - 9;
+        ctx.fillStyle = 'rgba(8,20,35,0.88)';
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(lx - w / 2, ly - 8, w, 16, 8); else ctx.rect(lx - w / 2, ly - 8, w, 16); ctx.fill();
+        ctx.strokeStyle = 'rgba(130,205,255,0.8)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#d6efff'; ctx.fillText(label, lx, ly + 0.5);
+      }
+      return;
+    }
+    const rgb = mode === 'attack' ? '255,120,100' : mode === 'spell' ? '205,150,255' : '255,255,255';
+    cellGlow(px, py, rgb, t, mode ? 1 : 0.6);
+  }
+  function cellGlow(px, py, rgb, t, strength = 1) {
+    const k = reduce ? 0.5 : (Math.sin(t / 260) + 1) / 2;
+    ctx.fillStyle = `rgba(${rgb},${(0.10 * strength).toFixed(3)})`;
+    ctx.fillRect(px, py, cs, cs);
+    ctx.save();
+    ctx.strokeStyle = `rgba(${rgb},${((0.6 + 0.35 * k) * strength).toFixed(3)})`;
+    ctx.lineWidth = 2; ctx.shadowColor = `rgba(${rgb},0.9)`; ctx.shadowBlur = 8 * strength;
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(px + 2, py + 2, cs - 4, cs - 4, 5); else ctx.rect(px + 2, py + 2, cs - 4, cs - 4);
+    ctx.stroke(); ctx.restore();
+  }
+
+  // ── Déplacement animé : le héros glisse case par case le long de son chemin ──
+  // On enveloppe moveHero (aucune règle ne change) : chemin calculé juste avant, puis animation
+  // de la position affichée (renderer.moveAnim), la position réelle étant déjà la destination.
+  const STEP_MS = 85;
+  if (typeof GameState !== 'undefined' && !reduce) {
+    const orig = GameState.prototype.moveHero;
+    GameState.prototype.moveHero = function (tx, ty) {
+      const h = this.currentHero;
+      const res = this === window.game && h && h.position ? computePath({ x: tx, y: ty }) : null;
+      const ok = orig.call(this, tx, ty);
+      if (ok && res && res.path.length > 1 && h.position && h.position.x === tx && h.position.y === ty && window.renderer) {
+        window.renderer.moveAnim = { hero: h, path: res.path, t0: performance.now(), pos: res.path[0] };
+      }
+      return ok;
+    };
+  }
+  function stepAnim(t) {
+    const r = window.renderer, a = r && r.moveAnim;
+    if (!a) return false;
+    const k = (t - a.t0) / STEP_MS, last = a.path.length - 1;
+    if (k >= last || !a.hero.isAlive || !a.hero.position) { r.moveAnim = null; r.render(); return false; }
+    const i = Math.floor(Math.max(0, k)), f = Math.max(0, k) - i;
+    const e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;   // easeInOut par case
+    const p0 = a.path[i], p1 = a.path[i + 1];
+    a.pos = { x: p0.x + (p1.x - p0.x) * e, y: p0.y + (p1.y - p0.y) * e - Math.sin(f * Math.PI) * 0.08 };
+    r.render();
+    return true;
+  }
+
+  // ── Chiffres flottants : dégâts en rouge, soins en vert (d'après les PV d'une image à l'autre) ──
+  const floats = [], lastHp = new Map();
+  function sampleHp(t) {
+    const g = window.game;
+    for (const p of g.players) for (const h of p.heroes) {
+      if (!h) continue;
+      const id = h.instanceId || h.id, hp = Math.round(h.currentHP || 0), max = h.maxHP || 0;
+      const pos = h.position ? { x: h.position.x, y: h.position.y } : null;
+      const prev = lastHp.get(id);
+      if (prev) {
+        const at = pos || prev.pos;
+        const dmg  = prev.hp - hp - Math.max(0, prev.max - max);
+        const heal = hp - prev.hp - Math.max(0, max - prev.max);  // achat d'un objet de PV : pas un soin
+        if (at && dmg >= 1)  addFloat(at, `−${dmg}`, '#ff5a5a', t, id);
+        else if (at && heal >= 1) addFloat(at, `+${heal}`, '#5dfa9a', t, id);
+      }
+      lastHp.set(id, { hp, max, pos: pos || (prev && prev.pos) });
+    }
+  }
+  function addFloat(pos, text, color, t, id) {
+    const stack = floats.filter(f => f.id === id && t - f.born < 450).length;
+    floats.push({ x: pos.x * cs + cs / 2, y: pos.y * cs + 4 - stack * 16, text, color, born: t, id });
+  }
+  function drawFloats(t) {
+    const LIFE = 1300;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i], k = (t - f.born) / LIFE;
+      if (k >= 1) { floats.splice(i, 1); continue; }
+      const pop = k < 0.12 ? 0.7 + (k / 0.12) * 0.5 : k < 0.2 ? 1.2 - ((k - 0.12) / 0.08) * 0.2 : 1;
+      const a = k < 0.65 ? 1 : 1 - (k - 0.65) / 0.35;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(f.x, f.y - k * 24);
+      ctx.scale(pop, pop);
+      ctx.font = '900 15px "Segoe UI", sans-serif';
+      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineJoin = 'round';
+      ctx.strokeText(f.text, 0, 0);
+      ctx.fillStyle = f.color; ctx.fillText(f.text, 0, 0);
+      ctx.restore();
+    }
+  }
+
   function drawActive(t) {
     const h = window.game && window.game.currentHero;
     if (!h || !h.isAlive || !h.position) return;
-    const cx = h.position.x * cs + cs / 2, cy = h.position.y * cs + cs / 2 - 1;
+    const hp = window.renderer ? window.renderer.heroDrawPos(h) : h.position;
+    const cx = hp.x * cs + cs / 2, cy = hp.y * cs + cs / 2 - 1;
     const rgb = h.playerIdx === 0 ? '0,210,255' : '255,107,53';
     const k = reduce ? 0.5 : (Math.sin(t / 420) + 1) / 2;
     ctx.save();
@@ -128,18 +312,24 @@
     requestAnimationFrame(frame);
     const screen = document.getElementById('game-screen');
     if (!screen || !screen.classList.contains('active') || !window.game || window.game.phase !== 'playing') {
-      if (!cleared) { ctx.clearRect(0, 0, SIZE, SIZE); cleared = true; sparks.length = motes.length = 0; }
+      if (!cleared) { ctx.clearRect(0, 0, SIZE, SIZE); cleared = true; sparks.length = motes.length = floats.length = 0; }
+      if (window.game && window.game.phase !== 'playing') lastHp.clear();
       return;
     }
-    if (t - last < 33) return;              // ~30 images/s
+    // glissement d'un déplacement : à chaque image (fluide) ; le reste à ~30 images/s
+    const animating = stepAnim(t);
+    if (!animating && t - last < 33) return;
     last = t;
     cleared = false;
     align();
+    sampleHp(t);
     ctx.clearRect(0, 0, SIZE, SIZE);
-    if (reduce) { drawActive(0); return; }
+    if (reduce) { drawHover(t); drawActive(0); drawFloats(t); return; }
     drawHeal(t);
     drawGold(t);
+    drawHover(t);
     drawActive(t);
+    drawFloats(t);
   }
 
   // Journal de combat repliable (flèche dans son en-tête ; état mémorisé dans localStorage)
@@ -166,6 +356,6 @@
 
   window.addEventListener('DOMContentLoaded', () => {
     initLogToggle();
-    if (init()) requestAnimationFrame(frame);
+    if (init()) { initHover(); requestAnimationFrame(frame); }
   });
 })();
