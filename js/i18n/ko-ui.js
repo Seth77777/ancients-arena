@@ -21,6 +21,11 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     '📜 Historique': '📜 전적',
     '📖 Règles du jeu': '📖 게임 규칙',
     '🗒 Patch Notes': '🗒 패치 노트 (프랑스어)',
+    // Effets du draft (bannière de tour, transition de phase)
+    'Bannissement': '밴',
+    'Sélection': '선택',
+    'Les bans sont terminés': '밴 종료',
+    'Phase de sélection': '선택 단계',
     // Menu en cartes (icône et libellé séparés)
     'Draft (Local)': '드래프트 (로컬)',
     'Jouer en ligne': '온라인 플레이',
@@ -45,6 +50,8 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'BANNI': '밴됨',
     'Rôle pris': '역할 중복',
     'Choisissez une rune pour': '룬 선택 —',
+    'Masquer le journal': '로그 숨기기',
+    'Afficher le journal': '로그 보기',
     'Confirmer': '확인',
     'Annuler': '취소',
 

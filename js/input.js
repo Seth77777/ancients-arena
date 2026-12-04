@@ -157,28 +157,56 @@ class InputHandler {
     const heroType = HERO_TYPES[typeId];
     document.getElementById('rune-modal-hero-name').textContent = heroType?.name || typeId;
 
+    // Colonne héros : portrait plein cadre, nom, rôle (couleur du rôle)
+    const modal = document.getElementById('rune-modal');
+    modal.style.setProperty('--rc', heroType?.colorStroke || '#f7c948');
+    const pIdx = this.game.draftCurrentPlayer?.();
+    modal.style.setProperty('--pc', pIdx === 1 ? '255,107,53' : '0,210,255');
+    const art = document.getElementById('rune-modal-hero-art');
+    art.style.backgroundImage = heroType?.portrait ? `url('${heroType.portrait}')` : '';
+    art.classList.toggle('no-art', !heroType?.portrait);
+    document.getElementById('rune-modal-hero-title').textContent = heroType?.name || typeId;
+    document.getElementById('rune-modal-hero-role').textContent  = heroType?.role || '';
+
+    const runeIcon = (rune, cls) => rune.img
+      ? `<img src="${rune.img}" class="${cls}-img" alt="${rune.name}" onerror="this.style.display='none';this.nextElementSibling.style.display=''"><span class="${cls}-icon" style="display:none">${rune.icon}</span>`
+      : `<div class="${cls}-icon">${rune.icon}</div>`;
+
+    // Aperçu de la rune choisie sous le portrait
+    const chosen = document.getElementById('rune-modal-chosen');
+    const showChosen = rune => {
+      chosen.classList.toggle('filled', !!rune);
+      chosen.innerHTML = rune
+        ? `<div class="rmc-icon">${runeIcon(rune, 'rmc')}</div><div class="rmc-text"><div class="rmc-name">${rune.name}</div><div class="rmc-desc">${rune.desc}</div></div>`
+        : `<div class="rmc-icon rmc-empty" aria-hidden="true">?</div>`;
+    };
+    showChosen(null);
+
     const grid = document.getElementById('rune-modal-grid');
     grid.innerHTML = '';
     let selectedRuneId = null;
+    const sfx = n => { try { window.SFX?.play(n); } catch (e) { /* ignoré */ } };
 
-    RUNE_LIST.forEach(rune => {
+    RUNE_LIST.forEach((rune, i) => {
       const card = document.createElement('div');
       card.className = 'rune-card';
-      const _runeIconHtml = rune.img
-        ? `<img src="${rune.img}" class="rune-card-img" alt="${rune.name}" onerror="this.style.display='none';this.nextElementSibling.style.display=''"><span class="rune-card-icon" style="display:none">${rune.icon}</span>`
-        : `<div class="rune-card-icon">${rune.icon}</div>`;
+      card.style.setProperty('--i', i);
       card.innerHTML = `
-        ${_runeIconHtml}
+        <div class="rune-card-orb">${runeIcon(rune, 'rune-card')}</div>
         <div class="rune-card-name">${rune.name}</div>
         <div class="rune-card-desc">${rune.desc}</div>`;
+      card.addEventListener('mouseenter', () => { if (!card.classList.contains('selected')) sfx('tick'); });
       card.addEventListener('click', () => {
         grid.querySelectorAll('.rune-card').forEach(c => c.classList.remove('selected'));
         card.classList.add('selected');
         selectedRuneId = rune.id;
+        showChosen(rune);
+        sfx('pick');
         document.getElementById('rune-modal-confirm').disabled = false;
       });
       grid.appendChild(card);
     });
+    grid.scrollTop = 0;
 
     const confirmBtn = document.getElementById('rune-modal-confirm');
     confirmBtn.disabled = true;

@@ -14,13 +14,16 @@
   const root = document.documentElement;
   const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   const canFull = () => !!(root.requestFullscreen || root.webkitRequestFullscreen);
+  // Renvoie une promesse : true si le plein écran a été obtenu.
   const enter = () => {
     const req = root.requestFullscreen || root.webkitRequestFullscreen;
-    if (!req || isFull()) return;
+    if (!req) return Promise.resolve(false);
+    if (isFull()) return Promise.resolve(true);
     try {
       const p = req.call(root, { navigationUI: 'hide' });
-      if (p && p.catch) p.catch(() => { /* refusé : on reste en fenêtre */ });
-    } catch (e) { /* ignoré */ }
+      if (p && p.then) return p.then(() => true, () => false);  // refusé : on reste en fenêtre
+      return new Promise(r => setTimeout(() => r(isFull()), 300));  // ancienne API webkit sans promesse
+    } catch (e) { return Promise.resolve(false); }
   };
   const exit = () => {
     const ex = document.exitFullscreen || document.webkitExitFullscreen;
@@ -34,13 +37,17 @@
     btn.title = isFull() ? 'Quitter le plein écran' : 'Plein écran';
   };
 
-  // 1re interaction : plein écran automatique (une fois par chargement de page)
-  let triedAuto = false;
-  const firstInteraction = e => {
-    if (triedAuto) return;
-    triedAuto = true;
-    if (e.target && e.target.closest && e.target.closest('#fullscreen-toggle')) return;  // le bouton gère lui-même
-    if (auto) enter();
+  // Interactions : plein écran automatique. Le navigateur peut refuser la 1re demande (ex. juste
+  // après un rafraîchissement, ou sur pointerdown) : on réessaie aux interactions suivantes
+  // jusqu'à réussite. Une fois obtenu (ou si le joueur clique le bouton), on arrête : quitter
+  // avec Échap ne relance pas le plein écran au clic suivant.
+  let autoDone = false, pending = false;
+  const onInteraction = e => {
+    if (autoDone || pending || !auto) return;
+    if (e.target && e.target.closest && e.target.closest('#fullscreen-toggle')) { autoDone = true; return; }  // le bouton gère lui-même
+    if (isFull()) { autoDone = true; return; }
+    pending = true;
+    enter().then(ok => { pending = false; if (ok) autoDone = true; });
   };
 
   window.addEventListener('DOMContentLoaded', () => {
@@ -58,7 +65,7 @@
     if (host) host.insertBefore(btn, host.firstChild);
     else { btn.classList.add('fullscreen-alone'); document.body.appendChild(btn); }
     paint();
-    ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, firstInteraction, { capture: true }));
+    ['pointerdown', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, onInteraction, { capture: true }));
     document.addEventListener('fullscreenchange', paint);
     document.addEventListener('webkitfullscreenchange', paint);
   });

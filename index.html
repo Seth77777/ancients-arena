@@ -147,7 +147,10 @@
             <canvas id="game-canvas" width="1020" height="1020"></canvas>
           </div>
           <div id="log-panel">
-            <div id="combat-log-label">⚔ COMBAT</div>
+            <div id="combat-log-head">
+              <div id="combat-log-label">⚔ COMBAT</div>
+              <button id="log-toggle" type="button" title="Masquer le journal" aria-label="Masquer le journal">›</button>
+            </div>
             <div id="combat-log"></div>
           </div>
         </div>
@@ -155,8 +158,11 @@
         <!-- Boutique overlay (couvre la carte) -->
         <div id="shop-overlay">
           <div id="shop-left">
-            <div id="shop-hero-name"></div>
-            <div id="shop-hero-gold"></div>
+            <div id="shop-hero-banner">
+              <div id="shop-hero-art"></div>
+              <div id="shop-hero-name"></div>
+              <div id="shop-hero-gold"></div>
+            </div>
             <div class="shop-bar-row">
               <span class="shop-bar-lbl">❤</span>
               <div class="shop-bar-bg"><div id="shop-bar-hp" class="shop-bar-fill shop-hp-fill"></div></div>
@@ -194,8 +200,11 @@
       <!-- Barre d'action -->
       <div id="action-panel">
         <div id="current-hero-info">
-          <div id="hero-name-display">—</div>
-          <div id="hero-stats-display"></div>
+          <div id="current-hero-portrait"></div>
+          <div id="current-hero-text">
+            <div id="hero-name-display">—</div>
+            <div id="hero-stats-display"></div>
+          </div>
         </div>
         <div id="hero-actions">
           <button id="btn-move"     class="action-btn">Déplacer</button>
@@ -206,7 +215,7 @@
         </div>
         <div id="action-counter" style="display:flex;align-items:center;justify-content:space-between;">
           <span id="action-counter-text">Actions: 0/30 | PM: 0</span>
-          <button id="btn-forfeit" class="action-btn forfeit-btn">🏳 Abandonner</button>
+          <button id="btn-forfeit" class="action-btn forfeit-btn" title="Abandonner">🏳 Abandonner</button>
         </div>
       </div>
 
@@ -433,9 +442,23 @@
   ════════════════════════════════════════════ -->
   <div id="rune-modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;align-items:center;justify-content:center;">
     <div id="rune-modal">
-      <div id="rune-modal-title">Choisissez une rune pour <span id="rune-modal-hero-name"></span></div>
-      <div id="rune-modal-grid"></div>
-      <button id="rune-modal-confirm" class="action-btn" disabled>Confirmer</button>
+      <!-- Colonne gauche : le héros choisi + la rune sélectionnée -->
+      <div id="rune-modal-hero">
+        <div id="rune-modal-hero-art"></div>
+        <div id="rune-modal-hero-info">
+          <div id="rune-modal-hero-title"></div>
+          <div id="rune-modal-hero-role"></div>
+        </div>
+        <div id="rune-modal-chosen"></div>
+      </div>
+      <!-- Colonne droite : les runes -->
+      <div id="rune-modal-main">
+        <div id="rune-modal-title">Choisissez une rune pour <span id="rune-modal-hero-name"></span></div>
+        <div id="rune-modal-grid"></div>
+        <div id="rune-modal-footer">
+          <button id="rune-modal-confirm" class="action-btn" disabled>Confirmer</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -455,6 +478,10 @@
   <script defer src="js/online.js"></script>
   <script defer src="js/main.js"></script>
   <script defer src="js/music.js"></script>
+  <script defer src="js/sfx.js"></script>
+  <script defer src="js/draft-fx.js"></script>
+  <script defer src="js/game-fx.js"></script>
+  <script defer src="js/map-fx.js"></script>
   <script defer src="js/fullscreen.js"></script>
 </body>
 </html>

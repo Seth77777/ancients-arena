@@ -87,33 +87,41 @@ class Renderer {
       .filter(b => b.bannerIdx === playerIdx)
       .map(b => b.id);
 
+    // Prochain emplacement à remplir (mis en évidence)
+    const nextBan = d.phase === 'ban' && BAN_ORDER[d.banned.size] === playerIdx ? myBans.length : -1;
+
     for (let i = 0; i < 3; i++) {
       const slot = document.createElement('div');
       slot.className = 'draft-slot ban-slot';
       if (myBans[i]) {
         const t = HERO_TYPES[myBans[i]];
-        slot.style.borderColor  = '#e74c3c';
-        slot.style.padding      = '0';
-        slot.style.position     = 'relative';
-        if (t.portrait) {
-          slot.style.backgroundImage    = `url('${t.portrait}')`;
-          slot.style.backgroundSize     = 'cover';
-          slot.style.backgroundPosition = 'center top';
-        } else {
-          slot.style.background = t.colorFill;
-        }
+        slot.classList.add('ds-filled');
         slot.innerHTML = `
-          <div style="position:absolute;inset:0;background:rgba(0,0,0,0.45);"></div>
-          <div style="position:relative;z-index:1;padding:0 6px;font-weight:bold;font-size:0.72rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.name}</div>`;
+          ${this._slotArt(t)}
+          <div class="ds-shade"></div>
+          <div class="ds-info"><div class="ds-name">${t.name}</div></div>
+          <div class="ds-ban-badge" aria-hidden="true">✕</div>`;
+      } else {
+        slot.classList.add('ds-empty');
+        if (i === nextBan) slot.classList.add('ds-next');
+        slot.innerHTML = `<span class="ds-empty-icon" aria-hidden="true">⊘</span>`;
       }
       el.appendChild(slot);
     }
   }
 
+  // Portrait plein cadre d'un emplacement (ou couleur du rôle sans portrait)
+  _slotArt(t) {
+    return t.portrait
+      ? `<div class="ds-art" style="background-image:url('${t.portrait}')"></div>`
+      : `<div class="ds-art" style="background:${t.colorFill}"></div>`;
+  }
+
   _renderPickSlots(playerIdx, el, d) {
     el.innerHTML = '';
     const myPicks = d.picks[playerIdx];
-    const color = playerIdx === 0 ? '#00d2ff' : '#ff6b35';
+    const seq = PICK_SEQUENCE[d.pickRound];
+    const nextPick = d.phase === 'pick' && seq && seq.p === playerIdx ? myPicks.length : -1;
     for (let i = 0; i < 5; i++) {
       const slot = document.createElement('div');
       slot.className = 'draft-slot pick-slot';
@@ -121,23 +129,19 @@ class Renderer {
         const t = HERO_TYPES[myPicks[i]];
         const _runeId  = d.runeSelections?.[myPicks[i]];
         const _runeDef = _runeId && typeof RUNES !== 'undefined' ? RUNES[_runeId] : null;
-        slot.style.borderColor = color;
-        slot.style.padding     = '0';
-        slot.style.position    = 'relative';
-        if (t.portrait) {
-          slot.style.backgroundImage    = `url('${t.portrait}')`;
-          slot.style.backgroundSize     = 'cover';
-          slot.style.backgroundPosition = 'center top';
-        } else {
-          slot.style.background = t.colorFill;
-        }
+        slot.classList.add('ds-filled');
+        slot.style.setProperty('--rc', t.colorStroke);
         slot.innerHTML = `
-          <div style="position:absolute;inset:0;background:rgba(0,0,0,0.38);"></div>
-          <div style="position:relative;z-index:1;padding:0 6px;font-weight:bold;font-size:0.72rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.name}</div>
-          <small style="position:relative;z-index:1;padding:0 6px;font-size:0.65rem;color:rgba(255,255,255,0.65);">${t.role}</small>
+          ${this._slotArt(t)}
+          <div class="ds-shade"></div>
+          <div class="ds-info"><div class="ds-name">${t.name}</div><div class="ds-role">${t.role}</div></div>
           ${_runeDef ? (_runeDef.img
-            ? `<img src="${_runeDef.img}" class="pick-slot-rune" title="${_runeDef.name}" style="width:16px;height:16px;object-fit:contain;" onerror="this.outerHTML='<span class=pick-slot-rune title=${_runeDef.name}>${_runeDef.icon}</span>'">`
+            ? `<img src="${_runeDef.img}" class="pick-slot-rune" title="${_runeDef.name}" onerror="this.outerHTML='<span class=pick-slot-rune title=${_runeDef.name}>${_runeDef.icon}</span>'">`
             : `<span class="pick-slot-rune" title="${_runeDef.name}">${_runeDef.icon}</span>`) : ''}`;
+      } else {
+        slot.classList.add('ds-empty');
+        if (i === nextPick) slot.classList.add('ds-next');
+        slot.innerHTML = `<span class="ds-empty-num" aria-hidden="true">${i + 1}</span>`;
       }
       el.appendChild(slot);
     }
@@ -180,21 +184,28 @@ class Renderer {
         const card = document.createElement('div');
         card.className   = 'pool-hero-card';
         card.dataset.typeId = typeId;
+        card.style.setProperty('--rc', t.colorStroke);
+        if (!t.portrait) card.classList.add('pool-no-art');
+        const art = t.portrait
+          ? `<div class="phc-portrait"><img src="${t.portrait}" alt="${t.name}" loading="lazy"></div>`
+          : `<div class="phc-placeholder" aria-hidden="true">?</div>`;
 
         if (banned) {
           card.classList.add('pool-banned');
-          card.innerHTML = `<div class="phc-name">${t.name}</div><div class="phc-banned">BANNI</div>`;
+          card.innerHTML = `${art}
+            <div class="phc-name">${t.name}</div><div class="phc-banned">BANNI</div>
+            <div class="phc-ban-x" aria-hidden="true"></div>`;
         } else if (pickedBy !== -1) {
           card.classList.add(`pool-picked-p${pickedBy + 1}`);
-          card.style.borderColor = pickedBy === 0 ? '#00d2ff' : '#ff6b35';
-          card.innerHTML = `<div class="phc-name" style="color:${t.colorStroke}">${t.name}</div><div class="phc-picked">J${pickedBy + 1}</div>`;
+          card.innerHTML = `${art}
+            <div class="phc-name">${t.name}</div><div class="phc-picked">J${pickedBy + 1}</div>`;
         } else if (roleBlocked) {
           card.classList.add('pool-role-blocked');
-          card.innerHTML = `<div class="phc-name">${t.name}</div><div class="phc-role-blocked">Rôle pris</div>`;
+          card.innerHTML = `${art}
+            <div class="phc-name">${t.name}</div><div class="phc-role-blocked">Rôle pris</div>`;
         } else {
-          card.innerHTML = `
-            ${t.portrait ? `<div class="phc-portrait"><img src="${t.portrait}" alt="${t.name}"></div>` : ''}
-            <div class="phc-name" style="color:${t.colorStroke}">${t.name}</div>`;
+          card.innerHTML = `${art}
+            <div class="phc-name">${t.name}</div>`;
         }
         grid.appendChild(card);
       });
@@ -207,10 +218,199 @@ class Renderer {
   // GAME — CANVAS
   // ============================================================
 
+  // ── Décor fixe de la carte, dessiné une seule fois puis recopié à chaque rendu ──
+  // Sol en dalles de pierre (légères variations par case), murs en blocs avec relief et ombre
+  // portée, zone à gold dorée (centre plus clair + emblème), zones de soin vertes bordées de la
+  // couleur de leur équipe. Purement visuel : aucune règle ne dépend de ce dessin.
+  _terrain() {
+    if (this._terrainCanvas) return this._terrainCanvas;
+    const cs = CELL_SIZE, N = MAP_SIZE;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = cs * N;
+    const c = cv.getContext('2d');
+    const hash = (x, y, s = 0) => {        // pseudo-aléatoire stable par case
+      let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
+      h = (h ^ (h >>> 13)) * 1274126177 | 0;
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+    };
+    const healOwner = new Map();
+    HEAL_ZONES.forEach(h => h.cells.forEach(p => healOwner.set(`${p.x},${p.y}`, h.playerIdx)));
+
+    // 1. Dalles du sol
+    for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) {
+      if (isWall(x, y)) continue;
+      const px = x * cs, py = y * cs, key = `${x},${y}`;
+      const v = hash(x, y);
+      let base;
+      if (ZONE_CENTER_CELL_SET.has(key))   base = `hsl(44, 62%, ${30 + v * 5}%)`;
+      else if (ZONE_CELL_SET.has(key))     base = `hsl(42, 48%, ${21 + v * 4}%)`;
+      else if (healOwner.has(key))         base = `hsl(158, 24%, ${13 + v * 3}%)`;
+      else                                 base = `hsl(222, 26%, ${12.5 + v * 3.5}%)`;
+      c.fillStyle = base;
+      c.fillRect(px, py, cs, cs);
+      // Grain de la pierre : quelques taches claires / sombres
+      for (let i = 0; i < 3; i++) {
+        const sx = px + 3 + hash(x, y, i + 1) * (cs - 6), sy = py + 3 + hash(x, y, i + 7) * (cs - 6);
+        c.fillStyle = i % 2 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.12)';
+        c.beginPath(); c.arc(sx, sy, 1 + hash(x, y, i + 13) * 2.2, 0, Math.PI * 2); c.fill();
+      }
+      // Zone de soin : mousse (petites touffes vertes) au lieu des fissures
+      if (healOwner.has(key)) {
+        for (let i = 0; i < 4; i++) {
+          const mx = px + 4 + hash(x, y, 50 + i) * (cs - 8), my = py + 4 + hash(x, y, 60 + i) * (cs - 8);
+          c.fillStyle = `rgba(${90 + i * 15},${190 + i * 10},120,${0.10 + hash(x, y, 70 + i) * 0.12})`;
+          c.beginPath(); c.arc(mx, my, 1.5 + hash(x, y, 80 + i) * 2.5, 0, Math.PI * 2); c.fill();
+        }
+      } else if (v > 0.86) {               // fissure occasionnelle
+        c.strokeStyle = 'rgba(0,0,0,0.28)'; c.lineWidth = 1;
+        const ax = px + 6 + hash(x, y, 21) * 10, ay = py + 6 + hash(x, y, 22) * 10;
+        c.beginPath(); c.moveTo(ax, ay);
+        c.lineTo(ax + 6 + hash(x, y, 23) * 6, ay + 4 + hash(x, y, 24) * 5);
+        c.lineTo(ax + 9 + hash(x, y, 25) * 8, ay + 12 + hash(x, y, 26) * 6);
+        c.stroke();
+      }
+      // Biseau : arête claire en haut/à gauche, joint sombre en bas/à droite
+      c.fillStyle = 'rgba(255,255,255,0.05)';
+      c.fillRect(px, py, cs, 1); c.fillRect(px, py, 1, cs);
+      c.fillStyle = 'rgba(0,0,0,0.38)';
+      c.fillRect(px, py + cs - 1, cs, 1); c.fillRect(px + cs - 1, py, 1, cs);
+    }
+
+    // Zones de soin : un seul contour lumineux autour de chaque zone (couleur de l'équipe),
+    // un voile vert plus dense vers le centre, et un emblème de soin au milieu
+    HEAL_ZONES.forEach(hz => {
+      const inZ = new Set(hz.cells.map(p => `${p.x},${p.y}`));
+      const xs = hz.cells.map(p => p.x), ys = hz.cells.map(p => p.y);
+      const x0 = Math.min(...xs) * cs, y0 = Math.min(...ys) * cs;
+      const x1 = (Math.max(...xs) + 1) * cs, y1 = (Math.max(...ys) + 1) * cs;
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      const rgb = hz.playerIdx === 0 ? '0,210,255' : '255,107,53';
+      // voile vert radial, limité aux cases de la zone
+      c.save();
+      c.beginPath(); hz.cells.forEach(p => c.rect(p.x * cs, p.y * cs, cs, cs)); c.clip();
+      const rg = c.createRadialGradient(mx, my, 0, mx, my, Math.max(x1 - x0, y1 - y0) * 0.7);
+      rg.addColorStop(0, 'rgba(70,220,140,0.20)'); rg.addColorStop(1, 'rgba(70,220,140,0.02)');
+      c.fillStyle = rg; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+      // lueur intérieure le long du bord, à la couleur de l'équipe
+      const edge = (ax, ay, bx, by, dx, dy) => {
+        const g = c.createLinearGradient(ax, ay, ax + dx * 9, ay + dy * 9);
+        g.addColorStop(0, `rgba(${rgb},0.22)`); g.addColorStop(1, `rgba(${rgb},0)`);
+        c.fillStyle = g;
+        c.fillRect(Math.min(ax, bx, ax + dx * 9), Math.min(ay, by, ay + dy * 9),
+                   Math.abs(bx - ax) || 9, Math.abs(by - ay) || 9);
+      };
+      hz.cells.forEach(p => {
+        const px = p.x * cs, py = p.y * cs;
+        if (!inZ.has(`${p.x},${p.y - 1}`)) edge(px, py, px + cs, py, 0, 1);
+        if (!inZ.has(`${p.x},${p.y + 1}`)) edge(px, py + cs, px + cs, py + cs, 0, -1);
+        if (!inZ.has(`${p.x - 1},${p.y}`)) edge(px, py, px, py + cs, 1, 0);
+        if (!inZ.has(`${p.x + 1},${p.y}`)) edge(px + cs, py, px + cs, py + cs, -1, 0);
+      });
+      c.restore();
+      // contour : seulement les bords qui donnent hors de la zone
+      c.save();
+      c.strokeStyle = `rgba(${rgb},0.85)`;
+      c.shadowColor = `rgba(${rgb},0.9)`; c.shadowBlur = 6;
+      c.lineWidth = 2; c.lineCap = 'round';
+      c.beginPath();
+      hz.cells.forEach(p => {
+        const px = p.x * cs + 1, py = p.y * cs + 1, e = cs - 2;
+        if (!inZ.has(`${p.x},${p.y - 1}`)) { c.moveTo(px - 1, py); c.lineTo(px + e + 1, py); }
+        if (!inZ.has(`${p.x},${p.y + 1}`)) { c.moveTo(px - 1, py + e); c.lineTo(px + e + 1, py + e); }
+        if (!inZ.has(`${p.x - 1},${p.y}`)) { c.moveTo(px, py - 1); c.lineTo(px, py + e + 1); }
+        if (!inZ.has(`${p.x + 1},${p.y}`)) { c.moveTo(px + e, py - 1); c.lineTo(px + e, py + e + 1); }
+      });
+      c.stroke();
+      c.restore();
+      // emblème : croix arrondie dans un cercle
+      const R = Math.min(x1 - x0, y1 - y0) * 0.22;
+      c.save();
+      c.translate(mx, my);
+      c.strokeStyle = 'rgba(150,255,190,0.30)'; c.fillStyle = 'rgba(150,255,190,0.14)'; c.lineWidth = 2;
+      c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.stroke();
+      const a = R * 0.62, b = R * 0.2;
+      c.beginPath();
+      if (c.roundRect) { c.roundRect(-b, -a, 2 * b, 2 * a, b); c.roundRect(-a, -b, 2 * a, 2 * b, b); }
+      else { c.rect(-b, -a, 2 * b, 2 * a); c.rect(-a, -b, 2 * a, 2 * b); }
+      c.fill();
+      c.restore();
+    });
+
+    // 2. Ombres portées des murs sur le sol (en bas et à droite)
+    for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) {
+      if (!isWall(x, y)) continue;
+      const px = x * cs, py = y * cs;
+      if (y + 1 < N && !isWall(x, y + 1)) {
+        const g = c.createLinearGradient(0, py + cs, 0, py + cs + 11);
+        g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = g; c.fillRect(px, py + cs, cs, 11);
+      }
+      if (x + 1 < N && !isWall(x + 1, y)) {
+        const g = c.createLinearGradient(px + cs, 0, px + cs + 7, 0);
+        g.addColorStop(0, 'rgba(0,0,0,0.4)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = g; c.fillRect(px + cs, py, 7, cs);
+      }
+    }
+
+    // 3. Murs : dessus éclairé + face avant sombre (relief), contour seulement vers le sol
+    const FRONT = 8;
+    for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) {
+      if (!isWall(x, y)) continue;
+      const px = x * cs, py = y * cs, v = hash(x, y, 40);
+      const openBelow = !isWall(x, y + 1) && y + 1 < N;
+      const topH = openBelow ? cs - FRONT : cs;
+      const g = c.createLinearGradient(0, py, 0, py + topH);
+      g.addColorStop(0, `hsl(218, 10%, ${50 + v * 6}%)`);
+      g.addColorStop(1, `hsl(218, 10%, ${40 + v * 5}%)`);
+      c.fillStyle = g; c.fillRect(px, py, cs, topH);
+      // Blocs de pierre sur le dessus (joint horizontal + vertical décalé)
+      c.fillStyle = 'rgba(0,0,0,0.18)';
+      c.fillRect(px, py + Math.floor(topH / 2), cs, 1);
+      c.fillRect(px + (y % 2 ? cs * 0.3 : cs * 0.65), py, 1, Math.floor(topH / 2));
+      c.fillRect(px + (y % 2 ? cs * 0.75 : cs * 0.2), py + Math.floor(topH / 2), 1, topH - Math.floor(topH / 2));
+      if (openBelow) {                       // face avant
+        const f = c.createLinearGradient(0, py + topH, 0, py + cs);
+        f.addColorStop(0, 'hsl(220, 14%, 27%)'); f.addColorStop(1, 'hsl(220, 16%, 18%)');
+        c.fillStyle = f; c.fillRect(px, py + topH, cs, FRONT);
+        c.fillStyle = 'rgba(255,255,255,0.10)'; c.fillRect(px, py + topH, cs, 1);
+      }
+      // Arêtes : claire en haut si le dessus est à découvert, sombre sur les côtés ouverts
+      if (!isWall(x, y - 1)) { c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(px, py, cs, 1.5); }
+      c.fillStyle = 'rgba(0,0,0,0.45)';
+      if (!isWall(x - 1, y)) c.fillRect(px, py, 1, cs);
+      if (!isWall(x + 1, y)) c.fillRect(px + cs - 1, py, 1, cs);
+    }
+
+    // 4. Emblème au centre de chaque zone à gold (soleil discret)
+    ZONES.forEach(z => {
+      const centers = z.cells.filter(p => ZONE_CENTER_CELL_SET.has(`${p.x},${p.y}`));
+      const pts = centers.length ? centers : z.cells;
+      if (!pts.length) return;
+      const cx = (Math.min(...pts.map(p => p.x)) + Math.max(...pts.map(p => p.x)) + 1) / 2 * cs;
+      const cy = (Math.min(...pts.map(p => p.y)) + Math.max(...pts.map(p => p.y)) + 1) / 2 * cs;
+      const R = cs * 1.15;
+      c.save();
+      c.translate(cx, cy);
+      c.strokeStyle = 'rgba(255,226,130,0.28)';
+      c.fillStyle   = 'rgba(255,226,130,0.16)';
+      c.lineWidth = 2;
+      c.beginPath(); c.arc(0, 0, R * 0.42, 0, Math.PI * 2); c.fill(); c.stroke();
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6, r1 = R * 0.55, r2 = i % 2 ? R * 0.78 : R;
+        c.beginPath(); c.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); c.lineTo(Math.cos(a) * r2, Math.sin(a) * r2); c.stroke();
+      }
+      c.restore();
+    });
+
+    this._terrainCanvas = cv;
+    return cv;
+  }
+
   render() {
     const ctx = this.ctx;
     const cs  = CELL_SIZE;
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.drawImage(this._terrain(), 0, 0);
 
     // Brown spots
     const _brownSet    = new Set(this.game.brownSpots.map(s => `${s.x},${s.y}`));
@@ -221,19 +421,8 @@ class Renderer {
       const px = x * cs, py = y * cs;
       const key = `${x},${y}`;
 
-      // Walls — solid grey, no other overlays
-      if (isWall(x, y)) {
-        ctx.fillStyle = '#6b7280';
-        ctx.fillRect(px, py, cs, cs);
-        ctx.strokeStyle = '#4b5563';
-        ctx.lineWidth   = 0.5;
-        ctx.strokeRect(px, py, cs, cs);
-        continue;
-      }
-
-      // Base
-      ctx.fillStyle = '#1a2035';
-      ctx.fillRect(px, py, cs, cs);
+      // Murs, sol, zone à gold et zones de soin : déjà dans le décor (_terrain)
+      if (isWall(x, y)) continue;
 
       // Glyphes de Shallah
       for (const g of this.game.glyphs) {
@@ -250,8 +439,17 @@ class Renderer {
 
       // Brown spots
       if (_brownSet.has(key)) {
-        ctx.fillStyle = 'rgba(140,75,20,0.75)';
-        ctx.fillRect(px, py, cs, cs);
+        // Terre retournée : tache brune arrondie avec mottes
+        ctx.fillStyle = 'rgba(120,64,18,0.85)';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(px + 2, py + 2, cs - 4, cs - 4, 7); else ctx.rect(px + 2, py + 2, cs - 4, cs - 4);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(70,35,8,0.7)';
+        [[0.3, 0.35, 3], [0.68, 0.3, 2.5], [0.5, 0.68, 3.2], [0.25, 0.72, 2]].forEach(([fx, fy, r]) => {
+          ctx.beginPath(); ctx.arc(px + cs * fx, py + cs * fy, r, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = 'rgba(200,140,70,0.25)';
+        ctx.fillRect(px + 4, py + 3, cs - 10, 1.5);
       }
 
       // Sylvia trees
@@ -374,22 +572,6 @@ class Renderer {
       }
 
 
-      // Zone à gold (centre de la zone plus foncé : il compte pour +25 % dans le partage)
-      if (ZONE_CELL_SET.has(key)) {
-        ctx.fillStyle = ZONE_CENTER_CELL_SET.has(key) ? 'rgba(212,172,13,0.55)' : 'rgba(212,172,13,0.35)';
-        ctx.fillRect(px, py, cs, cs);
-      }
-
-      // Zone de soin — teinte verte, bordée de la couleur de son équipe (ne soigne que celle-ci)
-      if (HEAL_ZONE_CELL_SET.has(key)) {
-        ctx.fillStyle = 'rgba(46,204,113,0.30)';
-        ctx.fillRect(px, py, cs, cs);
-        const _hz = healZoneAt({ x, y });
-        ctx.strokeStyle = _hz?.playerIdx === 0 ? 'rgba(0,210,255,0.6)' : 'rgba(255,107,53,0.6)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(px + 1.5, py + 1.5, cs - 3, cs - 3);
-      }
-
       // Move highlight
       if (this.highlightMove.some(c => c.x === x && c.y === y)) {
         ctx.fillStyle = 'rgba(52,152,219,0.35)';
@@ -471,10 +653,6 @@ class Renderer {
         }
       }
 
-      // Grid line
-      ctx.strokeStyle = '#2c3e50';
-      ctx.lineWidth   = 0.5;
-      ctx.strokeRect(px, py, cs, cs);
     }
 
     // Heroes
@@ -512,39 +690,60 @@ class Renderer {
     const ctx = this.ctx, cs = CELL_SIZE;
     const cx  = hero.position.x * cs + cs / 2;
     const cy  = hero.position.y * cs + cs / 2;
-    const r   = cs / 2 - 3;
+    const r   = cs / 2 - 4;
+    const pc  = hero.playerIdx === 0 ? '#00d2ff' : '#ff6b35';
 
-    // Player-color border
-    ctx.fillStyle = hero.playerIdx === 0 ? '#00d2ff' : '#ff6b35';
-    ctx.beginPath(); ctx.arc(cx, cy, r + 2, 0, Math.PI * 2); ctx.fill();
+    // Ombre au sol (ellipse sous le jeton)
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.78, r * 0.95, r * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Anneau à la couleur du joueur, cerclé de noir, avec léger éclat
+    ctx.save();
+    ctx.shadowColor = pc; ctx.shadowBlur = 6;
+    ctx.fillStyle = pc;
+    ctx.beginPath(); ctx.arc(cx, cy - 1, r + 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy - 1, r + 3, 0, Math.PI * 2); ctx.stroke();
 
     const portrait = this._portraits[hero.id];
     const hasPortrait = portrait && portrait.complete && portrait.naturalWidth > 0;
 
     if (hasPortrait) {
-      // Portrait clipped to circle
+      // Portrait clipped to circle (cadré sur le haut du visage)
       ctx.save();
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
-      ctx.drawImage(portrait, cx - r, cy - r, r * 2, r * 2);
+      ctx.beginPath(); ctx.arc(cx, cy - 1, r, 0, Math.PI * 2); ctx.clip();
+      const iw = portrait.naturalWidth, ih = portrait.naturalHeight, side = Math.min(iw, ih);
+      ctx.drawImage(portrait, (iw - side) / 2, Math.max(0, ih * 0.04), side, side, cx - r, cy - 1 - r, r * 2, r * 2);
+      // reflet léger en haut
+      const gl = ctx.createLinearGradient(0, cy - 1 - r, 0, cy - 1);
+      gl.addColorStop(0, 'rgba(255,255,255,0.18)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gl; ctx.fillRect(cx - r, cy - 1 - r, r * 2, r);
       ctx.restore();
     } else {
       // Fallback: colored circle + initial
       ctx.fillStyle = hero.colorFill;
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy - 1, r, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle    = '#fff';
       ctx.font         = `bold ${Math.floor(cs * 0.38)}px monospace`;
       ctx.textAlign    = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(hero.name[0], cx, cy);
+      ctx.fillText(hero.name[0], cx, cy - 1);
     }
 
-    // HP bar
-    const bx = hero.position.x * cs + 2, by = hero.position.y * cs + cs - 6;
-    const bw = cs - 4, bh = 4;
-    const hpPct = hero.currentHP / hero.maxHP;
-    ctx.fillStyle = '#111'; ctx.fillRect(bx, by, bw, bh);
-    ctx.fillStyle = hpPct > 0.5 ? '#2ecc71' : hpPct > 0.25 ? '#f39c12' : '#e74c3c';
-    ctx.fillRect(bx, by, Math.floor(bw * hpPct), bh);
+    // Mini barre de PV (+ bouclier) : fond sombre, contour, couleur selon les PV restants
+    const bw = cs - 8, bh = 5;
+    const bx = hero.position.x * cs + 4, by = hero.position.y * cs + cs - bh - 1;
+    const hpPct = Math.max(0, Math.min(1, hero.currentHP / hero.maxHP));
+    const shPct = (hero.shield || 0) > 0 ? Math.min(1 - hpPct, hero.shield / hero.maxHP) : 0;
+    ctx.fillStyle = 'rgba(0,0,0,0.85)';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx - 1, by - 1, bw + 2, bh + 2, 3); else ctx.rect(bx - 1, by - 1, bw + 2, bh + 2);
+    ctx.fill();
+    ctx.fillStyle = hpPct > 0.5 ? '#3ddc84' : hpPct > 0.25 ? '#f5a623' : '#ef5350';
+    ctx.fillRect(bx, by, Math.round(bw * hpPct), bh);
+    if (shPct > 0) { ctx.fillStyle = 'rgba(200,235,255,0.95)'; ctx.fillRect(bx + Math.round(bw * hpPct), by, Math.round(bw * shPct), bh); }
+    ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(bx, by, Math.round(bw * hpPct), 1);
 
     // Charges de Quackshot — afficher sur les ennemis
     const allHeroes = this.game?.players?.flatMap(p => p.heroes) || [];
@@ -571,12 +770,11 @@ class Renderer {
   _drawGlow(hero) {
     const ctx = this.ctx, cs = CELL_SIZE;
     const cx  = hero.position.x * cs + cs / 2;
-    const cy  = hero.position.y * cs + cs / 2;
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth   = 2;
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath(); ctx.arc(cx, cy, cs / 2 - 1 + 3, 0, Math.PI * 2); ctx.stroke();
-    ctx.setLineDash([]);
+    const cy  = hero.position.y * cs + cs / 2 - 1;
+    // Anneau blanc fixe (le halo pulsé est dessiné par js/map-fx.js sur le calque animé)
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth   = 1.5;
+    ctx.beginPath(); ctx.arc(cx, cy, cs / 2 - 1, 0, Math.PI * 2); ctx.stroke();
   }
 
   _drawRing(pos, color, width, dashed = false) {
@@ -656,24 +854,28 @@ class Renderer {
       const inventoryHtml = `<div class="hli-inventory">${slots}</div>`;
 
       const t = HERO_TYPES[hero.id];
+      div.style.setProperty('--pc', playerIdx === 0 ? '0,210,255' : '255,107,53');
+      div.style.setProperty('--rc', hero.colorStroke);
+      if (_rawHpPct < 30 && hero.isAlive) div.classList.add('low-hp');
+      // Portrait en fond, fondu vers les infos
       const portraitHtml = t?.portrait
-        ? `<img src="${t.portrait}" class="hli-portrait" alt="${hero.name}">`
-        : `<div class="hli-portrait hli-portrait--fallback" style="background:${hero.colorFill}">${hero.name[0]}</div>`;
+        ? `<div class="hli-art" style="background-image:url('${t.portrait}')"></div>`
+        : `<div class="hli-art hli-art--fallback" style="background:${hero.colorFill}"><span>${hero.name[0]}</span></div>`;
+      const isRage = hero.passive === 'sinys_passive';
 
       div.innerHTML = `
+        ${portraitHtml}
         <div class="hli-top">
-          ${portraitHtml}
           <div class="hli-info">
             <div class="hli-header">
               <span class="hli-name-group">
-                <span class="hli-name" style="color:${hero.colorStroke}">${hero.name}</span>
+                <span class="hli-name">${hero.name}</span>
                 ${(() => { const _rd = hero.runeId && typeof RUNES !== 'undefined' ? RUNES[hero.runeId] : null; return _rd ? (_rd.img ? `<img src="${_rd.img}" class="hli-rune-icon" title="${_rd.name}" onerror="this.outerHTML='<span class=hli-rune-icon-emoji title=${_rd.name}>${_rd.icon}</span>'">` : `<span class="hli-rune-icon-emoji" title="${_rd.name}">${_rd.icon}</span>`) : ''; })()}
               </span>
-              <span class="hli-gold">💰${hero.gold}g</span>
             </div>
-            <div class="hli-role">${hero.role}</div>
-            <div class="hli-bar" title="${[`${hero.currentHP}/${hero.maxHP} HP`, hero.shield > 0 ? `Bouclier : ${hero.shield}` : '', (hero.magicShield||0) > 0 ? `Bouclier magique : ${hero.magicShield}` : ''].filter(Boolean).join(' · ')}">${shieldPct > 0 ? `<div class="shield-fill" style="width:${shieldPct}%"></div>` : ''}${magicShieldPct > 0 ? `<div class="magic-shield-fill" style="width:${magicShieldPct}%;right:${shieldPct}%"></div>` : ''}<div class="hli-fill hp-fill" style="width:${hpPct}%"></div></div>
-            <div class="hli-bar" title="${hero.passive === 'sinys_passive' ? 'Rage' : 'MP'} : ${hero.currentMana}/${hero.maxMana}"><div class="hli-fill ${hero.passive === 'sinys_passive' ? 'rage-fill' : 'mana-fill'}" style="width:${manaPct}%"></div></div>
+            <div class="hli-sub"><span class="hli-role">${hero.role}</span><span class="hli-gold">💰${hero.gold}g</span></div>
+            <div class="hli-bar hli-bar--hp" title="${[`${hero.currentHP}/${hero.maxHP} HP`, hero.shield > 0 ? `Bouclier : ${hero.shield}` : '', (hero.magicShield||0) > 0 ? `Bouclier magique : ${hero.magicShield}` : ''].filter(Boolean).join(' · ')}">${shieldPct > 0 ? `<div class="shield-fill" style="width:${shieldPct}%"></div>` : ''}${magicShieldPct > 0 ? `<div class="magic-shield-fill" style="width:${magicShieldPct}%;right:${shieldPct}%"></div>` : ''}<div class="hli-fill hp-fill" style="width:${hpPct}%"></div><span class="hli-bar-text">${Math.max(0, hero.currentHP)}${hero.shield > 0 ? ` +${hero.shield}` : ''} / ${hero.maxHP}</span></div>
+            <div class="hli-bar hli-bar--mana" title="${isRage ? 'Rage' : 'MP'} : ${hero.currentMana}/${hero.maxMana}"><div class="hli-fill ${isRage ? 'rage-fill' : 'mana-fill'}" style="width:${manaPct}%"></div><span class="hli-bar-text">${hero.currentMana} / ${hero.maxMana}</span></div>
             ${!hero.isAlive ? '<div class="hli-dead">ÉLIMINÉ</div>' : this._buildStatusBadges(hero)}
           </div>
         </div>
@@ -685,7 +887,14 @@ class Renderer {
 
   _buildStatusBadges(hero) {
     const badges = [];
-    const b = (cls, icon, label) => `<span class="hli-badge hli-badge--${cls}" title="${label}">${icon}</span>`;
+    // Pastille : icône + tours restants « (2t) » ou valeur du bouclier, tirés du libellé
+    const b = (cls, icon, label) => {
+      const turns  = label.match(/\((\d+)t\)/);
+      const amount = /^Bouclier/.test(label) ? label.match(/(\d+) HP/) : null;
+      const n = turns ? turns[1] : amount ? amount[1] : '';
+      const cc = /^(Étourdi|Immobilisé|Muet)/.test(label) ? ' is-cc' : '';
+      return `<span class="hli-badge hli-badge--${cls}${n ? ' has-n' : ''}${cc}" title="${label}"><span class="hli-badge-ico">${icon}</span>${n ? `<span class="hli-badge-n">${n}</span>` : ''}</span>`;
+    };
 
     // Vérifier si ce héros est harponné par Hornet
     if (window.game) {
@@ -764,6 +973,9 @@ class Renderer {
     const isOpponentTurn = window.OnlineMode?.active && g.phase === 'playing' &&
       hero && hero.playerIdx !== window.OnlineMode.playerIdx;
 
+    const _artReset = document.getElementById('current-hero-portrait');
+    if (_artReset && (isOpponentTurn || !hero)) { _artReset.style.backgroundImage = ''; _artReset.style.backgroundColor = ''; }
+
     if (isOpponentTurn) {
       nameEl.textContent = '—';
       statsEl.innerHTML = '';
@@ -789,7 +1001,17 @@ class Renderer {
       return;
     }
 
-    nameEl.innerHTML = `${hero.name} <span style="color:#00d2ff">J${hero.playerIdx + 1}</span> <span class="hero-gold-badge">💰 ${hero.gold}g</span>`;
+    const _pRgb = hero.playerIdx === 0 ? '0,210,255' : '255,107,53';
+    const _panel = document.getElementById('action-panel');
+    _panel.style.setProperty('--pc', _pRgb);
+    _panel.style.setProperty('--rc', hero.colorStroke);
+    const _portrait = HERO_TYPES[hero.id]?.portrait;
+    const _artEl = document.getElementById('current-hero-portrait');
+    if (_artEl) {
+      _artEl.style.backgroundImage = _portrait ? `url('${_portrait}')` : '';
+      _artEl.style.backgroundColor = _portrait ? '' : hero.colorFill;
+    }
+    nameEl.innerHTML = `${hero.name} <span class="hero-player-tag">J${hero.playerIdx + 1}</span> <span class="hero-gold-badge">💰 ${hero.gold}g</span>`;
 
     const _rawHpPct2 = Math.max(0, hero.currentHP / hero.maxHP * 100);
     const _shPct     = hero.shield > 0 ? Math.min(hero.shield / hero.maxHP * 100, 100) : 0;
@@ -805,10 +1027,8 @@ class Renderer {
         }).join(' ') : '';
     statsEl.innerHTML = `
       <div class="stat-bars">
-        <div class="stat-label">❤ ${hero.currentHP}/${hero.maxHP}</div>
-        <div class="stat-bar-bg"${_shTitle}><div class="stat-bar-hp" style="width:${hpPct}%"></div>${_shPct > 0 ? `<div class="shield-fill" style="width:${_shPct}%"></div>` : ''}</div>
-        <div class="stat-label">🔵 ${hero.currentMana}/${hero.maxMana}</div>
-        <div class="stat-bar-bg"><div class="stat-bar-mana" style="width:${manaPct}%"></div></div>
+        <div class="stat-bar-bg stat-bar-bg--hp"${_shTitle}><div class="stat-bar-hp" style="width:${hpPct}%"></div>${_shPct > 0 ? `<div class="shield-fill" style="width:${_shPct}%"></div>` : ''}<span class="stat-bar-text">❤ ${hero.currentHP} / ${hero.maxHP}</span></div>
+        <div class="stat-bar-bg stat-bar-bg--mana"><div class="stat-bar-mana${hero.passive === 'sinys_passive' ? ' stat-bar-rage' : ''}" style="width:${manaPct}%"></div><span class="stat-bar-text">${hero.currentMana} / ${hero.maxMana}</span></div>
       </div>
       <div class="stat-row">
         <span>⚔ ${hero.ad}</span><span>✨ ${hero.ap}</span>
@@ -849,6 +1069,7 @@ class Renderer {
       const maxUses = spell.maxUsesPerTurn || 1;
       const overlay = used ? '✓' : _recallReactivation ? '↩' : cd > 0 ? cd : maxUses > 1 && usedCount > 0 ? `${usedCount}/${maxUses}` : '';
       if (spell.icon) {
+        btn.classList.add('has-icon');
         btn.style.backgroundImage = `url('${spell.icon}')`;
         btn.style.backgroundSize = 'cover';
         btn.style.backgroundPosition = 'center';
@@ -987,6 +1208,13 @@ class Renderer {
     if (!hero) return;
     document.getElementById('shop-hero-name').textContent = `${hero.name} — J${hero.playerIdx + 1}`;
     document.getElementById('shop-hero-gold').textContent = `💰 ${hero.gold}g`;
+    // Bannière : portrait + couleurs du joueur / du rôle
+    const _ov = document.getElementById('shop-overlay');
+    _ov.style.setProperty('--pc', hero.playerIdx === 0 ? '0,210,255' : '255,107,53');
+    _ov.style.setProperty('--rc', hero.colorStroke);
+    const _sArt = document.getElementById('shop-hero-art');
+    const _sPortrait = HERO_TYPES[hero.id]?.portrait;
+    if (_sArt) _sArt.style.backgroundImage = _sPortrait ? `url('${_sPortrait}')` : '';
 
     // Sync gold badge in the left hero list panel
     this._renderHeroList(hero.playerIdx);
@@ -1065,8 +1293,10 @@ class Renderer {
       const card = document.createElement('div');
       card.className = 'shop-item-card' +
         (craftable ? ' shop-craftable' : '') +
-        (affordable || owned ? '' : ' shop-unaffordable');
+        (affordable || owned ? '' : ' shop-unaffordable') +
+        (owned ? ' shop-owned' : '');
       card.dataset.itemId = item.id;
+      card.dataset.tier = item.tier;
       card.innerHTML = `
         ${this._itemIcon(item, 'sic-icon')}
         <span class="sic-name">${item.name}</span>
@@ -1120,8 +1350,9 @@ class Renderer {
         const cost          = this.game.getBuyCost(hero, item.id);
         const affordable    = !owned && !starterLocked && hero.gold >= cost;
         const card = document.createElement('div');
-        card.className = 'shop-item-card' + (affordable || owned ? '' : ' shop-unaffordable');
+        card.className = 'shop-item-card' + (affordable || owned ? '' : ' shop-unaffordable') + (owned ? ' shop-owned' : '');
         card.dataset.itemId = item.id;
+        card.dataset.tier = 's';
         card.innerHTML = `
           ${this._itemIcon(item, 'sic-icon')}
           <span class="sic-name">${item.name}</span>
@@ -1237,11 +1468,16 @@ class Renderer {
     const passiveHtml = item.passive
       ? `<div class="sd-passive"><span class="sd-passive-label">Passif :</span> ${item.passive}${item.roleRestrictionNote ? `<div class="sd-role-restriction">${item.roleRestrictionNote}</div>` : ''}</div>` : '';
 
-    document.getElementById('shop-detail').innerHTML = `
-      <div class="sd-header">${this._itemIcon(item, 'sd-icon')} ${item.name} <span class="sd-tier">${tierLabel}</span></div>
-      ${recipeHtml}
-      <div class="sd-stats">${statHtml}</div>
-      ${passiveHtml}
+    const detail = document.getElementById('shop-detail');
+    detail.dataset.tier = item.isStarter ? 's' : item.tier;
+    detail.innerHTML = `
+      <div class="sd-icon-frame">${this._itemIcon(item, 'sd-icon')}</div>
+      <div class="sd-main">
+        <div class="sd-header">${item.name} <span class="sd-tier">${tierLabel}</span></div>
+        ${recipeHtml}
+        <div class="sd-stats">${statHtml}</div>
+        ${passiveHtml}
+      </div>
       <div class="sd-buy-row">
         <span class="sd-cost-label">${crafting ? '(composants en inventaire ✓)' : `Coût total : ${cost}g`}</span>
         <button class="${btnClass}" data-item-id="${itemId}" ${canAfford ? '' : 'disabled'}>${btnLabel}</button>
@@ -1249,8 +1485,9 @@ class Renderer {
   }
 
   _clearShopDetail() {
-    document.getElementById('shop-detail').innerHTML =
-      '<div class="sd-placeholder">Survolez un item pour voir ses détails</div>';
+    const detail = document.getElementById('shop-detail');
+    delete detail.dataset.tier;
+    detail.innerHTML = '<div class="sd-placeholder">Survolez un item pour voir ses détails</div>';
   }
 
   // ============================================================
@@ -1267,6 +1504,19 @@ class Renderer {
     else if (/kill|mort|éliminé/.test(low))                 div.classList.add('log-kill');
     else if (/soigne|régénère|hp\s*\+|se soigne/.test(low)) div.classList.add('log-heal');
     else if (/dégât|dégâts|−\d/.test(low))                  div.classList.add('log-dmg');
+    else if (/^\s*💰/.test(msg))                             div.classList.add('log-gold');
+    // Camp de la ligne (liseré bleu / orange) : « Joueur N » ou, à défaut, le 1er héros cité.
+    // Le texte reste un seul nœud (la traduction coréenne traduit la ligne entière).
+    const _jm = msg.match(/Joueur ([12])/);
+    let _side = _jm ? +_jm[1] - 1 : -1;
+    if (_side < 0 && this.game?.players) {
+      let best = Infinity;
+      this.game.players.forEach((p, pi) => p.heroes.forEach(h => {
+        const i = h?.name ? msg.indexOf(h.name) : -1;
+        if (i >= 0 && i < best) { best = i; _side = pi; }
+      }));
+    }
+    if (_side >= 0) div.dataset.side = _side + 1;
     div.textContent = msg;
     el.appendChild(div);
     while (el.children.length > 120) el.removeChild(el.firstChild);
