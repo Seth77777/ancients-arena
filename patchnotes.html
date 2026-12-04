@@ -317,7 +317,7 @@
   <div class="patch-version">PATCH NOTES</div>
   <div class="patch-subtitle">Ancients Arena</div>
   <div class="patch-tabs">
-    <button class="patch-tab active" onclick="showPatch('patch-131', this)">Alpha 1.3.1</button>
+    <button class="patch-tab active" onclick="showPatch('patch-140', this)">Alpha 1.4.0</button>
     <button class="patch-tab" onclick="showPatch('patch-130', this)">Alpha 1.3.0</button>
     <button class="patch-tab" onclick="showPatch('patch-122', this)">Alpha 1.2.2</button>
     <button class="patch-tab" onclick="showPatch('patch-121', this)">Alpha 1.2.1</button>
@@ -335,9 +335,9 @@
 </div>
 
 <!-- ══════════════════════════════════════════════════════ -->
-<!-- PATCH ALPHA 1.3.1                                      -->
+<!-- PATCH ALPHA 1.4.0                                      -->
 <!-- ══════════════════════════════════════════════════════ -->
-<div id="patch-131" class="patch-section active">
+<div id="patch-140" class="patch-section active">
 <div class="patch-body" data-lang="fr">
 
   <div class="patch-main">
@@ -421,14 +421,110 @@
     </div>
 
     <div>
+      <div class="section-title"><span class="section-icon adj">↔</span> CHANGEMENTS — HÉROS</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/sharagoth.png" alt="Sharagoth">
+          <div class="hero-card-name">Sharagoth</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Sharagoth — Support</div>
+            <ul>
+              <li><span class="down">HP : <strong>2400 → 2100</strong></span></li>
+              <li><span class="up">Sort 3 — Changement de corps : recharge <strong>12 → 9</strong> tours</span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon adj">↔</span> CHANGEMENTS — OBJETS</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">Anneau Magique</div>
+          <ul>
+            <li>Nouveau passif (remplace l'ancien) : finir son tour dans une zone de soin de son équipe rend <strong>10 % du mana manquant</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Faux Noire</div>
+          <ul>
+            <li>Supprimé : +35g par tour.</li>
+            <li>Nouveau passif : <strong>+25g</strong> en finissant son tour au <strong>centre</strong> d'une zone à golds.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Anneau du Mage Mineur</div>
+          <ul>
+            <li>Nouveau passif (remplace l'ancien) : <strong>+5 AP</strong> à chaque fois que vous infligez des dégâts magiques à un ennemi présent dans une zone de soin (max 10 cumuls, soit 50 AP).</li>
+            <li>Vous perdez 1 cumul tous les 3 tours.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Dague du Soldat</div>
+          <ul>
+            <li>Bouclier par attaque de base : <strong>40 → 25</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Compagnon Fidèle · Couronne / Diadème de la Reine</div>
+          <ul>
+            <li>Or hors zone : <strong>80 → 40g</strong> par tour si vous êtes Support (inchangé pour les autres rôles).</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Le Voyageur</div>
+          <ul>
+            <li>Or par tour : <strong>50 → 30g</strong>.</li>
+            <li>Les alliés à 6 cases ou moins gagnent <strong>30g</strong> par tour (au lieu de 50g), même si vous êtes dans une zone à golds.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
       <div class="section-title"><span class="section-icon sys">⚙</span> CARTE, CORRECTIONS ET INTERFACE</div>
       <div class="sys-grid">
+
+        <div class="sys-card new">
+          <div class="sys-card-title">Nouvel objet — Faucille Spectrale (500g)</div>
+          <ul>
+            <li>Objet de départ <strong>réservé aux Supports</strong> : +75g/tour, +50% régén. mana, +50% régén. HP.</li>
+            <li>Passif : une fois par tour, toucher un ennemi avec un sort ou une attaque de base rapporte <strong>75g</strong>.</li>
+            <li>Après <strong>600g</strong> gagnés avec ce passif, elle se transforme en <strong>Faucille Noire</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card new">
+          <div class="sys-card-title">Nouvel objet — Faucille Noire (inachetable)</div>
+          <ul>
+            <li>S'obtient en complétant le passif de la Faucille Spectrale.</li>
+            <li>+75g/tour, +100% régén. mana, +100% régén. HP, +40 AD, +40 AP, +250 HP.</li>
+            <li>Passif : +25g par tour hors d'une zone à golds.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card del">
+          <div class="sys-card-title">Objet supprimé — Nos Noms Sont Liés</div>
+          <ul>
+            <li>L'objet de départ Support <strong>Nos Noms Sont Liés</strong> est retiré du jeu (les objets Support seront revus).</li>
+          </ul>
+        </div>
 
         <div class="sys-card">
           <div class="sys-card-title">Nouvelle carte — lanes, or et soin</div>
           <ul>
             <li>Carte redessinée : murs revus, zones à gold Nord et Sud <strong>allongées</strong> (x 8-21), zone Centre allongée sans changer sa hauteur. Nouvelles positions de départ.</li>
-            <li>Or des zones pondéré selon la case de fin de tour : <strong>centre ×1,25</strong>, côtés 15 % de moins que le centre, zone de soin de la lane ×1.</li>
+            <li>Or des zones pondéré selon la case de fin de tour : <strong>centre ×1,4</strong>, côtés ×1,2, zone de soin de la lane ×1.</li>
             <li>Zone Sud : <strong>700 → 500g</strong>.</li>
             <li><strong>Supports</strong> : ne comptent plus dans le partage de l'or des zones et n'y gagnent plus rien (deux DPT seuls dans la zone Sud se partagent tout).</li>
             <li>Zones de soin : <strong>4×4 au bout de chaque lane</strong>, de chaque côté. <strong>35 % (recharge 4 tours) → 10 %</strong> des HP manquants par tour, sans recharge, <strong>jusqu'au tour 15</strong>. Elles ne soignent que leur équipe ; les ennemis peuvent y entrer.</li>
@@ -548,14 +644,110 @@
     </div>
 
     <div>
+      <div class="section-title"><span class="section-icon adj">↔</span> 변경 — 영웅</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/sharagoth.png" alt="Sharagoth">
+          <div class="hero-card-name">샤라고스</div>
+          <div class="tooltip">
+            <div class="tooltip-name">샤라고스 — 서포터</div>
+            <ul>
+              <li><span class="down">HP : <strong>2400 → 2100</strong></span></li>
+              <li><span class="up">스킬 3 — 육체 교환 : 재사용 대기시간 <strong>12 → 9</strong>턴</span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon adj">↔</span> 변경 — 아이템</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">마법 반지</div>
+          <ul>
+            <li>새 효과 (기존 효과 대체) : 아군 회복 구역에서 턴을 마치면 <strong>잃은 마나의 10%</strong>를 회복합니다.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">검은 낫</div>
+          <ul>
+            <li>삭제 : 턴당 +35g.</li>
+            <li>새 효과 : 골드 구역 <strong>중앙</strong>에서 턴을 마치면 <strong>+25g</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">하급 마법사의 반지</div>
+          <ul>
+            <li>새 효과 (기존 효과 대체) : 회복 구역에 있는 적에게 마법 피해를 입힐 때마다 <strong>AP +5</strong> (최대 10중첩, AP 50).</li>
+            <li>3턴마다 1중첩을 잃습니다.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">병사의 단검</div>
+          <ul>
+            <li>기본 공격당 보호막 : <strong>40 → 25</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">충실한 동료 · 여왕의 관 / 왕관</div>
+          <ul>
+            <li>구역 밖 골드 : 서포터는 턴당 <strong>80 → 40g</strong> (다른 역할은 그대로).</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">여행자</div>
+          <ul>
+            <li>턴당 골드 : <strong>50 → 30g</strong>.</li>
+            <li>6칸 이내의 아군이 턴마다 <strong>30g</strong>를 얻습니다(기존 50g). 골드 구역 안에 있어도 적용됩니다.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
       <div class="section-title"><span class="section-icon sys">⚙</span> 맵, 버그 수정 및 인터페이스</div>
       <div class="sys-grid">
+
+        <div class="sys-card new">
+          <div class="sys-card-title">새 아이템 — 유령의 낫 (500g)</div>
+          <ul>
+            <li><strong>서포터 전용</strong> 시작 아이템 : 턴당 +75g, 마나 재생 +50%, HP 재생 +50%.</li>
+            <li>효과 : 턴마다 한 번, 스킬이나 기본 공격으로 적을 맞히면 <strong>75g</strong>를 얻습니다.</li>
+            <li>이 효과로 <strong>600g</strong>를 얻으면 <strong>칠흑의 낫</strong>으로 변합니다.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card new">
+          <div class="sys-card-title">새 아이템 — 칠흑의 낫 (구매 불가)</div>
+          <ul>
+            <li>유령의 낫의 효과를 완료하면 얻습니다.</li>
+            <li>턴당 +75g, 마나 재생 +100%, HP 재생 +100%, AD +40, AP +40, HP +250.</li>
+            <li>효과 : 골드 구역 밖에 있으면 턴마다 +25g.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card del">
+          <div class="sys-card-title">아이템 삭제 — 이어진 우리의 이름</div>
+          <ul>
+            <li>서포터 시작 아이템 <strong>이어진 우리의 이름</strong>이 게임에서 제거되었습니다(서포터 아이템은 재검토 예정).</li>
+          </ul>
+        </div>
 
         <div class="sys-card">
           <div class="sys-card-title">새 맵 — 라인, 골드, 회복</div>
           <ul>
             <li>맵을 새로 그렸습니다 : 벽 변경, 북쪽과 남쪽 골드 구역 <strong>확장</strong>(x 8-21), 중앙 구역은 높이를 유지한 채 좌우로 확장. 시작 위치 변경.</li>
-            <li>구역 골드는 턴을 마친 칸에 따라 가중치로 분배됩니다 : <strong>중앙 ×1.25</strong>, 양옆은 중앙보다 15% 적게, 그 라인의 회복 구역 ×1.</li>
+            <li>구역 골드는 턴을 마친 칸에 따라 가중치로 분배됩니다 : <strong>중앙 ×1.4</strong>, 양옆 ×1.2, 그 라인의 회복 구역 ×1.</li>
             <li>남쪽 구역 : <strong>700 → 500g</strong>.</li>
             <li><strong>서포터</strong> : 구역 골드 분배에 포함되지 않고 골드를 얻지 못합니다(남쪽 구역에 DPT 둘만 있으면 둘이 전부 나눕니다).</li>
             <li>회복 구역 : <strong>각 라인 끝 양쪽에 4×4</strong>. 턴당 잃은 HP의 <strong>35%(재사용 4턴) → 10%</strong>, 재사용 대기시간 없음, <strong>15턴까지</strong>. 자기 팀만 회복되며 적도 들어갈 수 있습니다.</li>
@@ -592,7 +784,7 @@
   </div><!-- /patch-main -->
 
 </div><!-- /patch-body ko -->
-</div><!-- /patch-131 -->
+</div><!-- /patch-140 -->
 
 <!-- ══════════════════════════════════════════════════════ -->
 <!-- PATCH ALPHA 1.3.0                                      -->

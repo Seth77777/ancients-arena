@@ -29,7 +29,7 @@ function openArea(g, rx, ry = rx) {
   throw new Error(`aucune zone dégagée ${rx}×${ry}`);
 }
 
-// Centre c tel que toutes les cases c + offset soient libres (patch 1.3.1 : la carte n'a plus de
+// Centre c tel que toutes les cases c + offset soient libres (patch 1.4.0 : la carte n'a plus de
 // grand rectangle vide ; chaque test ne réserve que les cases qu'il utilise)
 function openCells(g, offsets) {
   const blocked = (x, y) => isWall(x, y) || HEAL_ZONE_CELL_SET.has(`${x},${y}`) || g.getHeroAt(x, y);
@@ -291,7 +291,7 @@ test('Valeurs du patch 1.3 (données)', async () => {
   const { HERO_TYPES, EQUIPMENT, RUNES } = await import('../engine/index.js');
   assert.equal(HERO_TYPES.mage_3.maxMana, 400);
   assert.equal(HERO_TYPES.mage_2.maxHP, 2000);
-  assert.equal(HERO_TYPES.support_4.maxHP, 2400);
+  assert.equal(HERO_TYPES.support_4.maxHP, 2100);   // 1.4.0 : 2400 → 2100
   assert.equal(HERO_TYPES.support_6.maxHP, 2300);
   assert.equal(HERO_TYPES.support_5.maxHP, 2000);
   assert.equal(HERO_TYPES.solo_4.spells.find(s => s.id === 'grolith_q').baseDamage, 50);

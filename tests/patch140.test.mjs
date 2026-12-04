@@ -1,5 +1,5 @@
 // ============================================================
-// Patch 1.3.1 — Noyala : Invocation de Loups (coût, recharge, 3 loups max)
+// Patch 1.4.0 — Noyala : Invocation de Loups (coût, recharge, 3 loups max)
 // ============================================================
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -129,7 +129,7 @@ test('cases de butin : 4 de chaque côté, en miroir au départ ; réapparition 
   }
 });
 
-test('zones (carte 1.3.1) : partage pondéré centre 1,25 / côtés 15 % de moins / soin 1 ; Supports exclus ; Sud 500 g', async () => {
+test('zones (carte 1.4.0) : partage pondéré centre 1,4 / côtés 1,2 / soin 1 ; Supports exclus ; Sud 500 g', async () => {
   const E = await import('../engine/index.js');
   const g = newGame({ seed: 5, setup: { teams: TEAMS } });
   const H = (pi, role) => g.players[pi].heroes.find(h => h.roleId === role);
@@ -152,14 +152,15 @@ test('zones (carte 1.3.1) : partage pondéré centre 1,25 / côtés 15 % de moin
     g.endHeroTurn();
   }
   const got = h => h.gold - gold[all.indexOf(h)] - E.PASSIVE_GOLD;
-  // 500 g partagés entre les 2 DPT seulement : 1,25 / (1,25 + 1)
-  assert.equal(got(dpt0), Math.floor(500 * 1.25 / 2.25));
-  assert.equal(got(dpt1), Math.floor(500 * 1 / 2.25));
+  // 500 g partagés entre les 2 DPT seulement : 1,4 / (1,4 + 1)
+  assert.equal(got(dpt0), Math.floor(500 * 1.4 / 2.4));
+  assert.equal(got(dpt1), Math.floor(500 * 1 / 2.4));
   assert.equal(got(sup0), 0, 'Support : ne compte pas, ne gagne rien');
-  assert.equal(E.ZONE_SIDE_WEIGHT, 1.25 * 0.85);
+  assert.equal(E.ZONE_CENTER_WEIGHT, 1.4);
+  assert.equal(E.ZONE_SIDE_WEIGHT, 1.2);
 });
 
-test('zones de soin (1.3.1) : 10 % des HP manquants, sans recharge, son équipe seulement, jusqu\'au tour 15', async () => {
+test('zones de soin (1.4.0) : 10 % des HP manquants, sans recharge, son équipe seulement, jusqu\'au tour 15', async () => {
   const E = await import('../engine/index.js');
   const g = newGame({ seed: 6, setup: { teams: TEAMS } });
   const own = E.HEAL_ZONES.find(h => h.zoneId === 'C' && h.playerIdx === 0).cells[0];
@@ -175,4 +176,101 @@ test('zones de soin (1.3.1) : 10 % des HP manquants, sans recharge, son équipe 
   assert.equal(endTurnAt(enemyZone), 2000, 'zone adverse : pas de soin');
   g.globalTurn = 16;
   assert.equal(endTurnAt(own), 2000, 'plus de soin après le tour 15');
+});
+
+test('Faucille Spectrale : 75g une fois par tour sur un coup, devient Faucille Noire à 600g', () => {
+  const g = newGame({ seed: 140, setup: { teams: TEAMS } });
+  const sup = g.players[0].heroes.find(h => h.id === 'support_1');
+  const solo = g.players[0].heroes.find(h => h.id === 'solo_7');
+  const enemy = g.players[1].heroes[0];
+
+  // réservé aux Supports, et la Faucille Noire n'est pas achetable
+  makeCurrent(g, solo); g.canBuy = true; solo.gold = 9999;
+  assert.equal(g.buyItem('faucille_spectrale'), false);
+  makeCurrent(g, sup); g.canBuy = true; sup.gold = 9999;
+  assert.equal(g.buyItem('faucille_spectrale'), true);
+  assert.equal(sup.goldPerTurn >= 75, true);
+
+  enemy.currentHP = enemy.maxHP = 99999;
+  enemy.invincibleTurnsLeft = 0;
+  for (let t = 0; t < 8; t++) {
+    g.globalTurn = 100 + t;
+    makeCurrent(g, sup);
+    const gold = sup.gold;
+    g._applyDamage(enemy, 10, sup);
+    g._applyDamage(enemy, 10, sup);           // 2e coup du même tour : rien
+    assert.equal(sup.gold - gold, 75, `tour ${t}`);
+    if (t < 7) assert.ok(sup.items.includes('faucille_spectrale'));
+  }
+  assert.ok(sup.items.includes('faucille_noire'), 'transformée après 8 coups (600g)');
+  assert.ok(!sup.items.includes('faucille_spectrale'));
+
+  // hors de son propre tour (ex. dégâts sur la durée) : pas de gold
+  g.globalTurn = 200;
+  const ad = sup.ad;
+  makeCurrent(g, solo);
+  sup.items.push('faucille_spectrale');
+  const gold = sup.gold;
+  g._applyDamage(enemy, 10, sup);
+  assert.equal(sup.gold, gold);
+  sup.items.pop();
+  assert.equal(ad, sup.ad);
+});
+
+test('objets 1.4.0 : Anneau du Mage Mineur, Anneau Magique, Faux Noire, Voyageur, Compagnon (Support)', async () => {
+  const E = await import('../engine/index.js');
+  const g = newGame({ seed: 141, setup: { teams: TEAMS } });
+  const all = g.players.flatMap(p => p.heroes);
+  all.forEach((h, i) => { h.position = { x: 1, y: 7 + i }; });
+  const mage = g.players[0].heroes.find(h => h.roleId === 'mage');
+  const enemy = g.players[1].heroes[0];
+  const healP2 = E.HEAL_ZONES.find(h => h.playerIdx === 1).cells[0];
+  enemy.position = { ...healP2 };
+  enemy.currentHP = enemy.maxHP = 99999;
+
+  // Anneau du Mage Mineur : +5 AP par dégât magique sur un ennemi en zone de soin, max 10
+  makeCurrent(g, mage); g.canBuy = true; mage.gold = 9999;
+  assert.ok(g.buyItem('minor_mage_ring'));
+  const ap0 = mage.ap;
+  g._applyDamage(enemy, 10, mage, 'physical');
+  assert.equal(mage.ap, ap0, 'dégâts physiques : rien');
+  for (let i = 0; i < 12; i++) g._applyDamage(enemy, 10, mage, 'magical');
+  assert.equal(mage.ap, ap0 + 50);
+  enemy.position = { x: 1, y: 30 };
+  mage.mageRingStacks = 9; mage.ap = ap0 + 45;
+  g._applyDamage(enemy, 10, mage, 'magical');
+  assert.equal(mage.mageRingStacks, 9, 'ennemi hors zone de soin : rien');
+
+  // 3 tours globaux → perte d'un cumul
+  const runGlobalTurn = () => { const t = g.globalTurn; while (g.globalTurn === t) g.endHeroTurn(); };
+  runGlobalTurn(); runGlobalTurn();
+  assert.equal(mage.mageRingStacks, 9);
+  runGlobalTurn();
+  assert.equal(mage.mageRingStacks, 8);
+  assert.equal(mage.ap, ap0 + 40);
+
+  // Anneau Magique : 10 % du mana manquant en zone de soin de son équipe
+  const g2 = newGame({ seed: 142, setup: { teams: TEAMS } });
+  const h2 = g2.currentHero;
+  h2.items.push('magic_ring');
+  h2.position = { ...E.HEAL_ZONES.find(h => h.playerIdx === h2.playerIdx).cells[0] };
+  h2.currentMana = h2.maxMana - 200;
+  g2.endHeroTurn();
+  assert.equal(h2.currentMana, h2.maxMana - 180);
+
+  // Faux Noire : +25g au centre d'une zone, rien sur un côté
+  const g3 = newGame({ seed: 143, setup: { teams: TEAMS } });
+  const h3 = g3.currentHero;
+  h3.items.push('black_scythe');
+  const free = set => [...set].map(k => k.split(',').map(Number)).find(([x, y]) => !g3.getHeroAt(x, y));
+  const [cx, cy] = free(E.ZONE_CENTER_CELL_SET);
+  h3.position = { x: cx, y: cy };
+  const gold3 = h3.gold;
+  g3.endHeroTurn();
+  assert.equal(h3.gold - gold3, 25);
+  assert.equal(E.EQUIPMENT.black_scythe.stats.goldPerTurn, undefined);
+
+  // Le Voyageur : 30g aux alliés ≤ 6 cases même en zone ; Compagnon : 40g pour un Support
+  assert.equal(E.EQUIPMENT.le_voyageur.stats.goldPerTurn, 30);
+  assert.equal(E.EQUIPMENT.soldier_dagger.passive.includes('25 HP'), true);
 });

@@ -13,7 +13,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
 
   Object.assign(ko.exact, {
     // ── Menu principal ──
-    'ver. Alpha 1.3.1 · Patch du 4 Décembre 2026': 'ver. Alpha 1.3.1 · 2026년 12월 4일 패치',
+    'ver. Alpha 1.4.0 · Patch du 4 Décembre 2026': 'ver. Alpha 1.4.0 · 2026년 12월 4일 패치',
     '⚔ Draft (Local)': '⚔ 드래프트 (로컬)',
     '🌐 Jouer en ligne': '🌐 온라인 플레이',
     '📋 Infos Générales': '📋 게임 정보',
@@ -424,7 +424,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
           <h2 class="rules-section-title">💰 경제</h2>
           <ul>
             <li><strong>기본 골드 :</strong> 전체 턴이 끝날 때마다 모든 영웅이 <strong>200g</strong>을 받습니다.</li>
-            <li><strong>점령 구역 (북 / 중앙 / 남) :</strong> 턴이 끝날 때 각 구역은 <strong>500g</strong>을 주며, 그 구역이나 그 라인의 회복 구역에서 턴을 마친 영웅들이 나누어 받습니다. 가중치 분배 : <strong>구역 중앙 ×1.25</strong>(더 밝은 칸), 양옆은 중앙보다 15% 적게, 회복 구역 ×1. <strong>로머는 자기 몫의 1/3만</strong> 받습니다. <strong>서포터는 분배에 포함되지 않으며</strong> 구역에서 골드를 얻지 못합니다.</li>
+            <li><strong>점령 구역 (북 / 중앙 / 남) :</strong> 턴이 끝날 때 각 구역은 <strong>500g</strong>을 주며, 그 구역이나 그 라인의 회복 구역에서 턴을 마친 영웅들이 나누어 받습니다. 가중치 분배 : <strong>구역 중앙 ×1.4</strong>(더 밝은 칸), 양옆 ×1.2, 회복 구역 ×1. <strong>로머는 자기 몫의 1/3만</strong> 받습니다. <strong>서포터는 분배에 포함되지 않으며</strong> 구역에서 골드를 얻지 못합니다.</li>
             <li><strong>회복 구역 :</strong> 각 라인 끝, 양쪽에 4×4 구역이 있습니다. <strong>자기 팀</strong> 회복 구역에서 턴을 마친 영웅은 <strong>15턴까지</strong> 재사용 대기시간 없이 <strong>잃은 HP의 10%</strong>를 회복합니다. 적은 들어갈 수 있지만 회복되지 않습니다.</li>
             <li><strong>전리품 칸 (로머 전용) :</strong> 특별한 칸 8개가 맵의 <strong>양쪽에 4개씩</strong> 있습니다(게임 시작 시 좌우 대칭으로 배치). 로머가 그 위를 밟으면 <strong>250g</strong>을 얻고, 칸은 즉시 <strong>같은 쪽</strong>에서 로머로부터 5칸 이상 떨어진 곳에 다시 나타납니다.</li>
           </ul>
@@ -436,8 +436,8 @@ window.I18N_PACKS = window.I18N_PACKS || {};
             <li>아이템은 분류별로 정리되어 있습니다 : <strong>시작, 브루저/탱커, 메이지, 딜러, 서포터, 암살자</strong>.</li>
             <li><strong>1티어 (시작 아이템)</strong>은 바로 구매할 수 있습니다.</li>
             <li><strong>2·3티어</strong> 아이템은 재료를 가지고 있으면 <strong>제작</strong>할 수 있고, 없으면 전체 비용으로 바로 구매합니다.</li>
-            <li>일부 아이템은 특정 역할 전용입니다 (예 : <em>이어진 우리의 이름</em> → 서포터 전용).</li>
             <li>아이템 능력치는 구매하는 <strong>즉시</strong> 적용됩니다.</li>
+            <li>일부 아이템은 특정 역할 전용입니다 (예 : <em>유령의 낫</em> → 서포터 전용).</li>
           </ul>
         </div>
 

@@ -1109,7 +1109,7 @@ class Renderer {
     // Onglet Starter : items starters uniquement (1 max par héros)
     if (cat === 'starter') {
       const hasStarter = hero.items.some(id => EQUIPMENT[id]?.isStarter);
-      const starters   = Object.values(EQUIPMENT).filter(i => i.isStarter);
+      const starters   = Object.values(EQUIPMENT).filter(i => i.isStarter && !i.notBuyable);
       const h = document.createElement('div');
       h.className = 'shop-tier-header';
       h.textContent = 'Starters — 1 maximum par héros';

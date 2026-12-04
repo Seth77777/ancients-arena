@@ -695,7 +695,7 @@ HERO_TYPES['support_4'] = {
   id: 'support_4', name: 'Sharagoth', role: 'SUPPORT', roleId: 'support', roleOrder: 5,
   portrait: 'assets/heroes/sharagoth.png', passive: 'sharagoth_passive',
   colorFill: '#9a6b0e', colorStroke: '#f39c12',
-  maxHP: 2400, maxMana: 400, hpRegen: 45, manaRegen: 50,
+  maxHP: 2100, maxMana: 400, hpRegen: 45, manaRegen: 50,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
   spells: [
     {
@@ -715,7 +715,7 @@ HERO_TYPES['support_4'] = {
     {
       id: 'sharagoth_r', name: 'Changement de corps',
       description: 'Échange sa position avec un allié n\'importe où sur la carte.',
-      manaCost: 170, range: 0, cooldown: 12, cdMin: 3,
+      manaCost: 170, range: 0, cooldown: 9, cdMin: 3,
       damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
       targetType: 'swap_ally', ignoresLoS: true, targetAll: true, zone: null, effects: []
     }

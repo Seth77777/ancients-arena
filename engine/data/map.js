@@ -1,5 +1,5 @@
 // ============================================================
-// CARTE (patch 1.3.1) — produite par l'éditeur tools/map-editor.html (bouton Exporter) et collée
+// CARTE (patch 1.4.0) — produite par l'éditeur tools/map-editor.html (bouton Exporter) et collée
 // telle quelle. Coordonnées [x, y] ; la bordure de la carte est toujours un mur (non listée).
 //  - walls   : murs intérieurs
 //  - zones   : cases des zones à gold N / C / S

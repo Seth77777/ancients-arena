@@ -74,7 +74,7 @@ const _INF = 0x3fffffff;
 const _NB = [];
 for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (dx || dy) _NB.push([dx, dy, (dx && dy) ? 2 : 1]);
 
-// Zones à gold : cases de engine/data/map.js (patch 1.3.1)
+// Zones à gold : cases de engine/data/map.js (patch 1.4.0)
 const ZONE_NAMES = { N: 'Zone Nord', C: 'Zone Centre', S: 'Zone Sud' };
 export const ZONES = ['N', 'C', 'S'].map(id => ({
   id, name: ZONE_NAMES[id],
@@ -84,12 +84,12 @@ export const ZONES = ['N', 'C', 'S'].map(id => ({
 export const ZONE_CELL_SET = new Set();
 ZONES.forEach(z => z.cells.forEach(c => ZONE_CELL_SET.add(`${c.x},${c.y}`)));
 
-// Partage pondéré de l'or d'une zone (patch 1.3.1), selon la case où le héros finit son tour :
+// Partage pondéré de l'or d'une zone (patch 1.4.0), selon la case où le héros finit son tour :
 //  - centre de la zone (cases « centers » de la carte) : 1,25 (+25 % par rapport à la zone de soin) ;
 //  - côtés de la zone (entre le centre et la zone de soin) : 15 % de moins que le centre ;
 //  - zone de soin de la lane : 1.
-export const ZONE_CENTER_WEIGHT = 1.25;
-export const ZONE_SIDE_WEIGHT   = 1.25 * 0.85;
+export const ZONE_CENTER_WEIGHT = 1.4;   // +40 % par rapport à la zone de soin
+export const ZONE_SIDE_WEIGHT   = 1.2;   // +20 % par rapport à la zone de soin
 export const ZONE_HEAL_WEIGHT   = 1;
 export const ZONE_CENTER_CELL_SET = new Set(
   MAP_DATA.centers.map(([x, y]) => `${x},${y}`).filter(k => ZONE_CELL_SET.has(k)));
@@ -123,7 +123,7 @@ export const SPAWN_CELL_SET = [
   new Set(SPAWN_POSITIONS[1].map(c => `${c.x},${c.y}`))
 ];
 
-// Zones de soin (patch 1.3.1) : une zone par lane et par camp, dans le prolongement de la zone
+// Zones de soin (patch 1.4.0) : une zone par lane et par camp, dans le prolongement de la zone
 // à gold de la lane, côté de son équipe. Elle ne soigne que son équipe (un ennemi peut y entrer mais
 // n'est pas soigné) ; elle compte comme la zone à gold de sa lane pour le partage de l'or.
 export const HEAL_HEAL_PCT = 0.10;        // 10 % des HP manquants en fin de tour, sans recharge
@@ -902,13 +902,6 @@ export class GameState {
       this.addLog(`${hero.name} — Passif Bouclier Basique : +${gain} HP`);
     }
 
-    // Passif Anneau du Mage Mineur : récupère 8% du mana max si mana < 40% max
-    if (hero.items.includes('minor_mage_ring') && hero.currentMana < hero.maxMana * 0.40) {
-      const gain = Math.max(1, Math.floor(hero.maxMana * 0.08));
-      hero.currentMana = Math.min(hero.maxMana, hero.currentMana + gain);
-      this.addLog(`${hero.name} — Passif Anneau du Mage Mineur : +${gain} Mana`);
-    }
-
     // Passif Masello : +1 PM par allié à ≤ 7 cases (Manhattan)
     if (hero.passive === 'masello_passive' && hero.position) {
       const nearby = this._getAllies(hero.playerIdx)
@@ -999,7 +992,7 @@ export class GameState {
       hero.zoneAtEndOfTurn = null;
     }
 
-    // Zone de soin (patch 1.3.1) — 10 % des HP manquants si le héros finit son tour dans une zone
+    // Zone de soin (patch 1.4.0) — 10 % des HP manquants si le héros finit son tour dans une zone
     // de soin de SON équipe, sans recharge, jusqu'au tour global 15 inclus.
     const _healZone = hero && hero.isAlive ? healZoneAt(hero.position) : null;
     if (_healZone && _healZone.playerIdx === hero.playerIdx && this.globalTurn <= HEAL_LAST_TURN) {
@@ -1044,27 +1037,22 @@ export class GameState {
     // Nettoyer le debuff Fenino en fin de tour du héros affecté
     if (hero && hero.feninoDebuffActive) hero.feninoDebuffActive = false;
 
-    // Passif Anneau Magique : +10% or si seul dans une zone à gold
-    if (hero && hero.items.includes('magic_ring') && hero.position) {
-      const zone = ZONES.find(z => inZone(z, hero.position));
-      if (zone) {
-        const allyInZone = this._getAllies(hero.playerIdx)
-          .some(a => a !== hero && a.isAlive && a.position && inZone(zone, a.position));
-        if (!allyInZone) {
-          const bonus = Math.max(1, Math.floor(hero.gold * 0.10));
-          this._giveGold(hero, bonus);
-          this.addLog(`${hero.name} — Passif Anneau Magique : +${bonus}g (zone solitaire)`);
-        }
+    // Passif Anneau Magique (1.4.0) : 10 % du mana manquant en finissant son tour dans une zone de soin de son équipe
+    if (hero && hero.isAlive && hero.items.includes('magic_ring') && _healZone && _healZone.playerIdx === hero.playerIdx) {
+      const gain = Math.floor((hero.maxMana - hero.currentMana) * 0.10);
+      if (gain > 0) {
+        hero.currentMana = Math.min(hero.maxMana, hero.currentMana + gain);
+        this.addLog(`${hero.name} — Anneau Magique : +${gain} mana (zone de soin)`);
       }
     }
 
-    // Passif Nos Noms Sont Liés : +100g si hors zone à gold en fin de tour
-    if (hero && hero.items.includes('linked_names') && hero.position) {
-      if (!ZONE_CELL_SET.has(`${hero.position.x},${hero.position.y}`)) {
-        this._giveGold(hero, 100);
-        this.addLog(`${hero.name} — Nos Noms Sont Liés : +100g (hors zone)`);
-      }
+    // Passif Faux Noire (1.4.0) : +25g en finissant son tour au centre d'une zone à golds
+    if (hero && hero.isAlive && hero.items.includes('black_scythe') && hero.position
+        && ZONE_CENTER_CELL_SET.has(`${hero.position.x},${hero.position.y}`)) {
+      this._giveGold(hero, 25);
+      this.addLog(`${hero.name} — Faux Noire : +25g (centre de zone)`);
     }
+
 
     // Lame d'eau : fin du tour d'Ondine → dégâts + déplacement
     if (hero && hero.passive === 'vaillance' && this.lameEauZones.length) {
@@ -1213,24 +1201,40 @@ export class GameState {
         if (!hero.isAlive) return;
         this._giveGold(hero, PASSIVE_GOLD);
         if (hero.goldPerTurn > 0) this._giveGold(hero, hero.goldPerTurn);
+        if (hero.items.includes('faucille_noire') && hero.position && !ZONE_CELL_SET.has(`${hero.position.x},${hero.position.y}`)) {
+          this._giveGold(hero, 25);
+          this.addLog(`${hero.name} — Faucille Noire : +25g (hors zone)`);
+        }
+        // Compagnon Fidèle / Couronne de la Reine : 80g hors zone (40g pour un Support, patch 1.4.0)
+        const _offZoneGold = hero.roleId === 'support' ? 40 : 80;
         if (hero.items.includes('compagnon_fidele') && hero.position && !ZONE_CELL_SET.has(`${hero.position.x},${hero.position.y}`)) {
-          this._giveGold(hero, 80);
-          this.addLog(`${hero.name} — Compagnon Fidèle : +80g (hors zone)`);
+          this._giveGold(hero, _offZoneGold);
+          this.addLog(`${hero.name} — Compagnon Fidèle : +${_offZoneGold}g (hors zone)`);
         }
         if ((hero.items.includes('couronne_de_la_reine') || hero.items.includes('diademe_de_la_reine')) && hero.position && !ZONE_CELL_SET.has(`${hero.position.x},${hero.position.y}`)) {
-          this._giveGold(hero, 80);
-          this.addLog(`${hero.name} — Couronne de la Reine : +80g (hors zone)`);
+          this._giveGold(hero, _offZoneGold);
+          this.addLog(`${hero.name} — Couronne de la Reine : +${_offZoneGold}g (hors zone)`);
         }
-        // Passif Le Voyageur : +50g aux alliés à ≤6 cases si hors zone
-        if (hero.items.includes('le_voyageur') && hero.position && !ZONE_CELL_SET.has(`${hero.position.x},${hero.position.y}`)) {
+        // Passif Le Voyageur (1.4.0) : +30g aux alliés à ≤ 6 cases, sans condition de zone
+        if (hero.items.includes('le_voyageur') && hero.position) {
           this._getAllies(hero.playerIdx).forEach(ally => {
             if (ally === hero || !ally.isAlive || !ally.position) return;
             if (this._manhattan(hero.position, ally.position) <= 6) {
-              this._giveGold(ally, 50);
-              this.addLog(`${ally.name} — Le Voyageur (${hero.name}) : +50g`);
+              this._giveGold(ally, 30);
+              this.addLog(`${ally.name} — Le Voyageur (${hero.name}) : +30g`);
             }
           });
         }
+        // Anneau du Mage Mineur (1.4.0) : perte d'un cumul (−5 AP) tous les 3 tours
+        if ((hero.mageRingStacks || 0) > 0) {
+          hero.mageRingDecay = (hero.mageRingDecay || 0) + 1;
+          if (hero.mageRingDecay >= 3) {
+            hero.mageRingDecay = 0;
+            hero.mageRingStacks--;
+            hero.ap -= 5;
+            this.addLog(`${hero.name} — Anneau du Mage Mineur : −5 AP (${hero.mageRingStacks}/10)`);
+          }
+        } else hero.mageRingDecay = 0;
         const _healEffMult = 1 + (hero.healEfficiency || 0) / 100;
         const _hpRegenMult = _healEffMult * (1 + (hero.hpRegenPct || 0) / 100);
         hero.currentHP   = Math.min(hero.maxHP,   hero.currentHP   + Math.floor(hero.hpRegen * (hero.hemorrhageTurns > 0 ? 0.5 : 1) * _hpRegenMult));
@@ -1275,7 +1279,7 @@ export class GameState {
     });
 
     // Zone gold — basé sur la position à la fin du tour individuel de chaque héros (zone à gold ou
-    // zone de soin de la lane). Patch 1.3.1 : les Supports ne comptent pas et ne gagnent rien ;
+    // zone de soin de la lane). Patch 1.4.0 : les Supports ne comptent pas et ne gagnent rien ;
     // partage pondéré (centre de la zone 1,25, ailleurs 1) ; toutes les zones valent ZONE_GOLD.
     ZONES.forEach(zone => {
       const present = [];
@@ -1522,6 +1526,11 @@ export class GameState {
       hero.ap            -= hero._coeurMondeStacks * 10;
       hero.healEfficiency = Math.max(0, (hero.healEfficiency || 0) - hero._coeurMondeStacks * 4);
       hero._coeurMondeStacks = 0;
+    }
+    if (itemId === 'minor_mage_ring' && hero.mageRingStacks > 0) {
+      hero.ap -= hero.mageRingStacks * 5;
+      hero.mageRingStacks = 0;
+      hero.mageRingDecay = 0;
     }
     hero.items.splice(idx, 1);
     const _isSinysSell = hero.passive === 'sinys_passive';
@@ -1926,7 +1935,7 @@ export class GameState {
       if (!targets.length) this.addLog(`${attacker.name} — Aucune cible à portée`);
       // Dague du Soldat : bouclier +25 par cible touchée (toutes distances)
       if (attacker.items.includes('soldier_dagger') && targets.length > 0) {
-        attacker.daggerShield = (attacker.daggerShield || 0) + 40 * targets.length;
+        attacker.daggerShield = (attacker.daggerShield || 0) + 25 * targets.length;
         this.addLog(`${attacker.name} — Passif Dague : bouclier +${25 * targets.length}`);
       }
       // Passif Lame du Diable : % des HP max de la cible (voir _diablePct) sur chaque cible
@@ -2235,7 +2244,7 @@ export class GameState {
     }
     // Passif Dague du Soldat : bouclier +25 par attaque de base (toutes distances)
     if (attacker.items.includes('soldier_dagger')) {
-      attacker.daggerShield = (attacker.daggerShield || 0) + 40;
+      attacker.daggerShield = (attacker.daggerShield || 0) + 25;
       this.addLog(`${attacker.name} — Passif Dague : bouclier +25`);
     }
     const doubleOnHit = attacker.items.includes('epee_double_feu');
@@ -2863,7 +2872,7 @@ export class GameState {
         if (!ally || ally.playerIdx !== caster.playerIdx) { success = false; break; }
         // Destinée (Gabriel R) : invincibilité
         if (spell.invincibility) {
-          // Sur lui-même (patch 1.3.1) : le tour en cours ne compte pas, l'invincibilité dure
+          // Sur lui-même (patch 1.4.0) : le tour en cours ne compte pas, l'invincibilité dure
           // jusqu'à la fin de son PROCHAIN tour (avant : elle s'arrêtait dès la fin du tour du lancer).
           ally.invincibleTurnsLeft = ally === caster ? 2 : 1;
           ally.statusEffects = [];
@@ -3812,7 +3821,7 @@ export class GameState {
         if (isWall(qx, qy)) { this.addLog('Case invalide !'); success = false; break; }
         if (this.getHeroAt(qx, qy)) { this.addLog('Case occupée !'); success = false; break; }
         if (this.noyalaWolves.some(w => w.x === qx && w.y === qy)) { this.addLog('Un loup est déjà là !'); success = false; break; }
-        // Patch 1.3.1 : nombre de loups limité (par Noyala)
+        // Patch 1.4.0 : nombre de loups limité (par Noyala)
         if (spell.maxWolves && this.noyalaWolves.filter(w => w.ownerInstanceId === caster.instanceId).length >= spell.maxWolves) {
           this.addLog(`Déjà ${spell.maxWolves} loups !`); success = false; break;
         }
@@ -4908,6 +4917,23 @@ export class GameState {
       this.addLog(`${target.name} est invincible — dégâts annulés !`);
       return;
     }
+    // Passif Anneau du Mage Mineur (1.4.0) : +5 AP par dégât magique sur un ennemi en zone de soin (max 10 cumuls)
+    if (dmgType === 'magical' && attacker && target.playerIdx !== attacker.playerIdx
+        && attacker.items?.includes('minor_mage_ring') && healZoneAt(target.position)
+        && (attacker.mageRingStacks || 0) < 10) {
+      attacker.mageRingStacks = (attacker.mageRingStacks || 0) + 1;
+      attacker.ap += 5;
+      this.addLog(`${attacker.name} — Anneau du Mage Mineur : +5 AP (${attacker.mageRingStacks}/10)`);
+    }
+    // Passif Faucille Spectrale : 1×/tour, toucher un ennemi (sort ou attaque) → +75g ; à 600g → Faucille Noire
+    if (attacker && target.playerIdx !== attacker.playerIdx && attacker.items?.includes('faucille_spectrale')
+        && attacker === this.currentHero && attacker.faucilleTurn !== this.globalTurn) {
+      attacker.faucilleTurn = this.globalTurn;
+      attacker.faucilleGold = (attacker.faucilleGold || 0) + 75;
+      this._giveGold(attacker, 75);
+      this.addLog(`${attacker.name} — Faucille Spectrale : +75g (${attacker.faucilleGold}/600)`);
+      if (attacker.faucilleGold >= 600) this._transformItem(attacker, 'faucille_spectrale', 'faucille_noire');
+    }
     // Passif Plastron du Diable Immortel : démarre le timer 2 tours globaux après le 1er dégât (ne se réinitialise pas si déjà actif)
     if (damage > 0 && target.items?.includes('plastron_du_diable_immortel') && !(target.plastronDiableTriggerTurn > 0)) {
       target.plastronDiableTriggerTurn = this.globalTurn + 2;
@@ -5264,17 +5290,17 @@ export class GameState {
         const key = `${x},${y}`;
         if (isWall(x, y)) continue;
         if (ZONE_CELL_SET.has(key)) continue;
-        if (HEAL_ZONE_CELL_SET.has(key)) continue;   // patch 1.3.1 : jamais sur une zone de soin
+        if (HEAL_ZONE_CELL_SET.has(key)) continue;   // patch 1.4.0 : jamais sur une zone de soin
         if (occupied.has(key)) continue;
         cells.push({ x, y });
       }
     return cells;
   }
 
-  // Côté de la carte d'une case (patch 1.3.1) : 0 = gauche (x ≤ 14), 1 = droite (x ≥ 15)
+  // Côté de la carte d'une case (patch 1.4.0) : 0 = gauche (x ≤ 14), 1 = droite (x ≥ 15)
   _brownSide(p) { return p.x < MAP_SIZE / 2 ? 0 : 1; }
 
-  // Patch 1.3.1 : autant de cases de chaque côté. En début de partie, les cases de gauche sont
+  // Patch 1.4.0 : autant de cases de chaque côté. En début de partie, les cases de gauche sont
   // tirées au hasard et celles de droite sont leur miroir (x → 29 − x) ; si le miroir n'est pas
   // libre, une case libre au hasard du côté droit.
   _generateBrownSpots(count) {
@@ -5365,6 +5391,9 @@ export class GameState {
     if (idx === -1) return;
     Object.entries(EQUIPMENT[fromId].stats).forEach(([k, v]) => { hero[k] = (hero[k] || 0) - v; });
     Object.entries(EQUIPMENT[toId].stats).forEach(([k, v]) => { hero[k] = (hero[k] || 0) + v; });
+    // Les PV max gagnés à la transformation sont aussi ajoutés aux PV actuels (comme à l'achat)
+    const _hpGain = (EQUIPMENT[toId].stats.maxHP || 0) - (EQUIPMENT[fromId].stats.maxHP || 0);
+    if (_hpGain > 0) hero.currentHP = Math.min(hero.maxHP, hero.currentHP + _hpGain);
     hero.items[idx] = toId;
     this.addLog(`✨ ${hero.name} — ${EQUIPMENT[fromId].name} se transforme en ${EQUIPMENT[toId].name} !`);
   }

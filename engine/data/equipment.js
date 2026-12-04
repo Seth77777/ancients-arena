@@ -7,24 +7,37 @@ export const EQUIPMENT = {
   // ─── TIER 1 ────────────────────────────────────────────────
 
   black_scythe:    { tier: 1, categories: [], name: 'Faux Noire',            icon: 'img/items/black_scythe.png',    combineCost: 500, recipe: [], isStarter: true,
-                     stats: { ad: 12, goldPerTurn: 35 },
-                     passive: 'Gagnez 35 golds supplémentaires par tour.' },
+                     stats: { ad: 12 },
+                     passive: 'Gagnez 25 golds supplémentaires quand vous finissez votre tour au centre d\'une zone à golds.' },
 
   minor_mage_ring: { tier: 1, categories: [], name: 'Anneau du Mage Mineur', icon: 'img/items/minor_mage_ring.png', combineCost: 400, recipe: [], isStarter: true,
                      stats: { ap: 10, manaRegenPct: 35 },
-                     passive: 'Au début de votre tour, si votre mana est inférieur à 40% de votre mana max, récupérez 8% de votre mana max.' },
+                     passive: 'Chaque fois que vous infligez des dégâts magiques à un ennemi présent dans une zone de soin, gagnez 5 AP (max 10 cumuls, soit 50 AP). Vous perdez 1 cumul tous les 3 tours.' },
 
   soldier_dagger:  { tier: 1, categories: [], name: 'Dague du Soldat',       icon: 'img/items/soldier_dagger.png',  combineCost: 450, recipe: [], isStarter: true,
                      stats: { ad: 20, lifeSteal: 4 },
-                     passive: 'Chaque attaque de base vous octroie un bouclier de 40 HP cumulable jusqu\'à votre prochain tour.' },
+                     passive: 'Chaque attaque de base vous octroie un bouclier de 25 HP cumulable jusqu\'à votre prochain tour.' },
 
   magic_ring:      { tier: 1, categories: [], name: 'Anneau Magique',        icon: 'img/items/magic_ring.png',      combineCost: 450, recipe: [], isStarter: true,
                      stats: { ap: 30, maxHP: 70, hpRegen: 20 },
-                     passive: 'Finir votre tour dans une zone à gold vous rapporte 10% d\'or supplémentaire si aucun allié ne s\'y trouve.' },
+                     passive: 'Finir votre tour dans une zone de soin de votre équipe vous rend 10% de votre mana manquant.' },
 
   basic_shield:    { tier: 1, categories: [], name: 'Bouclier Basique',      icon: 'img/items/basic_shield.png',    combineCost: 400, recipe: [], isStarter: true,
                      stats: { maxHP: 100, hpRegen: 18 },
                      passive: 'Au début de votre tour, si vos HP sont inférieurs à 50% de votre max, récupérez 8% de vos HP manquants.' },
+
+  // Patch 1.4.0 — starter Support évolutif
+  faucille_spectrale: { tier: 1, categories: ['support'], name: 'Faucille Spectrale', icon: 'img/items/faucille_spectrale.png', combineCost: 500, recipe: [], isStarter: true,
+                        stats: { goldPerTurn: 75, manaRegenPct: 50, hpRegenPct: 50 },
+                        passive: 'Une fois par tour, toucher un ennemi avec un sort ou une attaque de base vous rapporte 75g. Après 600g gagnés avec ce passif, la Faucille Spectrale se transforme en Faucille Noire.',
+                        roleRestriction: 'support',
+                        roleRestrictionNote: 'Réservé aux Supports.' },
+
+  faucille_noire:     { tier: 1, categories: ['support'], name: 'Faucille Noire', icon: 'img/items/faucille_noire.png', combineCost: 0, recipe: [], isStarter: true, notBuyable: true,
+                        stats: { goldPerTurn: 75, manaRegenPct: 100, hpRegenPct: 100, ad: 40, ap: 40, maxHP: 250 },
+                        passive: 'S\'obtient en complétant le passif de la Faucille Spectrale. Vous gagnez 25g par tour quand vous êtes hors d\'une zone à golds.',
+                        roleRestriction: 'support',
+                        roleRestrictionNote: 'Réservé aux Supports.' },
 
   petit_arc:       { tier: 1, categories: ['utilitaire'], name: 'Petit Arc',             icon: 'img/items/petit_arc.png',       combineCost: 800, recipe: [],
                      stats: { extraAutoAttacks: 1 } },
@@ -72,11 +85,6 @@ export const EQUIPMENT = {
                       stats: { pm: 2, ad: 35 },
                       passive: 'Ignore 3% de l\'armure adverse (peut devenir négative).' },
 
-  linked_names:    { tier: 1, categories: [], name: 'Nos Noms Sont Liés',    icon: 'img/items/linked_names.png',    combineCost: 300, recipe: [], isStarter: true,
-                     stats: { hpRegenPct: 25, manaRegenPct: 25, healEfficiency: 10, goldSharePct: 20 },
-                     passive: '+10% d\'efficacité des soins. 20% des golds gagnés sont aussi donnés à votre allié le plus proche. Finir votre tour hors d\'une zone à golds vous rapporte 100g.',
-                     roleRestriction: 'support',
-                     roleRestrictionNote: 'Réservé aux Supports.' },
 
   short_sword:     { tier: 1, categories: [], name: 'Petite Épée',           icon: 'img/items/short_sword.png',     combineCost: 400, recipe: [],
                      stats: { ad: 10 } },
@@ -336,8 +344,8 @@ export const EQUIPMENT = {
                           stats: { armor: 12 } },
 
   le_voyageur:          { tier: 2, categories: ['bruiser', 'support'], name: 'Le Voyageur', icon: 'img/items/le_voyageur.png', combineCost: 300, recipe: ['life_crystal', 'moyenne_armure'],
-                          stats: { maxHP: 250, armor: 14, pm: 1, goldPerTurn: 50 },
-                          passive: 'Vous gagnez 50 golds supplémentaires par tour. Lorsque vous êtes hors d\'une zone à golds, vos alliés présents à 6 cases ou moins gagnent 50 golds supplémentaires par tour.' },
+                          stats: { maxHP: 250, armor: 14, pm: 1, goldPerTurn: 30 },
+                          passive: 'Vous gagnez 30 golds supplémentaires par tour. Vos alliés présents à 6 cases ou moins gagnent 30 golds supplémentaires par tour.' },
 
   flamme_intense:       { tier: 2, categories: ['bruiser'], name: 'Flamme Intense',  icon: 'img/items/flamme_intense.png',    combineCost: 350, recipe: ['life_crystal'],
                           stats: { maxHP: 200 },
@@ -363,7 +371,7 @@ export const EQUIPMENT = {
   compagnon_fidele:    { tier: 3, categories: ['mage', 'support'], name: 'Compagnon Fidèle', icon: 'img/items/compagnon_fidele.png', combineCost: 350,
                          recipe: ['barriere_de_jade', 'coeur_de_courage'],
                          stats: { ap: 55, mr: 10, healEfficiency: 15 },
-                         passive: 'L\'efficacité de vos soins est améliorée de 15%. Vous gagnez 80 golds supplémentaires par tour lorsque vous n\'êtes pas sur une zone à golds.' },
+                         passive: 'L\'efficacité de vos soins est améliorée de 15%. Vous gagnez 80 golds supplémentaires par tour lorsque vous n\'êtes pas sur une zone à golds (40 si vous êtes Support).' },
 
   // ─── TIER 2 — Mage ──────────────────────────────────────────
 
@@ -525,12 +533,12 @@ export const EQUIPMENT = {
   couronne_de_la_reine: { tier: 3, categories: ['support', 'mage'], name: 'Couronne de la Reine', icon: 'img/items/couronne_de_la_reine.png', combineCost: 200,
                           recipe: ['coeur_de_courage', 'mana_tear', 'life_crystal'],
                           stats: { maxHP: 250, maxMana: 300, manaRegenPct: 125, healEfficiency: 15, manaOnSpell: 55, manaOnSpellMax: 700 },
-                          passive: 'Chaque sort lancé augmente votre Mana max de 55 (max +700 au total). Lorsque le cap est atteint, la Couronne se transforme en Diadème de la Reine. Vous gagnez 80 golds supplémentaires par tour hors zone à golds.' },
+                          passive: 'Chaque sort lancé augmente votre Mana max de 55 (max +700 au total). Lorsque le cap est atteint, la Couronne se transforme en Diadème de la Reine. Vous gagnez 80 golds supplémentaires par tour hors zone à golds (40 si vous êtes Support).' },
 
   diademe_de_la_reine: { tier: 4, categories: ['support', 'mage'], name: 'Diadème de la Reine', icon: 'img/items/diademe_de_la_reine.png', combineCost: 0,
                          recipe: [], notBuyable: true,
                          stats: { maxHP: 250, maxMana: 300, manaRegenPct: 125, healEfficiency: 15, manaOnSpell: 40, manaOnSpellMax: 700 },
-                         passive: 'Vous gagnez 80 golds supplémentaires par tour hors zone à golds. Vos soins sont augmentés de 6% de votre Mana max.' },
+                         passive: 'Vous gagnez 80 golds supplémentaires par tour hors zone à golds (40 si vous êtes Support). Vos soins sont augmentés de 6% de votre Mana max.' },
 
   sceptre_de_mana: { tier: 3, notInUtil: true, categories: ['mage'], name: 'Sceptre de Mana',         icon: 'img/items/sceptre_de_mana.png',     combineCost: 450,
                      recipe: ['grimoire_magique', 'mana_tear', 'petit_grimoire'],
