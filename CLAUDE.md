@@ -214,6 +214,28 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
   2v2 solo+DPT : parties décisives d'environ 25 tours. Agrandir = changer `format.roles`.
 - Vitesse mesurée : inférence 2,1 ms, décision MCTS 8/24/48 simulations = 28/82/133 ms.
 
+## Classement en ligne (1.5.0, 2026-12-05)
+
+- `server/db.js` : `PgStore` si `DATABASE_URL` (Neon, à définir sur Render), sinon `FileStore`
+  (`.data/league.json`, ignoré par git, jamais servi : dossier qui commence par un point).
+  Tables `players` (pseudo unique insensible à la casse, pays ISO, hash SHA-256 de la clé, ELO)
+  et `matches` (mode `ranked`/`online`/`local`, statut `ok`/`contested`/`abandon`, `result` et
+  `stats` en JSONB, identifiants seulement : noms et portraits viennent des données du client).
+- `server/league.js` : routes `/api/profile|login|leaderboard|players/:pseudo|matches|stats`,
+  `/api/admin/reset-key` (variable `ADMIN_TOKEN`, page `admin.html`) pour une clé perdue.
+  Identifiants de héros / objets / runes validés contre `engine/data`.
+- Choix validés par l'utilisateur : profil = clé secrète (pas de compte) liée à pseudo + pays ;
+  parties locales → historique + stats, **jamais l'ELO** (profil requis pour l'envoi) ;
+  anti-triche **simple** : les deux joueurs envoient le vainqueur (`match-report`), l'hôte joint
+  le détail ; désaccord → « contestée », sans ELO. Quitter une classée (30 s) = défaite.
+  ELO K = 32, départ 1000 ; camps tirés au hasard en classée (J1 avantagé).
+- Objets recommandés (boutique, onglet `reco`, demandé par l'utilisateur) : `/api/recommendations`,
+  `recommend()` dans `server/league.js` — 200 dernières parties `ok` avec tableau des scores,
+  inventaire FINAL, poids 0,5^(rang/100), victoire lissée vers 50 % (a priori 2 parties),
+  score = pick × victoire/50 %. Onglet ouvert par défaut seulement si le héros a des données.
+- Client : `js/league.js` (`League`), `Stats.snapshot()` avant `recordGameEnd`. Test :
+  `tests/league.test.js` (pg-mem + fichier). `dev.html` n'envoie jamais de partie.
+
 ## Langues (FR / 한국어)
 
 - Sélecteur au menu principal ; choix mémorisé dans `localStorage.aa_lang`, appliqué au rechargement.
@@ -259,14 +281,37 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
   - Assistant Magique : la version zone donne maintenant aussi 80 + 0,5 AP (incohérence corrigée).
   - Le test de cohérence contre `tests/fixtures/legacy` est désactivé (`test.skip`) : trop de
     règles changées ; le test de pathfinding ignore les états où le héros est enfermé.
-- **Patch 1.4.0 (2026-12-04, en cours, demandé par l'utilisateur ; d'abord appelé 1.3.1)** — un
+- **Patch 1.5.0 (2026-12-05, publiée)** : tout ce qui n'était pas dans la 1.4.0 publiée — classement
+  en ligne, objets recommandés, annulation des maîtrises, passif Decigeno, pièges en diagonale, abandon
+  en ligne, infobulle carte, page des règles (décrits plus bas sous 1.4.0 mais livrés en 1.5.0) +
+  équilibrage + zones de soin. Notes : section `patch-150` de patchnotes.html (FR + KO), valeurs
+  1.4.0 → 1.5.0 seulement ; la section 1.4.0 = version publiée, ne plus y toucher. Version du menu : index.html `#menu-version` + clé dans ko-ui.js.
+  Tests `tests/patch150.test.mjs`.
+  - Zones de soin : `healZonePct(globalTurn)` = 20 % des HP manquants au tour 1, −1 point par tour
+    global, 0 % dès le tour 21 (`HEAL_HEAL_PCT` 0,20, `HEAL_DECAY_PCT` 0,01), sans recharge, son
+    équipe seulement. Rendu : `renderer._terrain()` redessine le décor quand ce % change (teinte
+    vert 150 → orange 10, intensité, % affiché sous l'emblème ; zones absentes du décor à 0 %) ;
+    `map-fx.js drawHeal` suit le même %. (Test dans tests/patch140.test.mjs, « zones de soin ».)
+  - Équilibrage — stats : voir `engine/data/heroes.js`. Mécaniques :
+    - Hornet W : sort `self` qui pose `empoweredAttack {…, hornetW: true}` → la prochaine AA (cible
+      unique) inflige +30+0,6 AD et déclenche Lame Bleue ; si la cible est marquée par Lance Soyeuse,
+      +15+0,8 AD (non réduits, comme avant) et vol de 1 PM après le coup.
+    - Cupidon W (`cupidonW`) : le dash à travers un mur est conservé ; il pose une `empoweredAttack` vide
+      (Lame Bleue et autres effets « attaque renforcée ») et `cupidonWBoostTurn` → +0,25 AD par AA ce
+      tour, ajouté après le jet de critique (ne critique pas). Recharge 4. Passif : dégâts ×0,75 (25 % bloqués).
+    - Maahes Q : `bonusAdOnly` → le ratio AD ne compte que `ad − HERO_TYPES[id].ad` (`_calcSpellDmg`,
+      infobulle du sort).
+    - Sylvia Q : `bonusAA: 2`. Sharagoth : passif 7 % ; W `range: 3`, `wallWidth: 5` (moteur + aperçu
+      `renderer`) ; Q 230 + 0,3 AP.
+- **Patch 1.4.0 (2026-12-04, publiée ; demandé par l'utilisateur ; d'abord appelé 1.3.1)** — un
   premier projet de 1.4 (lanes, creeps, tours) a été annulé (conservé sur la branche `patch-1.4`) ;
   ce 1.4.0-ci part de la 1.3. Tests `tests/patch140.test.mjs`.
   - Noyala Q : 80 → 160 mana, recharge 4 → 6, 3 loups maximum par Noyala (`maxWolves`, refus +
     aucune case proposée quand le maximum est atteint).
   - Gabriel R sur lui-même : `invincibleTurnsLeft = 2` (le tour du lancer ne compte pas) ; sur un
     allié, inchangé (jusqu'à la fin du prochain tour de l'allié, même si un ennemi frappe après).
-  - Egnamita : HP 2000 → 1800 ; Q 100+0,6 AP → 60+0,4 AP ; W au lancer 50+0,6 AP → 20+0,3 AP (DOT inchangé).
+  - Egnamita : HP 2000 → 1800 ; Q 100+0,6 AP → 60+0,4 AP ; W au lancer 50+0,6 AP → 20+0,3 AP (DOT
+    inchangé), puis 45+0,3 AP en 1.5.0.
   - Hornet Q : `maxUsesPerTurn: 2` supprimé → la réactivation n'est possible qu'au prochain tour de
     Hornet (la marque dure jusqu'au tour global + 2).
   - Ondine : HP 2450 → 2100, régén 45 → 35 ; Q 100+1 AD → 40+1,2 AD ; W (partie physique) 40+0,4 AD →
@@ -277,14 +322,27 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
     gauche ; une case prise réapparaît du même côté à ≥ 5 cases (Manhattan) du héros/loup
     (`_respawnBrownSpot`, sinon la plus éloignée de ce côté) ; jamais sur une zone de soin.
   - Sinys (buff) : HP 2000 → 2400, AD de base 50 → 58.
+  - Decigeno (passif Predator Mode) : sur un sort, PM consommés et bonus (+15 %/PM) appliqués AVANT
+    les dégâts du sort (avant : après, il ne servait qu'aux actions suivantes) ; rendus si le sort
+    est refusé. L'attaque de base faisait déjà ainsi. Le message du journal reste après les dégâts.
+  - Pièges ennemis et diagonales : pas de pas en diagonale entre deux cases orthogonales qui sont
+    toutes deux « piège ennemi ou mur » (au moins un piège). Grille `_trapCorner` remplie par
+    `_markTrapCorners(hero)`, test `_cornerCut` dans `_dial` et `_lastPathSteps` ;
+    `_dijkstraPath(..., trapHero)` et `getReachableCells` (si `blockTraps`) l'activent. Même règle
+    dans `js/map-fx.js` (`computePath`, grille `trap`). L'IA (ai/, abandonnée) ne la connaît pas.
+  - Fin de partie en ligne : dégâts / soins ne sont comptés que chez l'hôte (`Stats`). `sendState`
+    joint `game._matchResult` à l'état final (chaîne JSON parsée puis ré-sérialisée) et l'invité
+    recopie dégâts / soins par id de héros. L'abandon de l'invité envoie seulement `{type:'forfeit'}` :
+    l'hôte appelle `endGame` puis renvoie l'état ; garde `_guestGameOverShown` contre le double
+    enregistrement.
   - **Carte** : données dans `engine/data/map.js` (`MAP_DATA`, export de l'éditeur
     `tools/map-editor.html`, miroir gauche ↔ droite ; pour changer la carte, coller un nouvel export).
     Zones N/C/S, centres (`ZONE_CENTER_CELL_SET`), zones de soin 4×4 par lane et par camp
     (`HEAL_ZONES`, équipe = côté), positions de départ. Or des zones : 500 g partout (Sud 700 → 500),
     partage pondéré centre 1,4 / côtés 1,2 / zone de soin de la lane 1 (elle compte pour la
-    zone de sa lane), Roam ⅓ de sa part, Supports exclus. Soin : 10 % des HP manquants, sans recharge,
-    son équipe seulement, jusqu'au tour 15 (`HEAL_HEAL_PCT`, `HEAL_LAST_TURN`). Test de chemin
-    contre l'ancien moteur figé désactivé (carte différente).
+    zone de sa lane), Roam ⅓ de sa part, Supports exclus. Soin en 1.4.0 : 10 % des HP manquants,
+    jusqu'au tour 15 — remplacé en 1.5.0 (voir Patch 1.5.0). Test de chemin contre l'ancien moteur
+    figé désactivé (carte différente).
   - **Objets revus par l'utilisateur (1.4.0, fait — plus besoin de le lui rappeler)** :
     - Nos Noms Sont Liés supprimé, remplacé par le starter Support **Faucille Spectrale**
       (`faucille_spectrale`, 500g : 1×/tour, toucher un ennemi pendant SON tour → +75g, compteur

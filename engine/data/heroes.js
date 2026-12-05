@@ -180,29 +180,29 @@ HERO_TYPES['solo_1'] = {
   colorFill: '#922b21', colorStroke: '#e74c3c',
   portrait: 'assets/heroes/shamrock.png',
   passive: 'rock_solid',
-  maxHP: 2900, maxMana: 400, hpRegen: 45, manaRegen: 50,
+  maxHP: 2400, maxMana: 400, hpRegen: 30, manaRegen: 30,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 3, po: 1,
   spells: [
     {
       id: 'shamrock_q', name: 'Coeur de pierre',
-      description: '130 +0.3 AP dégâts magiques — cible perd 2 PM pendant 1 tour',
+      description: '180 +0.3 AP dégâts magiques — cible perd 2 PM pendant 1 tour',
       manaCost: 100, range: 2, cooldown: 3, cdMin: 1,
-      damageType: 'magical', baseDamage: 130, adRatio: 0, apRatio: 0.3,
+      damageType: 'magical', baseDamage: 180, adRatio: 0, apRatio: 0.3,
       targetType: 'enemy_hero', zone: null,
       effects: [{ type: 'slow', pmReduction: 2, turns: 1 }]
     },
     {
       id: 'shamrock_w', name: 'Cailloux qui roule',
-      description: 'Dash sur case adjacente à l\'ennemi + 130 +0.4 AP dégâts magiques',
+      description: 'Dash sur case adjacente à l\'ennemi + 150 +0.5 AP dégâts magiques',
       manaCost: 100, range: 3, cooldown: 4, cdMin: 1,
-      damageType: 'magical', baseDamage: 130, adRatio: 0, apRatio: 0.4,
+      damageType: 'magical', baseDamage: 150, adRatio: 0, apRatio: 0.5,
       targetType: 'dash_to_enemy', zone: null, effects: []
     },
     {
       id: 'shamrock_r', name: 'Figé dans le marbre',
-      description: '110 +0.8 AP dégâts magiques + stun (losange 1-3-5-3-1)',
+      description: '180 +0.6 AP dégâts magiques + stun (losange 1-3-5-3-1)',
       manaCost: 200, range: 5, cooldown: 7, cdMin: 2,
-      damageType: 'magical', baseDamage: 110, adRatio: 0, apRatio: 0.8,
+      damageType: 'magical', baseDamage: 180, adRatio: 0, apRatio: 0.6,
       targetType: 'diamond_zone', zone: { shape: 'diamond', size: 2 },
       effects: [{ type: 'stun', turns: 1 }]
     },
@@ -222,14 +222,14 @@ HERO_TYPES['solo_2'] = {
   colorFill: '#922b21', colorStroke: '#e74c3c',
   portrait: 'assets/heroes/frigiel.png',
   passive: 'dans_la_chair',
-  maxHP: 2500, maxMana: 400, hpRegen: 45, manaRegen: 50,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
+  maxHP: 2100, maxMana: 400, hpRegen: 30, manaRegen: 30,
+  ad: 60, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
   spells: [
     {
       id: 'frigiel_q', name: 'Couperie',
-      description: '140 +0.7 AD dégâts physiques sur une ligne de 2 cases',
+      description: '120 +1 AD dégâts physiques sur une ligne de 2 cases',
       manaCost: 50, range: 2, minRange: 1, maxRange: 2, cooldown: 3, cdMin: 1,
-      damageType: 'physical', baseDamage: 140, adRatio: 0.7, apRatio: 0,
+      damageType: 'physical', baseDamage: 120, adRatio: 1, apRatio: 0,
       targetType: 'line_zone', zone: null, effects: []
     },
     {
@@ -264,13 +264,13 @@ HERO_TYPES['solo_3'] = {
   colorFill: '#922b21', colorStroke: '#e74c3c',
   portrait: 'assets/heroes/ondine.png',
   passive: 'vaillance',
-  maxHP: 2100, maxMana: 400, hpRegen: 35, manaRegen: 50,
+  maxHP: 2100, maxMana: 400, hpRegen: 35, manaRegen: 35,
   ad: 60, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
   spells: [
     {
       id: 'ondine_q', name: 'Estoc',
       description: '40 + 1,2 AD dégâts physiques sur un ennemi adjacent',
-      manaCost: 110, range: 1, cooldown: 2, cdMin: 1,
+      manaCost: 90, range: 1, cooldown: 2, cdMin: 1,
       damageType: 'physical', baseDamage: 40, adRatio: 1.2, apRatio: 0,
       targetType: 'enemy_hero', zone: null, effects: []
     },
@@ -337,7 +337,7 @@ HERO_TYPES['mage_1'] = {
   colorFill: '#154360', colorStroke: '#2980b9',
   portrait: 'assets/heroes/electro.png',
   passive: 'electro_passive',
-  maxHP: 2000, maxMana: 560, hpRegen: 40, manaRegen: 20,
+  maxHP: 1800, maxMana: 560, hpRegen: 40, manaRegen: 35,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
@@ -436,7 +436,7 @@ HERO_TYPES['dpt_1'] = {
   colorFill: '#1d6a39', colorStroke: '#27ae60',
   portrait: 'assets/heroes/decigeno.png',
   passive: 'decigeno_passive',
-  maxHP: 1800, maxMana: 250, hpRegen: 50, manaRegen: 30,
+  maxHP: 1800, maxMana: 350, hpRegen: 25, manaRegen: 30,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 7,
   spells: [
     {
@@ -468,7 +468,7 @@ HERO_TYPES['dpt_2'] = {
   colorFill: '#1d6a39', colorStroke: '#27ae60',
   portrait: 'assets/heroes/stank.png',
   passive: 'gros_calibre',
-  maxHP: 2000, maxMana: 250, hpRegen: 45, manaRegen: 30,
+  maxHP: 1800, maxMana: 250, hpRegen: 30, manaRegen: 30,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 5,
   spells: [
     {
@@ -500,20 +500,20 @@ HERO_TYPES['mage_2'] = {
   id: 'mage_2', name: 'Vadro', role: 'MAGE', roleId: 'mage', roleOrder: 3,
   portrait: 'assets/heroes/vadro.png', passive: 'vadro_passive',
   colorFill: '#154360', colorStroke: '#2980b9',
-  maxHP: 2000, maxMana: 390, hpRegen: 40, manaRegen: 20,
+  maxHP: 1800, maxMana: 390, hpRegen: 40, manaRegen: 20,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 50, pm: 4, po: 4,
   spells: [
     {
       id: 'vadro_q', name: 'Morsure',
       description: 'Inflige 60 + 0.75 AP dégâts magiques et applique Hémorragie.',
-      manaCost: 90, range: 6, cooldown: 4,
+      manaCost: 90, range: 6, cooldown: 3,
       damageType: 'magical', baseDamage: 60, adRatio: 0, apRatio: 0.75,
       targetType: 'enemy_hero', zone: null, effects: [{ type: 'hemorrhage', turns: 1 }]
     },
     {
       id: 'vadro_w', name: 'Flaque de sang',
       description: 'Zone 1-3-1 : inflige 60 + 0.7 AP dégâts magiques à tous les ennemis touchés.',
-      manaCost: 130, range: 5, cooldown: 5,
+      manaCost: 130, range: 5, cooldown: 4,
       damageType: 'magical', baseDamage: 60, adRatio: 0, apRatio: 0.7,
       targetType: 'diamond_zone', zone: { shape: 'diamond', size: 1 }, effects: []
     },
@@ -597,7 +597,7 @@ HERO_TYPES['support_2'] = {
   id: 'support_2', name: 'Shana', role: 'SUPPORT', roleId: 'support', roleOrder: 5,
   colorFill: '#9a6b0e', colorStroke: '#f39c12',
   portrait: 'assets/heroes/shana.png', passive: 'shana_passive',
-  maxHP: 2100, maxMana: 220, hpRegen: 50, manaRegen: 25,
+  maxHP: 2100, maxMana: 220, hpRegen: 30, manaRegen: 25,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
@@ -628,7 +628,7 @@ HERO_TYPES['support_3'] = {
   id: 'support_3', name: 'Anastasia', role: 'SUPPORT', roleId: 'support', roleOrder: 5,
   colorFill: '#9a6b0e', colorStroke: '#f39c12',
   portrait: 'assets/heroes/anastasia.png', passive: 'anastasia_passive',
-  maxHP: 2100, maxMana: 220, hpRegen: 50, manaRegen: 25,
+  maxHP: 2100, maxMana: 220, hpRegen: 30, manaRegen: 25,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
@@ -662,14 +662,14 @@ HERO_TYPES['support_1'] = {
   id: 'support_1', name: 'Voodoo', role: 'SUPPORT', roleId: 'support', roleOrder: 5,
   portrait: 'assets/heroes/voodoo.png', passive: 'voodoo_passive',
   colorFill: '#9a6b0e', colorStroke: '#f39c12',
-  maxHP: 2300, maxMana: 220, hpRegen: 35, manaRegen: 25,
+  maxHP: 1800, maxMana: 220, hpRegen: 25, manaRegen: 25,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
       id: 'voodoo_q', name: 'Flaque empoisonnée',
-      description: 'Zone 1-3-5-3-1 : inflige 60 + 0.6 AP dégâts magiques et réduit de 2 PM les ennemis touchés pour leur prochain tour.',
+      description: 'Zone 1-3-5-3-1 : inflige 80 + 0.6 AP dégâts magiques et réduit de 2 PM les ennemis touchés pour leur prochain tour.',
       manaCost: 80, range: 5, cooldown: 4,
-      damageType: 'magical', baseDamage: 60, adRatio: 0, apRatio: 0.6,
+      damageType: 'magical', baseDamage: 80, adRatio: 0, apRatio: 0.6,
       targetType: 'diamond_zone', zone: { shape: 'diamond', size: 2 },
       effects: [{ type: 'slow', pmReduction: 2, turns: 1 }, { type: 'hemorrhage', turns: 1 }]
     },
@@ -700,17 +700,17 @@ HERO_TYPES['support_4'] = {
   spells: [
     {
       id: 'sharagoth_q', name: 'Terrain conquis',
-      description: 'Clique sur une case : pousse l\'ennemi à portée (jusqu\'à 3 cases) vers cette destination et lui inflige 200 dégâts magiques.',
+      description: 'Clique sur une case : pousse l\'ennemi à portée (jusqu\'à 3 cases) vers cette destination et lui inflige 230 + 0,3×AP dégâts magiques.',
       manaCost: 110, range: 5, cooldown: 3, cdMin: 1,
-      damageType: 'magical', baseDamage: 200, adRatio: 0, apRatio: 0,
+      damageType: 'magical', baseDamage: 230, adRatio: 0, apRatio: 0.3,
       targetType: 'push_enemy', zone: null, effects: []
     },
     {
       id: 'sharagoth_w', name: 'Mur de haine',
-      description: 'Crée un mur de 3 cases (perpendiculaire à la direction choisie, à distance 2) bloquant la ligne de vue ennemie pendant 2 tours.',
-      manaCost: 80, range: 2, cooldown: 5, cdMin: 1,
+      description: 'Crée un mur de 5 cases (perpendiculaire à la direction choisie, à distance 3) bloquant la ligne de vue ennemie pendant 2 tours.',
+      manaCost: 80, range: 3, cooldown: 5, cdMin: 1,
       damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
-      targetType: 'hate_wall', zone: null, effects: []
+      targetType: 'hate_wall', wallWidth: 5, zone: null, effects: []
     },
     {
       id: 'sharagoth_r', name: 'Changement de corps',
@@ -769,10 +769,11 @@ HERO_TYPES['roam_6'] = {
     },
     {
       id: 'hornet_w', name: 'Pourfandage aiguisé',
-      description: 'Attaque une cible adjacente, infligeant 30 + 0,6×AD dégâts physiques. Si la cible est marquée par Lance Soyeuse, inflige 15 + 0,8×AD dégâts supplémentaires et vole 1 PM.',
-      manaCost: 80, range: 1, cooldown: 4,
+      description: 'Renforce la prochaine attaque de base (déclenche Lame Bleue) : +30 + 0,6×AD dégâts physiques. Si la cible est marquée par Lance Soyeuse, inflige 15 + 0,8×AD dégâts supplémentaires et vole 1 PM.',
+      manaCost: 80, range: 0, cooldown: 4,
       damageType: 'physical', baseDamage: 30, adRatio: 0.6, apRatio: 0,
-      targetType: 'enemy_hero', zone: null, effects: [], usesHarpoon: true
+      targetType: 'self', zone: null, effects: [],
+      empoweredAttack: { damageType: 'physical', baseDamage: 30, adRatio: 0.6, apRatio: 0, hornetW: true }
     },
     {
       id: 'hornet_r', name: 'Tisse-tempête',
@@ -788,7 +789,7 @@ HERO_TYPES['dpt_3'] = {
   id: 'dpt_3', name: 'Faëna', role: 'DPT', roleId: 'dpt', roleOrder: 4,
   portrait: 'assets/heroes/faena.png',
   passive: 'faena_passive',
-  maxHP: 2000, maxMana: 250, hpRegen: 50, manaRegen: 30,
+  maxHP: 2000, maxMana: 250, hpRegen: 30, manaRegen: 30,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 5,
   spells: [
     {
@@ -821,23 +822,23 @@ HERO_TYPES['dpt_4'] = {
   colorFill: '#1d6a39', colorStroke: '#27ae60',
   portrait: 'assets/heroes/cupidon.png',
   passive: 'cupidon_passive',
-  maxHP: 2000, maxMana: 250, hpRegen: 50, manaRegen: 30,
+  maxHP: 1800, maxMana: 250, hpRegen: 30, manaRegen: 30,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 5,
   spells: [
     {
       id: 'cupidon_q', name: 'Flèche d\'amour',
-      description: 'Zone 1-3-1 : inflige 70 + 0,8 AD dégâts physiques et retire 1 PM aux ennemis touchés.',
+      description: 'Zone 1-3-1 : inflige 80 + 1 AD dégâts physiques et retire 1 PM aux ennemis touchés.',
       manaCost: 70, range: 5, cooldown: 4, cdMin: 1,
-      damageType: 'physical', baseDamage: 70, adRatio: 0.8, apRatio: 0,
+      damageType: 'physical', baseDamage: 80, adRatio: 1, apRatio: 0,
       targetType: 'diamond_zone', zone: { size: 1 },
       effects: [{ type: 'slow', pmReduction: 1, turns: 1 }]
     },
     {
       id: 'cupidon_w', name: 'Dans les nuages',
-      description: 'Dash de 2 cases en avant à travers un mur (et à travers un mur seulement).',
-      manaCost: 80, range: 2, cooldown: 2, cdMin: 1,
+      description: 'Dash de 2 cases en avant à travers un mur (et à travers un mur seulement). La prochaine attaque de base est renforcée (déclenche Lame Bleue) et les attaques de base de ce tour infligent +0,25 AD dégâts physiques (ne critiquent pas).',
+      manaCost: 80, range: 2, cooldown: 4, cdMin: 1,
       damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
-      targetType: 'stealth_dash', throughWallOnly: true, zone: null, effects: []
+      targetType: 'stealth_dash', throughWallOnly: true, cupidonW: true, zone: null, effects: []
     },
     {
       id: 'cupidon_r', name: 'L\'amour fou',
@@ -854,14 +855,14 @@ HERO_TYPES['dpt_5'] = {
   colorFill: '#1d6a39', colorStroke: '#27ae60',
   portrait: 'assets/heroes/quackshot.jpg',
   passive: 'quackshot_passive',
-  maxHP: 2000, maxMana: 250, hpRegen: 50, manaRegen: 30,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 5,
+  maxHP: 2000, maxMana: 300, hpRegen: 30, manaRegen: 30,
+  ad: 65, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 5,
   spells: [
     {
       id: 'quackshot_q', name: 'Chasse à l\'épuisement',
-      description: 'Inflige 60 + 0,8 AD dégâts physiques. À 8+ charges : perd 2 PM (1 tour). À 16+ charges : root (1 tour).',
+      description: 'Inflige 70 + 1 AD dégâts physiques. À 8+ charges : perd 2 PM (1 tour). À 16+ charges : root (1 tour).',
       manaCost: 100, range: 5, cooldown: 4, cdMin: 1,
-      damageType: 'physical', baseDamage: 60, adRatio: 0.8, apRatio: 0,
+      damageType: 'physical', baseDamage: 70, adRatio: 1, apRatio: 0,
       targetType: 'enemy_hero', zone: null, effects: []
     },
     {
@@ -886,7 +887,7 @@ HERO_TYPES['mage_5'] = {
   colorFill: '#154360', colorStroke: '#2980b9',
   portrait: 'assets/heroes/pibot.png',
   passive: 'pibot_passive',
-  maxHP: 2100, maxMana: 300, hpRegen: 40, manaRegen: 30,
+  maxHP: 1800, maxMana: 300, hpRegen: 25, manaRegen: 30,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
   spells: [
     {
@@ -917,7 +918,7 @@ HERO_TYPES['mage_5'] = {
 HERO_TYPES['support_5'] = {
   id: 'support_5', name: 'Gabriel', role: 'SUPPORT', roleId: 'support', roleOrder: 5,
   portrait: 'assets/heroes/gabriel.png', passive: 'gabriel_passive',
-  maxHP: 2000, maxMana: 220, hpRegen: 50, manaRegen: 25,
+  maxHP: 2000, maxMana: 310, hpRegen: 25, manaRegen: 25,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
@@ -981,7 +982,7 @@ HERO_TYPES['roam_4'] = {
 HERO_TYPES['solo_4'] = {
   id: 'solo_4', name: 'Grolith', role: 'Solo', roleId: 'solo', roleOrder: 1,
   portrait: 'assets/heroes/grolith.png', passive: 'grolith_passive',
-  maxHP: 3000, maxMana: 400, hpRegen: 45, manaRegen: 50,
+  maxHP: 2300, maxMana: 400, hpRegen: 45, manaRegen: 30,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 3, po: 1,
   spells: [
     {
@@ -1024,8 +1025,8 @@ HERO_TYPES['solo_4'] = {
 HERO_TYPES['solo_5'] = {
   id: 'solo_5', name: 'Salena', role: 'Solo', roleId: 'solo', roleOrder: 1,
   portrait: 'assets/heroes/salena.png', passive: 'salena_passive',
-  maxHP: 2500, maxMana: 400, hpRegen: 45, manaRegen: 50,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 3, po: 2,
+  maxHP: 1900, maxMana: 400, hpRegen: 30, manaRegen: 35,
+  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 2,
   spells: [
     {
       id: 'salena_q', name: 'Destruction',
@@ -1064,7 +1065,7 @@ HERO_TYPES['support_6'] = {
   colorFill: '#9a6b0e', colorStroke: '#f39c12',
   portrait: 'assets/heroes/fenino.png',
   passive: 'fenino_passive',
-  maxHP: 2300, maxMana: 420, hpRegen: 50, manaRegen: 25,
+  maxHP: 2300, maxMana: 420, hpRegen: 30, manaRegen: 25,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
   spells: [
     {
@@ -1098,7 +1099,7 @@ HERO_TYPES['mage_6'] = {
   colorFill: '#154360', colorStroke: '#2980b9',
   portrait: 'assets/heroes/egnamita.png',
   passive: 'egnamita_passive',
-  maxHP: 1800, maxMana: 680, hpRegen: 40, manaRegen: 35,
+  maxHP: 1800, maxMana: 400, hpRegen: 20, manaRegen: 35,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
@@ -1110,9 +1111,9 @@ HERO_TYPES['mage_6'] = {
     },
     {
       id: 'egnamita_w', name: 'Instinct Brûlant',
-      description: 'Zone (1-3-5-3-1, portée 5). Inflige 20 + 0,3 AP dégâts magiques + DOT de 20 + 0,2 AP dégâts magiques par tour pendant 3 tours.',
+      description: 'Zone (1-3-5-3-1, portée 5). Inflige 45 + 0,3 AP dégâts magiques + DOT de 20 + 0,2 AP dégâts magiques par tour pendant 3 tours.',
       manaCost: 120, range: 5, cooldown: 4, cdMin: 1,
-      damageType: 'magical', baseDamage: 20, adRatio: 0, apRatio: 0.3,
+      damageType: 'magical', baseDamage: 45, adRatio: 0, apRatio: 0.3,
       targetType: 'egnamita_w', zone: { size: 2 }, effects: []
     },
     {
@@ -1162,7 +1163,7 @@ HERO_TYPES['solo_6'] = {
   colorFill: '#922b21', colorStroke: '#e74c3c',
   portrait: 'assets/heroes/sinys.png',
   passive: 'sinys_passive',
-  maxHP: 2400, maxMana: 0, hpRegen: 60, manaRegen: 0,
+  maxHP: 2400, maxMana: 0, hpRegen: 35, manaRegen: 0,
   ad: 58, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 3, po: 1,
   spells: [
     {
@@ -1195,14 +1196,14 @@ HERO_TYPES['solo_7'] = {
   portrait: 'assets/heroes/maahes.png',
   passive: 'maahes_passive',
   passiveDescription: 'Lion divin : Si Maahes a un bouclier, ses sorts infligent 25% de dégâts supplémentaires.',
-  maxHP: 1900, maxMana: 400, hpRegen: 45, manaRegen: 50,
+  maxHP: 1900, maxMana: 400, hpRegen: 30, manaRegen: 30,
   ad: 75, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
   spells: [
     {
       id: 'maahes_q', name: 'Tranchée du Nil',
-      description: 'Dash d\'1 case en avant. Inflige 80+0,8 AD dégâts physiques aux cibles orthogonalement adjacentes. Si une cible a plus de HP max que Maahes : +0,3 AD dégâts bruts supplémentaires.',
+      description: 'Dash d\'1 case en avant. Inflige 140 + 0,8 AD bonus (sans l\'AD de base) dégâts physiques aux cibles orthogonalement adjacentes. Si une cible a plus de HP max que Maahes : +0,3 AD dégâts bruts supplémentaires.',
       manaCost: 90, range: 1, cooldown: 3, cdMin: 1,
-      damageType: 'physical', baseDamage: 80, adRatio: 0.8, apRatio: 0,
+      damageType: 'physical', baseDamage: 140, adRatio: 0.8, apRatio: 0, bonusAdOnly: true,
       targetType: 'maahes_q', zone: null, effects: []
     },
     {
@@ -1237,15 +1238,15 @@ HERO_TYPES['dpt_6'] = {
   colorFill: '#1d6a39', colorStroke: '#27ae60',
   portrait: 'assets/heroes/sylvia.png',
   passive: 'sylvia_passive',
-  maxHP: 2000, maxMana: 250, hpRegen: 45, manaRegen: 30,
+  maxHP: 1700, maxMana: 340, hpRegen: 25, manaRegen: 30,
   ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 5,
   spells: [
     {
       id: 'sylvia_q', name: 'Avec la nature',
-      description: 'Dash sur un arbre à ≤5 cases (sans LdV). Gagne +1 auto-attaque ce tour.',
+      description: 'Dash sur un arbre à ≤5 cases (sans LdV). Gagne +2 auto-attaques ce tour.',
       manaCost: 100, range: 5, cooldown: 4, cdMin: 1,
       damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
-      targetType: 'sylvia_q', zone: null, effects: []
+      targetType: 'sylvia_q', bonusAA: 2, zone: null, effects: []
     },
     {
       id: 'sylvia_w', name: 'Flèche de recul',
@@ -1337,6 +1338,7 @@ export function createHeroInstance(typeId, playerIdx, slotIdx, runeId = null) {
     // Cupidon passive state
     cupidonAttackedLastTurn: new Set(),  // tracks enemies attacked by Cupidon last turn (applies protection this turn)
     cupidonAttackedThisTurn: new Set(),  // tracks enemies attacked by Cupidon this turn (protection next turn)
+    cupidonWBoostTurn: false,            // Dans les nuages lancé ce tour : AA +0,25×AD (sans critique)
 
     // Quackshot passive state
     quackshotCharges: {},  // enemyInstanceId → charge count

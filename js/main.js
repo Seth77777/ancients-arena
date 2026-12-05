@@ -18,7 +18,7 @@ const PASSIVE_LABELS = {
   fenino_passive:    'Impulsion — Lorsque Fenino effectue un dash (Sort 1 ou Sort 2), il gagne +1 PM jusqu\'à la fin de son tour.',
   dans_la_chair:      'Dans la chair — Chaque sort de Frigiel inflige 5% des HP max de la cible en dégâts bruts supplémentaires.',
   gros_calibre:       'Gros Calibre — Les attaques de base de Stank infligent 50% des dégâts physiques (AA et effets à l\'impact) à tous les ennemis dans un rayon de 4 cases autour de la cible.',
-  sharagoth_passive:  'Plus forts ensemble — Au début de son tour, Sharagoth gagne un bouclier de 10% de ses HP max par allié présent à moins de 10 cases (Manhattan), pendant 2 tours.',
+  sharagoth_passive:  'Plus forts ensemble — Au début de son tour, Sharagoth gagne un bouclier de 7% de ses HP max par allié présent à moins de 10 cases (Manhattan), pendant 2 tours.',
   vaillance:          'Vaillance — Le premier débuff appliqué à Ondine chaque tour est automatiquement annulé.',
   abyss_passive:      'Abysses mixtes — Abyss ne peut effectuer qu\'une attaque de base par tour. Elle inflige 0,9×AD dégâts physiques + 0,9×AP dégâts magiques + 0,1×AD + 0,1×AP dégâts bruts.',
   faena_passive:      'Coups critiques mortels — Chaque tranche de 10 AD donne +8% de dégâts critiques (base 350%). S\'applique aux attaques de base et aux Flèches de douleur.',
@@ -27,7 +27,7 @@ const PASSIVE_LABELS = {
   grolith_passive:    'Pierre qui roule — Grolith gagne 70 points de bouclier au début de chaque tour. Ce bouclier n\'expire jamais.',
   noyala_passive:     'Chasse — Noyala gagne +1 PM au début de son tour si elle est adjacente à un mur. Ses loups récupèrent leurs PM à chaque début de son tour.',
   salena_passive:     'Lame Magique — Chaque attaque de base de Salena inflige 0,3×AP dégâts magiques supplémentaires à la cible.',
-  cupidon_passive:    'Amour fou — Si un adversaire contre qui vous avez envoyé une attaque de base au dernier tour vous attaque (sorts + AA), vous ne recevez que 50% des dégâts à la place (applique débuffs).',
+  cupidon_passive:    'Amour fou — Si un adversaire contre qui vous avez envoyé une attaque de base au dernier tour vous attaque (sorts + AA), vous bloquez 25% des dégâts : vous n\'en recevez que 75% (applique débuffs).',
   quackshot_passive:  'Marque du Chasseur — Chaque attaque de base ajoute une charge à l\'ennemi (cumulable). Changer de cible retire les charges de l\'ennemi précédent.',
   hornet_passive:     'Suture — Si Hornet n\'utilise aucun PM pendant son tour, elle se soigne de 80 + 1×AD HP, retire son hémorragie et gagne +3 PM au prochain tour.',
   egnamita_passive:   'Antimagie — 35% des dégâts magiques qu\'Egnamita inflige sont convertis en bouclier antimagie permanent (absorbe uniquement les dégâts magiques).',
@@ -62,7 +62,7 @@ const TARGET_LABELS = {
   wind_glyph:     'Zone de poussée (en ligne droite)',
   swap_enemy:     'Échange de position avec un héros ennemi',
   push_enemy:     'Choisir une destination : pousse un ennemi vers cette case',
-  hate_wall:      'Pose un mur de 3 cases bloquant la ligne de vue (direction orthogonale)',
+  hate_wall:      'Pose un mur de 5 cases bloquant la ligne de vue (direction orthogonale)',
   swap_ally:          'Échange de position avec un héros allié',
   dash_behind_enemy:  'Dash derrière un héros ennemi (ligne droite, portée 3)',
   lame_eau:           'Zone 3×3 lancée à 2 cases en ligne droite (se déplace chaque tour)',
@@ -107,7 +107,7 @@ function _spellDmgText(spell) {
   }
   const parts = [];
   if (spell.baseDamage) parts.push(spell.baseDamage);
-  if (spell.adRatio)    parts.push(`${spell.adRatio} AD`);
+  if (spell.adRatio)    parts.push(`${spell.adRatio} AD${spell.bonusAdOnly ? ' bonus' : ''}`);
   if (spell.apRatio)    parts.push(`${spell.apRatio} AP`);
   return `${parts.join(' + ')} dégâts ${DMG_LABELS[spell.damageType] || spell.damageType}`;
 }
@@ -253,8 +253,23 @@ function renderGameOver(matchResult) {
 // HISTORY SCREEN
 // ============================================================
 
-function renderHistoryScreen() {
+// Onglets : « Tout le monde » / « Mes parties » (serveur) ou « Ce PC » (historique local)
+let _historyTab = 'all';
+function renderHistoryScreen(tab = _historyTab) {
+  _historyTab = tab;
+  document.querySelectorAll('.history-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  const meBtn = document.querySelector('.history-tab[data-tab="me"]');
+  if (meBtn) meBtn.disabled = !League.profile;
+  document.getElementById('history-clear-btn').style.display = tab === 'local' ? '' : 'none';
   const body = document.getElementById('history-body');
+  if (tab !== 'local') {
+    body.innerHTML = '<div class="lg-loading">Chargement…</div>';
+    const q = tab === 'me' && League.profile ? '?limit=40&player=' + encodeURIComponent(League.profile.player.pseudo) : '?limit=40';
+    League.api('/matches' + q)
+      .then(d => { if (_historyTab === tab) League.renderMatchList(body, d.matches, d.players); })
+      .catch(() => { if (_historyTab === tab) body.innerHTML = '<div class="lg-empty">Serveur injoignable. L\'onglet « Ce PC » reste disponible.</div>'; });
+    return;
+  }
   const matches = MatchHistory.getAll();
   if (!matches.length) {
     body.innerHTML = '<div style="color:var(--muted);padding:20px">Aucune partie enregistrée.</div>';
@@ -589,15 +604,28 @@ window.addEventListener('resize', () => {
 // STATS SCREEN
 // ============================================================
 
-function renderStatsScreen(tab) {
+// Source des statistiques : 'online' (toutes les parties enregistrées sur le serveur) ou 'local' (ce PC)
+let _statsSource = 'online', _statsTab = 'heroes', _onlineStats = null, _onlineStatsAt = 0;
+function renderStatsScreen(tab = _statsTab, source = _statsSource) {
+  _statsTab = tab; _statsSource = source;
   const body = document.getElementById('stats-body');
-  if (tab === 'items')  body.innerHTML = _renderItemStatsSection();
-  else if (tab === 'runes') body.innerHTML = _renderRuneStatsSection();
-  else                  body.innerHTML = _renderHeroStatsSection();
-  document.querySelectorAll('.stats-tab').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === tab);
-  });
-  _makeTableSortable(body.querySelector('.stats-table'));
+  document.querySelectorAll('.stats-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+  document.querySelectorAll('.stats-source').forEach(btn => btn.classList.toggle('active', btn.dataset.source === source));
+  document.getElementById('stats-reset-btn').style.display = source === 'local' ? '' : 'none';
+  const draw = src => {
+    const n = src.totalGames;
+    const head = `<div class="stats-summary"><b>${n}</b> <span>${source === 'online' ? 'parties enregistrées en ligne' : 'parties sur ce PC'}</span></div>`;
+    if (tab === 'items')      body.innerHTML = head + _renderItemStatsSection(src);
+    else if (tab === 'runes') body.innerHTML = head + _renderRuneStatsSection(src);
+    else                      body.innerHTML = head + _renderHeroStatsSection(src);
+    _makeTableSortable(body.querySelector('.stats-table'));
+  };
+  if (source === 'local') { draw({ data: Stats.getData(), totalGames: Stats.getTotalGames() }); return; }
+  if (_onlineStats && Date.now() - _onlineStatsAt < 30000) { draw(_onlineStats); return; }
+  body.innerHTML = '<div class="lg-loading">Chargement…</div>';
+  League.api('/stats')
+    .then(d => { _onlineStats = d; _onlineStatsAt = Date.now(); if (_statsSource === 'online' && _statsTab === tab) draw(d); })
+    .catch(() => { if (_statsSource === 'online') body.innerHTML = '<div class="lg-empty">Serveur injoignable. L\'onglet « Ce PC » reste disponible.</div>'; });
 }
 
 function _makeTableSortable(table) {
@@ -636,9 +664,7 @@ function _makeTableSortable(table) {
   });
 }
 
-function _renderHeroStatsSection() {
-  const data       = Stats.getData();
-  const totalGames = Stats.getTotalGames();
+function _renderHeroStatsSection({ data, totalGames }) {
   const heroes     = Object.values(HERO_TYPES).sort((a, b) => a.name.localeCompare(b.name));
 
   const rows = heroes.map(h => {
@@ -711,9 +737,7 @@ function _renderHeroStatsSection() {
     </table>`;
 }
 
-function _renderRuneStatsSection() {
-  const data       = Stats.getData();
-  const totalGames = Stats.getTotalGames();
+function _renderRuneStatsSection({ data, totalGames }) {
   const runes      = typeof RUNE_LIST !== 'undefined' ? RUNE_LIST : [];
 
   const rows = runes.map(rune => {
@@ -750,9 +774,7 @@ function _renderRuneStatsSection() {
     </table>`;
 }
 
-function _renderItemStatsSection() {
-  const data       = Stats.getData();
-  const totalGames = Stats.getTotalGames();
+function _renderItemStatsSection({ data, totalGames }) {
   const items      = Object.values(EQUIPMENT).sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
 
   const rows = items.map(it => {
@@ -806,6 +828,50 @@ function _renderRunesInfoSection() {
 }
 
 
+// ── Règles du jeu : sommaire généré depuis les titres de section (déjà traduits si besoin),
+// couleur d'accent par section, section courante mise en évidence pendant le défilement ──
+const RULES_ACCENTS = ['#f0c040', '#e74c3c', '#58a6ff', '#3ddc84', '#ff7b72', '#f0c040', '#d2a8ff', '#79c0ff', '#a5d6ff'];
+function _initRulesPage() {
+  const body = document.getElementById('rules-body'), toc = document.getElementById('rules-toc');
+  if (!body || !toc) return;
+  const sections = [...body.querySelectorAll('.rules-section')];
+  sections.forEach((s, i) => {
+    s.id = `rules-s${i}`;
+    s.style.setProperty('--ra', RULES_ACCENTS[i % RULES_ACCENTS.length]);
+    s.classList.toggle('rules-section--roles', i === 7);
+    s.classList.toggle('rules-section--stats', i === 8);
+  });
+  toc.innerHTML = sections.map((s, i) => {
+    const t = s.querySelector('.rules-section-title')?.textContent.trim() || '';
+    const m = t.match(/^(\S+)\s+(.*)$/u);              // « 🎯 Objectif » → icône + libellé
+    return `<button class="rules-toc-item" data-target="rules-s${i}" style="--ra:${RULES_ACCENTS[i % RULES_ACCENTS.length]}"><span class="rt-ico">${m ? m[1] : ''}</span><span class="rt-lbl">${m ? m[2] : t}</span></button>`;
+  }).join('');
+  body.scrollTop = 0;
+  const setActive = () => {
+    if (body._rulesLockUntil > performance.now()) return;   // juste après un clic dans le sommaire
+    const top = body.getBoundingClientRect().top + 90;
+    let cur = sections[0];
+    for (const s of sections) if (s.getBoundingClientRect().top <= top) cur = s;
+    if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4) cur = sections[sections.length - 1];
+    toc.querySelectorAll('.rules-toc-item').forEach(b => b.classList.toggle('active', b.dataset.target === cur?.id));
+  };
+  body._rulesSetActive = setActive;           // (le contenu peut être remplacé au changement de langue)
+  setActive();
+  if (!body._rulesBound) {
+    body._rulesBound = true;
+    body.addEventListener('scroll', () => requestAnimationFrame(() => body._rulesSetActive()), { passive: true });
+    toc.addEventListener('click', e => {
+      const b = e.target.closest('.rules-toc-item'); if (!b) return;
+      const s = document.getElementById(b.dataset.target);
+      if (!s) return;
+      // la section cliquée reste active, même si la fin de page empêche de la remonter tout en haut
+      toc.querySelectorAll('.rules-toc-item').forEach(x => x.classList.toggle('active', x === b));
+      body._rulesLockUntil = performance.now() + 900;
+      body.scrollTo({ top: s.offsetTop - 12, behavior: 'smooth' });   // #rules-body est le parent positionné
+    });
+  }
+}
+
 let game, renderer, input, editorUI;
 
 function showScreen(id) {
@@ -848,8 +914,26 @@ window.addEventListener('DOMContentLoaded', () => {
     },
     appendLog(msg)           { renderer.appendLog(msg); },
     showGameOver(w, result)  { renderer.showGameOver(w, result); },
-    saveMatch(result)        { MatchHistory.save(result); },
+    // Fin de partie (hôte / local) : avant Stats.recordGameEnd, d'où le détail encore disponible
+    saveMatch(result) {
+      // copie envoyée à l'invité (OnlineMode.sendState), avec l'identifiant de chaque héros
+      // (les noms peuvent être dans une autre langue chez l'invité)
+      game._matchResult = JSON.parse(JSON.stringify(result));
+      game._matchResult.players.forEach((p, pi) => {
+        const hs = game.players[pi].heroes.filter(Boolean);
+        p.heroes.forEach((h, hi) => { h.id = hs[hi]?.id; });
+      });
+      League.onGameEnd(game, result);
+      MatchHistory.save(result);
+    },
   };
+
+  // ── Classement en ligne : puce de profil, classement ─────
+  League.renderMenuChip();
+  League.refreshProfile();
+  document.getElementById('btn-menu-leaderboard').addEventListener('click', () => League.openLeaderboard());
+  document.getElementById('leaderboard-back-btn').addEventListener('click', () => showScreen('menu-screen'));
+  document.getElementById('profile-back-btn').addEventListener('click', () => { League.renderMenuChip(); showScreen('menu-screen'); });
 
   // ── Menu principal ───────────────────────────────────────
   document.getElementById('btn-menu-draft').addEventListener('click', () => {
@@ -871,7 +955,7 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('btn-menu-stats').addEventListener('click', () => {
-    renderStatsScreen('heroes');
+    renderStatsScreen('heroes', 'online');
     showScreen('stats-screen');
   });
 
@@ -882,17 +966,23 @@ window.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.stats-tab').forEach(btn => {
     btn.addEventListener('click', () => renderStatsScreen(btn.dataset.tab));
   });
+  document.querySelectorAll('.stats-source').forEach(btn => {
+    btn.addEventListener('click', () => renderStatsScreen(undefined, btn.dataset.source));
+  });
 
   document.getElementById('stats-reset-btn').addEventListener('click', () => {
     if (confirm('Réinitialiser toutes les statistiques ? Cette action est irréversible.')) {
       Stats.reset();
-      renderStatsScreen(document.querySelector('.stats-tab.active')?.dataset.tab || 'heroes');
+      renderStatsScreen();
     }
   });
 
   document.getElementById('btn-menu-history').addEventListener('click', () => {
     renderHistoryScreen();
     showScreen('history-screen');
+  });
+  document.querySelectorAll('.history-tab').forEach(btn => {
+    btn.addEventListener('click', () => renderHistoryScreen(btn.dataset.tab));
   });
 
   document.getElementById('history-back-btn').addEventListener('click', () => {
@@ -902,12 +992,13 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('history-clear-btn').addEventListener('click', () => {
     if (confirm('Effacer tout l\'historique ? Cette action est irréversible.')) {
       MatchHistory.clear();
-      renderHistoryScreen();
+      renderHistoryScreen('local');
     }
   });
 
   document.getElementById('btn-menu-rules').addEventListener('click', () => {
     showScreen('rules-screen');
+    _initRulesPage();
   });
 
   document.getElementById('rules-back-btn').addEventListener('click', () => {
@@ -922,10 +1013,20 @@ window.addEventListener('DOMContentLoaded', () => {
   // ── Online ────────────────────────────────────────────────
   document.getElementById('btn-menu-online').addEventListener('click', () => {
     showScreen('online-screen');
+    League.renderRankedBox();
     window.OnlineMode.connect(() => {
       document.getElementById('online-status').textContent = 'Connecté au serveur — choisissez une option.';
     });
   });
+
+  // Partie classée : adversaire trouvé → draft (comme une partie privée)
+  document.addEventListener('online:ranked-matched', e => {
+    League.onRankedMatched(e.detail);
+    document.getElementById('online-status').textContent = 'Adversaire trouvé ! Démarrage du draft…';
+    setTimeout(() => { showScreen('draft-screen'); renderer.renderDraft(); }, 1500);
+  });
+
+  document.addEventListener('online:match-recorded', e => League.onMatchRecorded(e.detail));
 
   document.getElementById('btn-create-room').addEventListener('click', () => {
     window.OnlineMode.createRoom(res => {
@@ -959,6 +1060,7 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('btn-online-back').addEventListener('click', () => {
+    League.leaveQueue();
     showScreen('menu-screen');
   });
 
@@ -993,6 +1095,17 @@ window.addEventListener('DOMContentLoaded', () => {
           }))
         }))
       };
+      // Dégâts / soins : suivis chez l'hôte seulement, repris de son tableau des scores
+      let hostResult = null;
+      try { hostResult = (typeof e.detail === 'string' ? JSON.parse(e.detail) : e.detail).matchResult; } catch (err) { /* ancien hôte */ }
+      if (hostResult?.players) matchResult.players.forEach((p, pi) => p.heroes.forEach((h, hi) => {
+        const id  = game.players[pi].heroes[hi]?.id;
+        const src = hostResult.players[pi]?.heroes?.find(x => x.id === id);
+        if (src) { h.damageDealt = src.damageDealt || 0; h.healingDone = src.healingDone || 0; }
+      }));
+      if (game._guestGameOverShown) return;   // état de fin reçu une 2e fois (reconnexion…)
+      game._guestGameOverShown = true;
+      League.onGameEnd(game, matchResult);   // invité : rapport du vainqueur + pseudos
       MatchHistory.save(matchResult);
       showScreen('gameover-screen');
       renderer.showGameOver(game.winnerIdx, matchResult);

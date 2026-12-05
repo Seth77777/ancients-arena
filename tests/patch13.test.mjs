@@ -290,7 +290,7 @@ test('Vitesse Létale : 3 tours avec AA → +1 attaque et +1 PO ; perdu après u
 test('Valeurs du patch 1.3 (données)', async () => {
   const { HERO_TYPES, EQUIPMENT, RUNES } = await import('../engine/index.js');
   assert.equal(HERO_TYPES.mage_3.maxMana, 400);
-  assert.equal(HERO_TYPES.mage_2.maxHP, 2000);
+  assert.equal(HERO_TYPES.mage_2.maxHP, 1800);   // 1.4.0 : 2000 → 1800
   assert.equal(HERO_TYPES.support_4.maxHP, 2100);   // 1.4.0 : 2400 → 2100
   assert.equal(HERO_TYPES.support_6.maxHP, 2300);
   assert.equal(HERO_TYPES.support_5.maxHP, 2000);

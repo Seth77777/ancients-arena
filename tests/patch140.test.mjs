@@ -160,7 +160,7 @@ test('zones (carte 1.4.0) : partage pondéré centre 1,4 / côtés 1,2 / soin 1 
   assert.equal(E.ZONE_SIDE_WEIGHT, 1.2);
 });
 
-test('zones de soin (1.4.0) : 10 % des HP manquants, sans recharge, son équipe seulement, jusqu\'au tour 15', async () => {
+test('zones de soin (1.4.0) : 20 % des HP manquants au tour 1, −1 point par tour, son équipe seulement', async () => {
   const E = await import('../engine/index.js');
   const g = newGame({ seed: 6, setup: { teams: TEAMS } });
   const own = E.HEAL_ZONES.find(h => h.zoneId === 'C' && h.playerIdx === 0).cells[0];
@@ -171,11 +171,17 @@ test('zones de soin (1.4.0) : 10 % des HP manquants, sans recharge, son équipe 
     hero.maxHP = 3000; hero.currentHP = 2000; hero.hemorrhageTurns = 0; hero.position = { ...pos };
     g.currentHero = hero; g.endHeroTurn(); return hero.currentHP;
   };
-  assert.equal(endTurnAt(own), 2100, '10 % de 1000');
-  assert.equal(endTurnAt(own), 2100, 'sans recharge');
+  g.globalTurn = 1;
+  assert.equal(endTurnAt(own), 2200, '20 % de 1000 au tour 1');
+  assert.equal(endTurnAt(own), 2200, 'sans recharge');
   assert.equal(endTurnAt(enemyZone), 2000, 'zone adverse : pas de soin');
-  g.globalTurn = 16;
-  assert.equal(endTurnAt(own), 2000, 'plus de soin après le tour 15');
+  g.globalTurn = 6;
+  assert.equal(endTurnAt(own), 2150, '15 % au tour 6');
+  g.globalTurn = 20;
+  assert.equal(endTurnAt(own), 2010, '1 % au tour 20');
+  g.globalTurn = 21;
+  assert.equal(endTurnAt(own), 2000, '0 % à partir du tour 21');
+  assert.deepEqual([1, 2, 11, 21, 40].map(E.healZonePct), [0.2, 0.19, 0.1, 0, 0]);
 });
 
 test('Faucille Spectrale : 75g une fois par tour sur un coup, devient Faucille Noire à 600g', () => {
@@ -306,4 +312,58 @@ test('en ligne : les noms des héros et des sorts restent dans la langue du joue
   assert.equal(g0.name, frName);
   assert.equal(g0.spells[0].name, frSpell);
   assert.equal(guest.log.at(-1), `${frName} — ${frSpell} : −50 HP`);
+});
+
+test('Decigeno : le bonus du passif s\'applique déjà aux dégâts du sort qui consomme les PM', () => {
+  const run = (pm, targetAlly = false) => {
+    const g = newGame({ seed: 7, setup: { teams: [['solo_7', 'roam_4', 'mage_3', 'dpt_1', 'support_1'], TEAMS[1]] } });
+    const deci = g.players[0].heroes.find(h => h.id === 'dpt_1');
+    const enemy = targetAlly ? g.players[0].heroes.find(h => h.id === 'solo_7') : g.players[1].heroes.find(h => h.id === 'solo_4');
+    enemy.maxHP = enemy.currentHP = 99999; enemy.armor = 0; enemy.shield = 0;
+    makeCurrent(g, deci);
+    g.movementLeft = pm;
+    deci.currentMana = deci.maxMana = 9999; deci.cooldowns = {};
+    const ok = g.castSpell(deci.spells.find(s => s.id === 'decigeno_r'), { hero: enemy });
+    return { ok, lost: 99999 - enemy.currentHP, pm: g.movementLeft, pct: deci.decigenoDmgPct || 0 };
+  };
+  const base = run(0), boosted = run(2);
+  assert.ok(base.ok && boosted.ok);
+  assert.equal(boosted.pm, 0, 'PM consommés');
+  assert.equal(boosted.pct, 30, '+15 % par PM');
+  assert.equal(boosted.lost, Math.floor(base.lost * 1.3), 'bonus appliqué aux dégâts de ce sort');
+  // sort refusé (cible alliée) : PM et bonus rendus
+  const refused = run(2, true);
+  assert.deepEqual([refused.ok, refused.pm, refused.pct], [false, 2, 0]);
+});
+
+test('pièges ennemis : pas de passage en diagonale entre deux pièges (rangée en escalier)', async () => {
+  const { isWall } = await import('../engine/index.js');
+  const g = newGame({ seed: 11, setup: { teams: [['solo_7', 'roam_4', 'mage_3', 'dpt_1', 'support_1'], TEAMS[1]] } });
+  const deci = g.players[0].heroes.find(h => h.id === 'dpt_1');
+  const mover = g.players[1].heroes[0];
+  // zone libre 4×4 (ni mur ni héros)
+  let ox = -1, oy = -1;
+  for (let y = 2; y < 26 && ox < 0; y++) for (let x = 2; x < 26 && ox < 0; x++) {
+    let free = true;
+    for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 4; dx++) if (isWall(x + dx, y + dy) || g.getHeroAt(x + dx, y + dy)) free = false;
+    if (free) { ox = x; oy = y; }
+  }
+  assert.ok(ox >= 0, 'zone libre trouvée');
+  const trap = (x, y) => ({ x, y, turnsLeft: 99, permanent: true, playerIdx: deci.playerIdx, ownerHero: deci,
+                            baseDamage: 80, adRatio: 1.3, apRatio: 0, damageType: 'physical' });
+  g.traps = [trap(ox + 1, oy + 1), trap(ox + 2, oy + 2)];          // escalier : (1,1) et (2,2)
+  mover.position = { x: ox + 1, y: oy + 2 };                        // sous le 1er piège, à gauche du 2e
+  makeCurrent(g, mover);
+  g.movementLeft = 2;
+  const reach = new Set(g.getReachableCells().map(c => `${c.x},${c.y}`));
+  assert.ok(!reach.has(`${ox + 2},${oy + 1}`), 'la case de l\'autre côté n\'est pas atteignable en diagonale');
+  assert.equal(g.moveHero(ox + 2, oy + 1), false, 'déplacement refusé');
+  // sans le 2e piège, la diagonale redevient possible
+  g.traps = [trap(ox + 1, oy + 1)];
+  assert.ok(new Set(g.getReachableCells().map(c => `${c.x},${c.y}`)).has(`${ox + 2},${oy + 1}`));
+  // marcher SUR un piège reste possible (et le déclenche)
+  g.traps = [trap(ox + 1, oy + 1), trap(ox + 2, oy + 2)];
+  const hp = mover.currentHP;
+  assert.ok(g.moveHero(ox + 1, oy + 1));
+  assert.ok(mover.currentHP < hp, 'piège déclenché');
 });

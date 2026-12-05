@@ -73,6 +73,19 @@ const _INF = 0x3fffffff;
 // Voisins dans l'ordre (dx, dy) du code d'origine ; coût 1 orthogonal, 2 diagonal
 const _NB = [];
 for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (dx || dy) _NB.push([dx, dy, (dx && dy) ? 2 : 1]);
+// Pièges ennemis du héros qui se déplace (1 = piège), rempli par _markTrapCorners(). Un pas en
+// diagonale ne peut pas se faufiler entre deux cases orthogonales bloquées dont au moins un piège
+// ennemi (piège + piège, ou piège + mur) : une rangée de pièges en escalier ferme bien le passage
+// (demandé par l'utilisateur, 1.4.0). Deux murs seuls : inchangé.
+const _trapCorner = new Uint8Array(_N2);
+let _trapCornerOn = false;
+function _cornerCut(x, y, dx, dy, ghost) {
+  if (!_trapCornerOn || !dx || !dy) return false;
+  const a = y * MAP_SIZE + x + dx, b = (y + dy) * MAP_SIZE + x;
+  const ta = _trapCorner[a], tb = _trapCorner[b];
+  if (!ta && !tb) return false;
+  return !!(ta || (!ghost && WALL_GRID[a] === 1)) && !!(tb || (!ghost && WALL_GRID[b] === 1));
+}
 
 // Zones à gold : cases de engine/data/map.js (patch 1.4.0)
 const ZONE_NAMES = { N: 'Zone Nord', C: 'Zone Centre', S: 'Zone Sud' };
@@ -126,8 +139,13 @@ export const SPAWN_CELL_SET = [
 // Zones de soin (patch 1.4.0) : une zone par lane et par camp, dans le prolongement de la zone
 // à gold de la lane, côté de son équipe. Elle ne soigne que son équipe (un ennemi peut y entrer mais
 // n'est pas soigné) ; elle compte comme la zone à gold de sa lane pour le partage de l'or.
-export const HEAL_HEAL_PCT = 0.10;        // 10 % des HP manquants en fin de tour, sans recharge
-export const HEAL_LAST_TURN = 15;         // ne soigne plus après le tour global 15
+// Efficacité (patch 1.5.0) : 20 % des HP manquants au tour global 1, puis −1 point par tour global (19 % au
+// tour 2…) jusqu'à 0 % (tour 21 et après). Sans recharge.
+export const HEAL_HEAL_PCT = 0.20;        // efficacité de départ
+export const HEAL_DECAY_PCT = 0.01;       // perte par tour global
+export function healZonePct(globalTurn) {
+  return Math.max(0, Math.round((HEAL_HEAL_PCT - HEAL_DECAY_PCT * (Math.max(1, globalTurn) - 1)) * 100) / 100);
+}
 // Une zone par lane et par camp (cases de engine/data/map.js ; x ≤ 14 → J1, x ≥ 15 → J2)
 export const HEAL_ZONES = ['N', 'C', 'S'].flatMap(zoneId => [0, 1].map(playerIdx => deepFreeze({
   playerIdx, zoneId,
@@ -839,6 +857,7 @@ export class GameState {
     if (hero.passive === 'cupidon_passive') {
       hero.cupidonAttackedLastTurn = new Set([...hero.cupidonAttackedThisTurn]);
       hero.cupidonAttackedThisTurn = new Set();
+      hero.cupidonWBoostTurn = false;
     }
 
 
@@ -912,12 +931,12 @@ export class GameState {
       }
     }
 
-    // Passif Sharagoth : bouclier de 10% HP max par allié à ≤ 10 cases (Manhattan)
+    // Passif Sharagoth : bouclier de 7% HP max par allié à ≤ 10 cases (Manhattan)
     if (hero.passive === 'sharagoth_passive' && hero.position) {
       const nearby = this._getAllies(hero.playerIdx)
         .filter(a => a !== hero && a.isAlive && a.position && this._manhattan(hero.position, a.position) <= 10);
       if (nearby.length > 0) {
-        const shieldAmt = nearby.length * Math.floor(hero.maxHP * 0.10);
+        const shieldAmt = nearby.length * Math.floor(hero.maxHP * 0.07);
         hero.shield = shieldAmt;
         hero.shieldTurnsLeft = 2;
         this.addLog(`${hero.name} — Passif : Bouclier +${shieldAmt} HP (${nearby.length} allié${nearby.length > 1 ? 's' : ''} à portée)`);
@@ -992,14 +1011,15 @@ export class GameState {
       hero.zoneAtEndOfTurn = null;
     }
 
-    // Zone de soin (patch 1.4.0) — 10 % des HP manquants si le héros finit son tour dans une zone
-    // de soin de SON équipe, sans recharge, jusqu'au tour global 15 inclus.
+    // Zone de soin (1.4.0, efficacité décroissante 1.5.0) — si le héros finit son tour dans une zone de soin de SON équipe :
+    // 20 % des HP manquants au tour global 1, −1 point par tour global, jusqu'à 0 % (healZonePct).
     const _healZone = hero && hero.isAlive ? healZoneAt(hero.position) : null;
-    if (_healZone && _healZone.playerIdx === hero.playerIdx && this.globalTurn <= HEAL_LAST_TURN) {
+    const _healPct = healZonePct(this.globalTurn);
+    if (_healZone && _healZone.playerIdx === hero.playerIdx && _healPct > 0) {
       const missing = hero.maxHP - hero.currentHP;
       if (missing > 0) {
         const healFactor = hero.hemorrhageTurns > 0 ? 0.5 : 1;
-        const heal = Math.floor(missing * HEAL_HEAL_PCT * healFactor);
+        const heal = Math.floor(missing * _healPct * healFactor);
         hero.currentHP = Math.min(hero.maxHP, hero.currentHP + heal);
         this.addLog(`${hero.name} — Zone de soin : +${heal} HP${hero.hemorrhageTurns > 0 ? ' (hémorragie -50%)' : ''}`);
       }
@@ -1602,7 +1622,7 @@ export class GameState {
       this.traps.filter(t => t.playerIdx !== hero.playerIdx && !(t.x === tx && t.y === ty))
                .map(t => `${t.x},${t.y}`)
     );
-    const result = this._dijkstraPath(hero.position, { x: tx, y: ty }, _heroTrapBlocked);
+    const result = this._dijkstraPath(hero.position, { x: tx, y: ty }, _heroTrapBlocked, hero);
     if (!result)                      { this.addLog('Chemin inaccessible !'); return false; }
     if (result.cost > this.movementLeft) { this.addLog('Pas assez de PM !'); return false; }
     // Glyphes de Douleur ennemies : chemin réellement suivi (PM dépensés dans chaque glyphe)
@@ -1662,6 +1682,7 @@ export class GameState {
           const nb = _NB[k];
           const nx = x + nb[0], ny = y + nb[1];
           if (nx < 0 || nx >= N || ny < 0 || ny >= N) continue;
+          if (_cornerCut(x, y, nb[0], nb[1], ghost)) continue;   // entre deux pièges ennemis
           const j = ny * N + nx;
           const bk = _block[j];
           if (bk === 2) continue;
@@ -1687,10 +1708,12 @@ export class GameState {
   }
 
   // Dijkstra: orthogonal = 1 PM, diagonal = 2 PM. Heroes (allies & enemies) bloquent le passage.
-  _dijkstraPath(from, to, extraBlocked = null) {
+  // trapHero : héros qui se déplace — ses pièges ennemis ferment les passages en diagonale (_cornerCut)
+  _dijkstraPath(from, to, extraBlocked = null, trapHero = null) {
     if (from.x === to.x && from.y === to.y) return { cost: 0 };
     const ghost = !!(this.currentHero?.items.includes('danse_des_morts'));
     this._markHeroBlocks();
+    this._markTrapCorners(trapHero);
     // Hors carte : jamais atteignable (l'ancienne version explorait tout puis renvoyait null)
     if (!(to.x >= 0 && to.x < MAP_SIZE && to.y >= 0 && to.y < MAP_SIZE)) return null;
     // Destination ne peut pas être sur un héros ni un mur (même en ghost)
@@ -1717,6 +1740,7 @@ export class GameState {
     const ghost = !!(hero.items.includes('danse_des_morts'));
     this._markHeroBlocks();
     this._markUltimateGlyphCage();
+    this._markTrapCorners(blockTraps ? hero : null);
     let noExpand = null;
     if (blockTraps) {
       for (const t of this.traps) {
@@ -2099,7 +2123,12 @@ export class GameState {
     }
     const _tdRaw = attacker.items.includes('tueur_de_dieux') ? Math.floor(rawBase2 * 0.30) : 0;
     let dmg = this._reduceDmg(_tdRaw > 0 ? Math.floor(rawBase2 * 0.70) : rawBase2, 'physical', targetHero, armorPen2, 0, armorPenPct2);
+    // Cupidon W — Dans les nuages : +0,25×AD sur les attaques de base de ce tour (ne critique pas)
+    if (attacker.cupidonWBoostTurn) {
+      dmg += this._reduceDmg(Math.floor(attacker.ad * 0.25), 'physical', targetHero, armorPen2, 0, armorPenPct2);
+    }
     let empMagicalDmg2 = 0;
+    let _hornetWMarked = false;
     if (wasEmpowered) {
       const emp2 = attacker.empoweredAttack;
       if (emp2.damageType === 'magical') {
@@ -2122,6 +2151,10 @@ export class GameState {
           this.addLog(`${attacker.name} — Découpe enragée : +${_sHeal} HP`);
         }
       }
+      // Hornet W — Pourfandage aiguisé : cible marquée par Lance Soyeuse → bonus + vol de PM (après le coup)
+      if (emp2.hornetW && (attacker.hornetHarpoonedTargets?.[targetHero.instanceId] || 0) > this.globalTurn) {
+        _hornetWMarked = true;
+      }
       attacker.empoweredAttack = null;
     }
     // Passif Lame Bleue : +22% si attaque boostée
@@ -2135,6 +2168,13 @@ export class GameState {
     const tag2 = [isCrit2 ? 'CRITIQUE' : null, wasEmpowered ? 'renforcé' : null, bonusFlat2 > 0 ? 'Petit Bond' : null, hasBlade2 ? 'Lame Bleue' : null, hasMagicSword2 ? 'Épée Magique' : null, armorPen2 > 0 ? 'Nargoth' : null].filter(Boolean).join(', ');
     this.addLog(`${attacker.name} attaque ${targetHero.name} — ${dmg} dégâts physiques${tag2 ? ` (${tag2})` : ''}`);
     this._applyDamage(targetHero, dmg, attacker, 'physical', _tdRaw > 0 ? Math.floor(rawBase2 * 0.70) : rawBase2);
+    if (_hornetWMarked && targetHero.isAlive) {
+      const bonusDmg = Math.floor(15 + attacker.ad * 0.8);
+      this._applyDamage(targetHero, bonusDmg, attacker, 'physical');
+      this.movementLeft += 1;
+      targetHero.movementLeft = Math.max(0, (targetHero.movementLeft || 0) - 1);
+      this.addLog(`${attacker.name} — Pourfandage: +${bonusDmg} dégâts, vol 1 PM`);
+    }
     // Passif Arc Perforant des Anges : 0–30% bonus selon HP max cible (0% à 1000, 30% à 4000)
     if (attacker.items.includes('arc_perforant_anges') && targetHero.isAlive) {
       const _apaBonusPct2 = Math.min(30, Math.max(0, (targetHero.maxHP - 1000) / 3000 * 30)) / 100;
@@ -2499,6 +2539,15 @@ export class GameState {
     const _prevToucherMagique = this._toucherMagiqueReady;
     this._toucherMagiqueReady = caster.items.includes('casque_necrometien');
 
+    // Passif Decigeno : consomme les PM restants AVANT le sort (+15 % de dégâts par PM), pour que
+    // le bonus s'applique déjà aux dégâts de ce sort (comme pour l'attaque de base). Annulé si le
+    // sort est refusé. (Avant : appliqué après le sort, il ne servait qu'aux actions suivantes.)
+    const _decigenoPm = caster.passive === 'decigeno_passive' ? this.movementLeft : 0;
+    if (_decigenoPm > 0) {
+      caster.decigenoDmgPct = (caster.decigenoDmgPct || 0) + 15 * _decigenoPm;
+      this.movementLeft = 0;
+    }
+
     let success = true;
     this._spellDmgContext = true;
 
@@ -2679,18 +2728,7 @@ export class GameState {
           }
         }
 
-        // Hornet W — Pourfandage aiguisé : dégâts supplémentaires et vol de PM si marqué
-        if (spell.id === 'hornet_w' && enemy.isAlive) {
-          const isHarpooned = (caster.hornetHarpoonedTargets[enemy.instanceId] || 0) > this.globalTurn;
-          if (isHarpooned) {
-            const bonusDmg = Math.floor(15 + caster.ad * 0.8);
-            this._applyDamage(enemy, bonusDmg, caster, 'physical');
-            this.movementLeft += 1;
-            enemy.movementLeft = Math.max(0, (enemy.movementLeft || 0) - 1);
-            this.addLog(`${caster.name} — Pourfandage: +${bonusDmg} dégâts, vol 1 PM`);
-          }
-          caster.hornetDidNotUsePMThisTurn = false;
-        }
+        // (Hornet W — Pourfandage aiguisé : attaque de base renforcée depuis 1.4.0, voir _autoAttackCore)
 
         // Pibot — Pinces robotiques : attirer la cible de pullCells cases
         if (spell.pullCells && enemy.isAlive) {
@@ -2816,7 +2854,8 @@ export class GameState {
         }
         const perpDx = hwdy !== 0 ? 1 : 0, perpDy = hwdx !== 0 ? 1 : 0;
         const hwCells = [];
-        for (let off = -1; off <= 1; off++) {
+        const _hwHalf = Math.floor((spell.wallWidth || 3) / 2);   // 5 cases → 2 de chaque côté
+        for (let off = -_hwHalf; off <= _hwHalf; off++) {
           const wx = hwx + perpDx * off, wy = hwy + perpDy * off;
           if (wx >= 0 && wx < MAP_SIZE && wy >= 0 && wy < MAP_SIZE && !isWall(wx, wy))
             hwCells.push({ x: wx, y: wy });
@@ -2929,6 +2968,7 @@ export class GameState {
           caster.empoweredAttack = typeof spell.empoweredAttack === 'object'
             ? { ...spell.empoweredAttack }
             : { adRatio: spell.adRatio, apRatio: spell.apRatio };
+          if (spell.empoweredAttack.hornetW) caster.hornetDidNotUsePMThisTurn = false;   // comme l'ancien W (passif Suture)
           this.addLog(`${caster.name} → ${spell.name}: prochaine attaque renforcée`);
         } else {
           const _echoShieldBonus = this._consumeEchoCharges(caster);
@@ -2970,6 +3010,12 @@ export class GameState {
           if (!hasWallOnPath) { this.addLog('Pas de mur sur le chemin !'); success = false; break; }
         }
         caster.position = { x, y };
+        // Cupidon W — Dans les nuages : prochaine attaque renforcée (Lame Bleue) + AA +0,25×AD ce tour
+        if (spell.cupidonW) {
+          caster.empoweredAttack = { damageType: 'physical', baseDamage: 0, adRatio: 0, apRatio: 0 };
+          caster.cupidonWBoostTurn = true;
+          this.addLog(`${caster.name} → ${spell.name} : prochaine attaque renforcée, attaques de base +${Math.floor(caster.ad * 0.25)} ce tour`);
+        }
         // Bonus next attack (Layia Petit Bond)
         if (spell.bonusNextAttackAP) {
           caster.layiaBonusNextAttack = Math.floor(this._effectiveAP(caster) * spell.bonusNextAttackAP);
@@ -3852,7 +3898,7 @@ export class GameState {
         break;
       }
       case 'sylvia_q': {
-        // Dash sur un arbre : consommer l'arbre + +1 auto-attaque
+        // Dash sur un arbre : consommer l'arbre + auto-attaques supplémentaires (bonusAA, 2 depuis 1.4.0)
         const { x: sqx, y: sqy } = target;
         const sqIdx = this.sylviaTrees.findIndex(t => t.x === sqx && t.y === sqy);
         if (sqIdx === -1) { this.addLog('Aucun arbre à cette case !'); success = false; break; }
@@ -3860,10 +3906,11 @@ export class GameState {
         if (sqOcc && sqOcc !== caster) { this.addLog('Case occupée !'); success = false; break; }
         caster.position = { x: sqx, y: sqy };
         this._checkSylviaTree(caster); // passif : consomme l'arbre, soin 25%, sylviaAABonusActive
-        this.autoAttacksAllowed++;     // +1 AA propre au Sort 1
+        const _sqAA = spell.bonusAA || 1;
+        this.autoAttacksAllowed += _sqAA;   // AA propres au Sort 1
         this._checkTrap(caster);
         if (caster.roleId === 'roam') this._checkBrownCollection(caster);
-        this.addLog(`${caster.name} → ${spell.name} : +1 AA`);
+        this.addLog(`${caster.name} → ${spell.name} : +${_sqAA} AA`);
         break;
       }
       case 'sylvia_w': {
@@ -3996,14 +4043,8 @@ export class GameState {
     this._spellDmgContext = false;
 
     if (success) {
-      // Passif Decigeno : consume PM restants → +15% dégâts par PM
-      if (caster.passive === 'decigeno_passive' && this.movementLeft > 0) {
-        const pmLeft = this.movementLeft;
-        const bonus  = 15 * pmLeft;
-        caster.decigenoDmgPct = (caster.decigenoDmgPct || 0) + bonus;
-        this.movementLeft     = 0;
-        this.addLog(`${caster.name} — Passif : consume ${pmLeft} PM → +${bonus}% dégâts`);
-      }
+      // Passif Decigeno (déjà appliqué avant le sort, voir plus haut) : message seulement
+      if (_decigenoPm > 0) this.addLog(`${caster.name} — Passif : consume ${_decigenoPm} PM → +${15 * _decigenoPm}% dégâts`);
       // Passif Skjer : si kill pendant ce sort, CD et spellsUsed déjà remis à zéro — ne pas écraser
       const _skjerReset = !!caster._skjerPassiveFired;
       if (_skjerReset) caster._skjerPassiveFired = undefined;
@@ -4112,6 +4153,10 @@ export class GameState {
     } else {
       caster.currentMana += _effectiveManaCost; // refund
       this._toucherMagiqueReady = _prevToucherMagique;
+      if (_decigenoPm > 0) {             // sort refusé : PM et bonus rendus
+        caster.decigenoDmgPct -= 15 * _decigenoPm;
+        this.movementLeft = _decigenoPm;
+      }
     }
     return success;
   }
@@ -4569,7 +4614,9 @@ export class GameState {
   // ============================================================
 
   _calcSpellDmg(caster, spell, target) {
-    let raw = spell.baseDamage + caster.ad * (spell.adRatio || 0) + this._effectiveAP(caster) * (spell.apRatio || 0);
+    // bonusAdOnly : le ratio AD ne compte que l'AD bonus (AD actuelle − AD de base du héros)
+    const _adForRatio = spell.bonusAdOnly ? Math.max(0, caster.ad - (HERO_TYPES[caster.id]?.ad ?? caster.ad)) : caster.ad;
+    let raw = spell.baseDamage + _adForRatio * (spell.adRatio || 0) + this._effectiveAP(caster) * (spell.apRatio || 0);
     if (caster.items.includes('pistolet_magique') && (spell.adRatio || 0) > 0 && (spell.apRatio || 0) > 0)
       raw = Math.floor(raw * 1.2);
     // Passif Lumière filante (Velna) : +10% dégâts magiques si dash effectué avant ce sort
@@ -4944,8 +4991,8 @@ export class GameState {
     }
     // Passif Cupidon : Amour fou — réduit les dégâts de 50% si on a attaqué le caster au tour dernier
     if (target.passive === 'cupidon_passive' && attacker && target.cupidonAttackedLastTurn.has(attacker.instanceId)) {
-      damage = Math.floor(damage * 0.5);
-      this.addLog(`${target.name} — Amour fou : dégâts réduits à 50%`);
+      damage = Math.floor(damage * 0.75);
+      this.addLog(`${target.name} — Amour fou : dégâts réduits de 25%`);
     }
     // Passif Decigeno : multiplicateur de dégâts
     if (attacker?.decigenoDmgPct) {
@@ -5698,6 +5745,18 @@ export class GameState {
 
   // Héros courant enfermé dans une Glyphe Ultime : toutes les cases hors de la glyphe deviennent
   // infranchissables (_block = 2) pour la recherche de chemin. À appeler après _markHeroBlocks().
+  // Remplit _trapCorner avec les pièges ennemis de hero (null : aucune restriction de diagonale)
+  _markTrapCorners(hero) {
+    if (_trapCornerOn) _trapCorner.fill(0);
+    _trapCornerOn = false;
+    if (!hero) return;
+    for (const t of this.traps) {
+      if (t.playerIdx === hero.playerIdx || t.x < 0 || t.x >= MAP_SIZE || t.y < 0 || t.y >= MAP_SIZE) continue;
+      _trapCorner[t.y * MAP_SIZE + t.x] = 1;
+      _trapCornerOn = true;
+    }
+  }
+
   _markUltimateGlyphCage() {
     const g = this._trappingUltimateGlyph(this.currentHero);
     if (!g) return;
@@ -5711,6 +5770,7 @@ export class GameState {
   // préfère les cases hors de `avoid` (le héros évite les glyphes de douleur quand il le peut).
   _lastPathSteps(fromIdx, toIdx, avoid) {
     const N = MAP_SIZE, steps = [];
+    const ghost = !!(this.currentHero?.items.includes('danse_des_morts'));
     let cur = toIdx;
     for (let guard = 0; cur !== fromIdx && guard < _N2; guard++) {
       const x = cur % N, y = (cur - x) / N;
@@ -5721,6 +5781,7 @@ export class GameState {
         if (px < 0 || px >= N || py < 0 || py >= N) continue;
         const p = py * N + px;
         if (!_done[p] || _dist[p] !== _dist[cur] - nb[2]) continue;
+        if (_cornerCut(px, py, nb[0], nb[1], ghost)) continue;
         if (best < 0 || (avoid && avoid[best] && !avoid[p])) { best = p; bestCost = nb[2]; }
       }
       if (best < 0) break;

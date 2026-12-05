@@ -14,11 +14,13 @@
   "dependencies": {
     "express": "^4.18.2",
     "onnxruntime-node": "^1.23.0",
+    "pg": "^8.23.1",
     "socket.io": "^4.7.2"
   },
   "devDependencies": {
     "eslint": "^9.17.0",
     "globals": "^15.14.0",
+    "pg-mem": "^3.0.14",
     "puppeteer-core": "^23.11.1"
   }
 }

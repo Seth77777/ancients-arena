@@ -36,14 +36,14 @@ class InputHandler {
         ? window.OnlineMode.playerIdx
         : (this.game.currentHero?.playerIdx ?? 0);
       const winner = forfeitingPlayer === 0 ? 1 : 0;
-      this.game.endGame(winner);
-      if (window.OnlineMode?.active) {
-        if (window.OnlineMode.isHost) {
-          window.OnlineMode.sendState(this.game.serialize());
-        } else {
-          window.OnlineMode.sendGuestAction({ type: 'forfeit' });
-        }
+      // Invité : c'est l'hôte qui termine la partie (lui seul a les dégâts / soins de chaque héros) ;
+      // l'écran de fin arrive avec son état. (Avant : fin locale avec des compteurs à 0, en double.)
+      if (window.OnlineMode?.active && !window.OnlineMode.isHost) {
+        window.OnlineMode.sendGuestAction({ type: 'forfeit' });
+        return;
       }
+      this.game.endGame(winner);
+      if (window.OnlineMode?.active) window.OnlineMode.sendState(this.game.serialize());
     });
 
     // Spell buttons (delegated)
@@ -214,13 +214,34 @@ class InputHandler {
     const overlay = document.getElementById('rune-modal-overlay');
     overlay.classList.add('active');
 
-    const _onConfirmClick = () => {
-      if (!selectedRuneId) return;
+    // Fermeture : Confirmer (pick), ou Annuler / × / Échap / clic hors de la fenêtre (aucun pick,
+    // on revient au draft pour choisir un autre héros)
+    const cancelBtn = document.getElementById('rune-modal-cancel');
+    const closeBtn  = document.getElementById('rune-modal-close');
+    const close = () => {
       overlay.classList.remove('active');
       confirmBtn.removeEventListener('click', _onConfirmClick);
+      cancelBtn.removeEventListener('click', close);
+      closeBtn.removeEventListener('click', close);
+      overlay.removeEventListener('mousedown', _onBackdrop);
+      document.removeEventListener('keydown', _onKey, true);
+    };
+    const _onConfirmClick = () => {
+      if (!selectedRuneId) return;
+      close();
       onConfirm(selectedRuneId);
     };
+    const _onBackdrop = e => { if (e.target === overlay) close(); };
+    const _onKey = e => {
+      if (e.key === 'Escape') { e.stopPropagation(); close(); }
+      else if (e.key === 'Enter' && selectedRuneId) { e.preventDefault(); _onConfirmClick(); }
+    };
     confirmBtn.addEventListener('click', _onConfirmClick);
+    cancelBtn.addEventListener('click', close);
+    closeBtn.addEventListener('click', close);
+    overlay.addEventListener('mousedown', _onBackdrop);
+    document.addEventListener('keydown', _onKey, true);
+    this._closeRuneModal = close;   // (fin du draft au chrono, etc.)
   }
 
   // ============================================================

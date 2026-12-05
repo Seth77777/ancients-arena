@@ -86,11 +86,15 @@
   }
 
   function drawHeal(t) {
-    // Lueur verte qui respire sur toute la zone + particules « + » qui montent
-    const a = 0.07 + 0.06 * Math.sin(t / 850);
-    ctx.fillStyle = `rgba(80,230,140,${a.toFixed(3)})`;
+    // Lueur qui respire sur toute la zone + particules « + » qui montent. La couleur suit
+    // l'efficacité de la zone (vert → orange, voir healZonePct) et tout s'efface à 0 %.
+    const pct = healZonePct(window.game?.globalTurn ?? 1);
+    const e = pct / HEAL_HEAL_PCT, hue = Math.round(10 + 140 * e), f = 0.35 + 0.65 * e;
+    if (pct <= 0) { motes.length = 0; return; }
+    const a = (0.07 + 0.06 * Math.sin(t / 850)) * f;
+    ctx.fillStyle = `hsla(${hue}, 75%, 61%, ${a.toFixed(3)})`;
     for (const c of healCells) ctx.fillRect(c.x * cs, c.y * cs, cs, cs);
-    if (healCells.length && Math.random() < 0.14) {
+    if (healCells.length && Math.random() < 0.14 * f) {
       const c = healCells[Math.floor(Math.random() * healCells.length)];
       motes.push({ x: c.x * cs + rnd(6, cs - 6), y: c.y * cs + rnd(cs * 0.5, cs - 4), born: t, life: rnd(900, 1500) });
     }
@@ -99,7 +103,7 @@
       const m = motes[i], k = (t - m.born) / m.life;
       if (k >= 1) { motes.splice(i, 1); continue; }
       const y = m.y - k * 16, al = Math.sin(k * Math.PI) * 0.75, r = 2.4;
-      ctx.strokeStyle = `rgba(140,255,180,${al.toFixed(3)})`;
+      ctx.strokeStyle = `hsla(${hue}, 100%, 77%, ${(al * f).toFixed(3)})`;
       ctx.beginPath(); ctx.moveTo(m.x - r, y); ctx.lineTo(m.x + r, y); ctx.moveTo(m.x, y - r); ctx.lineTo(m.x, y + r); ctx.stroke();
     }
   }
@@ -127,9 +131,19 @@
     for (const p of g.players) for (const o of p.heroes) {
       if (o && o.isAlive && o !== h && o.position) block[o.position.y * N + o.position.x] = 1;
     }
+    const trap = new Uint8Array(N * N);   // tous les pièges ennemis (passage en diagonale fermé entre eux)
     for (const t of g.traps || []) {
-      if (t.playerIdx !== h.playerIdx && !(t.x === dest.x && t.y === dest.y)) block[t.y * N + t.x] = 2;
+      if (t.playerIdx === h.playerIdx) continue;
+      trap[t.y * N + t.x] = 1;
+      if (!(t.x === dest.x && t.y === dest.y)) block[t.y * N + t.x] = 2;
     }
+    // même règle que le moteur (_cornerCut) : pas de diagonale entre deux cases bloquées dont un piège
+    const cornerCut = (x, y, dx, dy) => {
+      if (!dx || !dy) return false;
+      const a = y * N + x + dx, b = (y + dy) * N + x;
+      if (!trap[a] && !trap[b]) return false;
+      return (trap[a] || (!ghost && isWall(x + dx, y))) && (trap[b] || (!ghost && isWall(x, y + dy)));
+    };
     const start = h.position.y * N + h.position.x, goal = dest.y * N + dest.x;
     const dist = new Int16Array(N * N).fill(-1), prev = new Int32Array(N * N).fill(-1);
     const buckets = [[start]]; dist[start] = 0;
@@ -148,6 +162,7 @@
         for (const [dx, dy, w] of NB) {
           const nx = x + dx, ny = y + dy;
           if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+          if (cornerCut(x, y, dx, dy)) continue;
           const j = ny * N + nx, nc = c + w;
           if (nc > max || block[j] === 2) continue;
           if (!ghost && (block[j] === 1 || isWall(nx, ny))) continue;

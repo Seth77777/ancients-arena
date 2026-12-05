@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Ancients Arena — Administration</title>
+  <style>
+    body { background:#0d1117; color:#e6edf3; font-family:system-ui, sans-serif; display:flex; justify-content:center; padding:40px 16px; }
+    main { width:min(440px, 100%); background:#161b22; border:1px solid #30363d; border-radius:12px; padding:24px; }
+    h1 { font-size:1.2rem; margin:0 0 6px; }
+    p  { color:#8b949e; font-size:.9rem; margin:0 0 18px; }
+    label { display:block; font-size:.8rem; color:#8b949e; margin:12px 0 4px; }
+    input { width:100%; box-sizing:border-box; padding:10px 12px; background:#0d1117; border:1px solid #30363d; border-radius:8px; color:#e6edf3; font-size:1rem; }
+    button { margin-top:16px; width:100%; padding:11px; border:0; border-radius:8px; background:#f0c040; color:#1a1a1a; font-weight:700; font-size:1rem; cursor:pointer; }
+    #out { margin-top:18px; font-size:.95rem; }
+    .key { font-family:ui-monospace, monospace; font-size:1.15rem; letter-spacing:1px; background:#0d1117; border:1px dashed #f0c040; padding:10px; border-radius:8px; text-align:center; margin-top:8px; user-select:all; }
+    .err { color:#ff7b72; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>🔑 Clé perdue</h1>
+    <p>Génère une nouvelle clé pour un joueur. L'ancienne clé ne fonctionnera plus ; son ELO et ses parties sont conservés.</p>
+    <form id="f">
+      <label for="token">Mot de passe administrateur (ADMIN_TOKEN sur Render)</label>
+      <input id="token" type="password" autocomplete="current-password" required>
+      <label for="pseudo">Pseudo du joueur</label>
+      <input id="pseudo" required>
+      <button>Générer une nouvelle clé</button>
+    </form>
+    <div id="out"></div>
+  </main>
+  <script>
+    const ERR = { TOKEN: 'Mot de passe incorrect.', NOT_FOUND: 'Aucun joueur avec ce pseudo.', NO_ADMIN: 'ADMIN_TOKEN n\'est pas défini sur le serveur.', LIMIT: 'Trop d\'essais : réessaie plus tard (redémarrage du serveur).' };
+    document.getElementById('f').addEventListener('submit', async e => {
+      e.preventDefault();
+      const out = document.getElementById('out');
+      out.textContent = '…';
+      try {
+        const r = await fetch('/api/admin/reset-key', { method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-admin-token': document.getElementById('token').value },
+          body: JSON.stringify({ pseudo: document.getElementById('pseudo').value.trim() }) });
+        const d = await r.json();
+        if (!r.ok) { out.innerHTML = `<span class="err">${ERR[d.error] || 'Erreur.'}</span>`; return; }
+        out.innerHTML = 'Nouvelle clé de <b></b> — envoie-la-lui :<div class="key"></div>';
+        out.querySelector('b').textContent = d.player.pseudo;
+        out.querySelector('.key').textContent = d.key;
+      } catch (err) { out.innerHTML = '<span class="err">Serveur injoignable.</span>'; }
+    });
+  </script>
+</body>
+</html>

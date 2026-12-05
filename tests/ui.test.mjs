@@ -61,12 +61,26 @@ test('interface : draft + tours de jeu en humain-vs-humain, sans erreur JS', { s
 
     // ── Draft local au clic ──
     await page.click('#btn-menu-draft');
+    let cancelChecked = false;
     for (let guard = 0; guard < 40; guard++) {
       const st = await page.evaluate(() => ({ phase: game.phase, dphase: game.draft.phase }));
       if (st.phase !== 'draft') break;
       // premier héros disponible (non banni, non pris, rôle libre), kit personnalisé
       const id = await page.evaluate(() => Object.keys(HERO_TYPES).find(id => !game._isUnavailable(id) && !/^(Solo|ROAM|Mage|DPT|Support) \d+$/.test(HERO_TYPES[id].name)));
       await page.click(`.pool-hero-card[data-type-id="${id}"]`);
+      if (st.dphase === 'pick' && !cancelChecked) {
+        // la fenêtre des runes se ferme sans pick (Échap, bouton Annuler) ; le draft n'avance pas
+        cancelChecked = true;
+        const before = await page.evaluate(() => JSON.stringify(game.draft));
+        for (const how of ['escape', 'cancel']) {
+          await page.waitForSelector('#rune-modal-overlay .rune-card', { visible: true });
+          await page.click('#rune-modal-overlay .rune-card');
+          if (how === 'escape') await page.keyboard.press('Escape'); else await page.click('#rune-modal-cancel');
+          await page.waitForSelector('#rune-modal-overlay .rune-card', { hidden: true });
+          assert.equal(await page.evaluate(() => JSON.stringify(game.draft)), before, `aucun pick après ${how}`);
+          await page.click(`.pool-hero-card[data-type-id="${id}"]`);
+        }
+      }
       if (st.dphase === 'pick') {
         await page.waitForSelector('#rune-modal-overlay .rune-card', { visible: true });
         await page.click('#rune-modal-overlay .rune-card');

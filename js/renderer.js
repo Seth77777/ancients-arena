@@ -223,7 +223,15 @@ class Renderer {
   // portée, zone à gold dorée (centre plus clair + emblème), zones de soin vertes bordées de la
   // couleur de leur équipe. Purement visuel : aucune règle ne dépend de ce dessin.
   _terrain() {
-    if (this._terrainCanvas) return this._terrainCanvas;
+    // Les zones de soin perdent en efficacité à chaque tour global (healZonePct) : leur couleur
+    // passe du vert à l'orange, et elles disparaissent du décor à 0 %. Le décor est redessiné
+    // seulement quand ce pourcentage change.
+    const healPct = healZonePct(this.game?.globalTurn ?? 1);
+    if (this._terrainCanvas && this._terrainHealPct === healPct) return this._terrainCanvas;
+    this._terrainHealPct = healPct;
+    const healE = healPct / HEAL_HEAL_PCT;                 // 1 → 0
+    const healHue = Math.round(10 + 140 * healE);          // vert 150 → jaune → orange 10
+    const healF = 0.35 + 0.65 * healE;                     // intensité
     const cs = CELL_SIZE, N = MAP_SIZE;
     const cv = document.createElement('canvas');
     cv.width = cv.height = cs * N;
@@ -234,7 +242,8 @@ class Renderer {
       return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
     };
     const healOwner = new Map();
-    HEAL_ZONES.forEach(h => h.cells.forEach(p => healOwner.set(`${p.x},${p.y}`, h.playerIdx)));
+    const healZones = healPct > 0 ? HEAL_ZONES : [];
+    healZones.forEach(h => h.cells.forEach(p => healOwner.set(`${p.x},${p.y}`, h.playerIdx)));
 
     // 1. Dalles du sol
     for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) {
@@ -244,7 +253,7 @@ class Renderer {
       let base;
       if (ZONE_CENTER_CELL_SET.has(key))   base = `hsl(44, 62%, ${30 + v * 5}%)`;
       else if (ZONE_CELL_SET.has(key))     base = `hsl(42, 48%, ${21 + v * 4}%)`;
-      else if (healOwner.has(key))         base = `hsl(158, 24%, ${13 + v * 3}%)`;
+      else if (healOwner.has(key))         base = `hsl(${healHue}, ${Math.round(24 * healF)}%, ${13 + v * 3}%)`;
       else                                 base = `hsl(222, 26%, ${12.5 + v * 3.5}%)`;
       c.fillStyle = base;
       c.fillRect(px, py, cs, cs);
@@ -258,7 +267,7 @@ class Renderer {
       if (healOwner.has(key)) {
         for (let i = 0; i < 4; i++) {
           const mx = px + 4 + hash(x, y, 50 + i) * (cs - 8), my = py + 4 + hash(x, y, 60 + i) * (cs - 8);
-          c.fillStyle = `rgba(${90 + i * 15},${190 + i * 10},120,${0.10 + hash(x, y, 70 + i) * 0.12})`;
+          c.fillStyle = `hsla(${healHue}, ${55 + i * 5}%, ${55 + i * 4}%, ${((0.10 + hash(x, y, 70 + i) * 0.12) * healF).toFixed(3)})`;
           c.beginPath(); c.arc(mx, my, 1.5 + hash(x, y, 80 + i) * 2.5, 0, Math.PI * 2); c.fill();
         }
       } else if (v > 0.86) {               // fissure occasionnelle
@@ -278,7 +287,7 @@ class Renderer {
 
     // Zones de soin : un seul contour lumineux autour de chaque zone (couleur de l'équipe),
     // un voile vert plus dense vers le centre, et un emblème de soin au milieu
-    HEAL_ZONES.forEach(hz => {
+    healZones.forEach(hz => {
       const inZ = new Set(hz.cells.map(p => `${p.x},${p.y}`));
       const xs = hz.cells.map(p => p.x), ys = hz.cells.map(p => p.y);
       const x0 = Math.min(...xs) * cs, y0 = Math.min(...ys) * cs;
@@ -289,12 +298,13 @@ class Renderer {
       c.save();
       c.beginPath(); hz.cells.forEach(p => c.rect(p.x * cs, p.y * cs, cs, cs)); c.clip();
       const rg = c.createRadialGradient(mx, my, 0, mx, my, Math.max(x1 - x0, y1 - y0) * 0.7);
-      rg.addColorStop(0, 'rgba(70,220,140,0.20)'); rg.addColorStop(1, 'rgba(70,220,140,0.02)');
+      rg.addColorStop(0, `hsla(${healHue}, 70%, 57%, ${(0.20 * healF).toFixed(3)})`);
+      rg.addColorStop(1, `hsla(${healHue}, 70%, 57%, ${(0.02 * healF).toFixed(3)})`);
       c.fillStyle = rg; c.fillRect(x0, y0, x1 - x0, y1 - y0);
       // lueur intérieure le long du bord, à la couleur de l'équipe
       const edge = (ax, ay, bx, by, dx, dy) => {
         const g = c.createLinearGradient(ax, ay, ax + dx * 9, ay + dy * 9);
-        g.addColorStop(0, `rgba(${rgb},0.22)`); g.addColorStop(1, `rgba(${rgb},0)`);
+        g.addColorStop(0, `rgba(${rgb},${(0.22 * healF).toFixed(3)})`); g.addColorStop(1, `rgba(${rgb},0)`);
         c.fillStyle = g;
         c.fillRect(Math.min(ax, bx, ax + dx * 9), Math.min(ay, by, ay + dy * 9),
                    Math.abs(bx - ax) || 9, Math.abs(by - ay) || 9);
@@ -309,8 +319,8 @@ class Renderer {
       c.restore();
       // contour : seulement les bords qui donnent hors de la zone
       c.save();
-      c.strokeStyle = `rgba(${rgb},0.85)`;
-      c.shadowColor = `rgba(${rgb},0.9)`; c.shadowBlur = 6;
+      c.strokeStyle = `rgba(${rgb},${(0.85 * healF).toFixed(3)})`;
+      c.shadowColor = `rgba(${rgb},${(0.9 * healF).toFixed(3)})`; c.shadowBlur = 6;
       c.lineWidth = 2; c.lineCap = 'round';
       c.beginPath();
       hz.cells.forEach(p => {
@@ -326,8 +336,15 @@ class Renderer {
       const R = Math.min(x1 - x0, y1 - y0) * 0.22;
       c.save();
       c.translate(mx, my);
-      c.strokeStyle = 'rgba(150,255,190,0.30)'; c.fillStyle = 'rgba(150,255,190,0.14)'; c.lineWidth = 2;
+      c.strokeStyle = `hsla(${healHue}, 100%, 80%, ${(0.30 * healF).toFixed(3)})`;
+      c.fillStyle = `hsla(${healHue}, 100%, 80%, ${(0.14 * healF).toFixed(3)})`; c.lineWidth = 2;
       c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.stroke();
+      // pourcentage de soin actuel sous l'emblème
+      c.save();
+      c.font = `bold ${Math.round(cs * 0.5)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'top';
+      c.fillStyle = `hsla(${healHue}, 100%, 78%, ${(0.55 * healF).toFixed(3)})`;
+      c.fillText(`${Math.round(healPct * 100)}%`, 0, R + 3);
+      c.restore();
       const a = R * 0.62, b = R * 0.2;
       c.beginPath();
       if (c.roundRect) { c.roundRect(-b, -a, 2 * b, 2 * a, b); c.roundRect(-a, -b, 2 * a, 2 * b, b); }
@@ -1114,32 +1131,78 @@ class Renderer {
   // ============================================================
 
   showMapHeroTooltip(hero, clientX, clientY) {
-    const tip = this._mapHeroTooltip;
-    const hpPct  = Math.round(hero.currentHP  / hero.maxHP  * 100);
-    const manaPct = Math.round(hero.currentMana / hero.maxMana * 100);
-    const shieldHtml = (hero.shield || 0) > 0
-      ? `<div class="mht-row"><span>Bouclier</span><span class="mht-shield">${hero.shield}</span></div>` : '';
-    const statusHtml = (hero.statusEffects || []).filter(e => e.turns > 0).map(e =>
-      `<span class="mht-status">${e.label || e.type} (${e.turns}t)</span>`
-    ).join('');
-    const itemsHtml = hero.items.length
-      ? hero.items.map(id => {
-          const it = EQUIPMENT[id];
-          return it ? `<img src="${it.icon}" alt="${it.name}" title="${it.name}" class="mht-item-icon">` : '';
-        }).join('')
-      : '<span class="mht-none">Aucun item</span>';
+    const tip = this._mapHeroTooltip, g = this.game;
+    const pc = hero.playerIdx === 0 ? '0,210,255' : '255,107,53';
+    const hpPct   = Math.max(0, Math.min(100, Math.round(hero.currentHP / hero.maxHP * 100)));
+    const manaPct = hero.maxMana ? Math.max(0, Math.min(100, Math.round(hero.currentMana / hero.maxMana * 100))) : 0;
+    const shPct   = (hero.shield || 0) > 0 ? Math.min(100 - hpPct, Math.round(hero.shield / hero.maxHP * 100)) : 0;
+    const portrait = hero.portrait
+      ? `<div class="mht-portrait" style="background-image:url('${hero.portrait}')"></div>`
+      : `<div class="mht-portrait mht-portrait--fallback" style="background:${hero.colorFill}">${hero.name[0]}</div>`;
 
+    // Sorts : touche, icône, recharge restante (alliés comme ennemis)
+    const isCurrent = g.currentHero === hero;
+    const spells = hero.spells.map(spell => {
+      const cd = hero.cooldowns?.[spell.id] || 0;
+      const usedCount = isCurrent ? (typeof g.spellsUsed[spell.id] === 'number' ? g.spellsUsed[spell.id] : (g.spellsUsed[spell.id] ? 999 : 0)) : 0;
+      const used = isCurrent && usedCount >= (spell.maxUsesPerTurn || 1);
+      const recall = spell.targetType === 'solo_recall' && hero.soloRecallActive;
+      const keyMatch = spell.id.match(/_([qwer])$/i);
+      const key = keyMatch ? keyMatch[1].toUpperCase() : spell.name[0].toUpperCase();
+      let state, badge;
+      if (spell.autoCast)      { state = 'auto'; badge = 'auto'; }
+      else if (recall)         { state = 'ready'; badge = '↩'; }
+      else if (cd > 0)         { state = 'cd';   badge = cd; }
+      else if (used)           { state = 'used'; badge = '✓'; }
+      else if (hero.currentMana < spell.manaCost) { state = 'mana'; badge = '💧'; }
+      else                     { state = 'ready'; badge = ''; }
+      return `
+        <div class="mht-spell mht-spell--${state}" title="${spell.name}">
+          <div class="mht-spell-ico"${spell.icon ? ` style="background-image:url('${spell.icon}')"` : ''}>
+            ${spell.icon ? '' : `<span class="mht-spell-letter">${key}</span>`}
+            <span class="mht-spell-key">${key}</span>
+            ${badge !== '' ? `<span class="mht-spell-badge">${badge}</span>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+
+    const items = Array.from({ length: 6 }, (_, i) => {
+      const it = EQUIPMENT[hero.items[i]];
+      return it
+        ? `<span class="mht-item" data-tier="${it.tier || 1}" title="${it.name}"><img src="${it.icon}" alt=""></span>`
+        : '<span class="mht-item mht-item--empty"></span>';
+    }).join('') + hero.items.slice(6).map(id => {
+      const it = EQUIPMENT[id];
+      return it ? `<span class="mht-item" data-tier="${it.tier || 1}" title="${it.name}"><img src="${it.icon}" alt=""></span>` : '';
+    }).join('');
+
+    const pm = (hero.rootTurns || 0) > 0 ? 0 : hero.pm;
+    const statusRow = this._buildStatusBadges(hero);
+    const passive = HERO_TYPES[hero.id]?.passiveDescription
+      || (typeof PASSIVE_LABELS !== 'undefined' && hero.passive ? PASSIVE_LABELS[hero.passive] : '');
+
+    tip.style.setProperty('--pc', pc);
     tip.innerHTML = `
-      <div class="mht-name" style="color:${hero.playerIdx === 0 ? '#00d2ff' : '#ff6b35'}">${hero.name}</div>
-      <div class="mht-row"><span>❤ HP</span><span>${hero.currentHP}/${hero.maxHP} <span class="mht-pct">(${hpPct}%)</span></span></div>
-      <div class="mht-row"><span>🔵 Mana</span><span>${hero.currentMana}/${hero.maxMana} <span class="mht-pct">(${manaPct}%)</span></span></div>
-      ${shieldHtml}
-      <div class="mht-row"><span>AD / AP</span><span>${hero.ad} / ${hero.ap}</span></div>
-      <div class="mht-row"><span>Armure / RM</span><span>${hero.armor} / ${hero.mr}</span></div>
-      <div class="mht-row"><span>PM / PO</span><span>${(hero.rootTurns || 0) > 0 ? 0 : hero.pm} / ${hero.po}</span></div>
-      ${statusHtml ? `<div class="mht-statuses">${statusHtml}</div>` : ''}
-      <div class="mht-items">${itemsHtml}</div>
-      ${(() => { const _pd = HERO_TYPES[hero.id]?.passiveDescription; return _pd ? `<div class="mht-passive">⚡ ${_pd}</div>` : ''; })()}`;
+      <div class="mht-head">
+        ${portrait}
+        <div class="mht-id">
+          <div class="mht-name">${hero.name}</div>
+          <div class="mht-sub"><span class="mht-role">${hero.role}</span><span class="mht-player">J${hero.playerIdx + 1}</span></div>
+        </div>
+      </div>
+      <div class="mht-bars">
+        <div class="mht-bar mht-bar--hp"><i style="width:${hpPct}%"></i>${shPct > 0 ? `<b style="left:${hpPct}%;width:${shPct}%"></b>` : ''}<span>❤ ${hero.currentHP} / ${hero.maxHP}${hero.shield > 0 ? ` (+${hero.shield})` : ''}</span></div>
+        <div class="mht-bar mht-bar--mana${hero.passive === 'sinys_passive' ? ' mht-bar--rage' : ''}"><i style="width:${manaPct}%"></i><span>${hero.currentMana} / ${hero.maxMana}</span></div>
+      </div>
+      <div class="mht-stats">
+        <span title="AD">⚔ ${hero.ad}</span><span title="AP">✨ ${hero.ap}</span><span title="PM">👟 ${pm}</span>
+        <span title="Armure">🛡 ${hero.armor}</span><span title="RM">🧿 ${hero.mr}</span><span title="PO">🎯 ${hero.po}</span>
+      </div>
+      ${statusRow.includes('hli-badge') ? `<div class="mht-status">${statusRow}</div>` : ''}
+      <div class="mht-section">Sorts</div>
+      <div class="mht-spells">${spells}</div>
+      <div class="mht-items">${items}</div>
+      ${passive ? `<div class="mht-passive"><span class="mht-passive-lbl">Passif</span> ${passive}</div>` : ''}`;
 
     tip.style.display = 'block';
     const tw = tip.offsetWidth, th = tip.offsetHeight;
@@ -1211,7 +1274,10 @@ class Renderer {
 
   openShop() {
     const hero = this.game.currentHero;
-    const defaultCat = this.game.globalTurn === 1 ? 'starter' : 'ad';
+    // Onglet « Recommandé » par défaut s'il existe des parties enregistrées avec ce héros
+    window.League?.loadRecommendations();
+    const defaultCat = hero && window.League?.recoFor(hero.id) ? 'reco'
+      : this.game.globalTurn === 1 ? 'starter' : 'ad';
     this._shopCurrentCategory = defaultCat;
     document.getElementById('shop-overlay').style.display = 'flex';
     document.querySelectorAll('.shop-tab').forEach(t => t.classList.toggle('active', t.dataset.cat === defaultCat));
@@ -1343,6 +1409,50 @@ class Renderer {
       });
       grid.appendChild(card);
     };
+
+    // Onglet Recommandé : objets les plus présents en fin de partie avec ce héros, pondérés par
+    // leur taux de victoire (200 dernières parties en ligne, les récentes comptent plus — server/league.js)
+    if (cat === 'reco') {
+      const reco = window.League?.recoFor(hero.id);
+      if (!reco) {
+        grid.innerHTML = '<div class="shop-reco-empty">Pas encore de partie enregistrée avec ce héros : les recommandations apparaîtront après quelques parties.</div>';
+        return;
+      }
+      const intro = document.createElement('div');
+      intro.className = 'shop-reco-intro';
+      intro.innerHTML = `<span>⭐ Les objets les plus joués et les plus gagnants avec ce héros</span>
+        <span class="shop-reco-n"><b>${reco.games}</b> <span>parties récentes</span></span>
+        <span class="shop-reco-legend"><span>🎯 = taux de pick</span><span>🏆 = taux de victoire</span></span>`;
+      grid.appendChild(intro);
+      const hasStarter = hero.items.some(id => EQUIPMENT[id]?.isStarter);
+      const bootsInInv = hero.items.filter(id => EQUIPMENT[id]?.isBoots).length;
+      const groups = [
+        { title: 'Starter', max: 2, test: it => it.isStarter },
+        { title: 'Bottes',  max: 2, test: it => it.isBoots },
+        { title: 'Objets',  max: 8, test: it => !it.isStarter && !it.isBoots },
+      ];
+      groups.forEach(g => {
+        const list = reco.items.filter(r => g.test(EQUIPMENT[r.id])).slice(0, g.max);
+        if (!list.length) return;
+        const h = document.createElement('div');
+        h.className = 'shop-tier-header';
+        h.textContent = g.title;
+        grid.appendChild(h);
+        list.forEach(r => {
+          const item  = EQUIPMENT[r.id];
+          const owned = hero.items.includes(item.id);
+          const craftable  = item.recipe.length > 0 && this.game._hasComponents(hero, item.recipe);
+          const bootsFreed = craftable ? item.recipe.filter(cId => EQUIPMENT[cId]?.isBoots).length : 0;
+          const blocked = !owned && ((item.isStarter && hasStarter) || (item.isBoots && bootsInInv - bootsFreed >= 1));
+          _addCard(item, { owned, bootsBlocked: blocked });
+          const card = grid.lastElementChild;
+          if (item.isStarter) { card.dataset.tier = 's'; card.querySelector('.sic-tier-badge').textContent = 'Starter'; }
+          card.insertAdjacentHTML('beforeend',
+            `<span class="sic-reco"><span title="Taux de pick">🎯 ${r.pr}%</span><span title="Taux de victoire">🏆 ${r.wr}%</span></span>`);
+        });
+      });
+      return;
+    }
 
     // Onglet Bottes : items avec isBoots, groupés par tier
     if (cat === 'boots') {
@@ -1566,7 +1676,9 @@ class Renderer {
     document.getElementById('gameover-kicker').textContent = draw ? 'Match nul' : 'Victoire';
     document.getElementById('gameover-crown').textContent = draw ? '⚖️' : '🏆';
     document.getElementById('gameover-title').textContent =
-      draw ? 'Match nul !' : `Joueur ${winnerIdx + 1} remporte la partie !`;
+      draw ? 'Match nul !'
+        : matchResult?.winnerName ? `${matchResult.winnerName} remporte la partie !`   // pseudo (en ligne)
+        : `Joueur ${winnerIdx + 1} remporte la partie !`;
     document.getElementById('gameover-scoreboard').innerHTML = matchResult ? renderGameOver(matchResult) : '';
     if (window.SFX) window.SFX.play(draw ? 'phase' : 'victory');
   }
@@ -1786,7 +1898,8 @@ class Renderer {
         if ((hwdx !== 0 && hwdy !== 0) || (hwdx === 0 && hwdy === 0)) return { inZone: false, valid: false };
         if (Math.abs(hwdx) + Math.abs(hwdy) !== sp.range) return { inZone: false, valid: false };
         const perpDx = hwdy !== 0 ? 1 : 0, perpDy = hwdx !== 0 ? 1 : 0;
-        for (let off = -1; off <= 1; off++) {
+        const hwHalf = Math.floor((sp.wallWidth || 3) / 2);
+        for (let off = -hwHalf; off <= hwHalf; off++) {
           const wx = tx + perpDx * off, wy = ty + perpDy * off;
           if (x === wx && y === wy) return { inZone: true, valid: !isWall(tx, ty) };
         }
@@ -1928,9 +2041,10 @@ class Renderer {
       if (spell.baseDamage || spell.adRatio || spell.apRatio) {
         const parts = [];
         if (spell.baseDamage) parts.push(spell.baseDamage);
-        if (spell.adRatio)    parts.push(`${spell.adRatio} AD`);
+        if (spell.adRatio)    parts.push(`${spell.adRatio} AD${spell.bonusAdOnly ? ' bonus' : ''}`);
         if (spell.apRatio)    parts.push(`${spell.apRatio} AP`);
-        const calculatedDmg = Math.floor((spell.baseDamage || 0) + (hero.ad || 0) * (spell.adRatio || 0) + (hero.ap || 0) * (spell.apRatio || 0));
+        const adForRatio = spell.bonusAdOnly ? Math.max(0, (hero.ad || 0) - (HERO_TYPES[hero.id]?.ad ?? hero.ad)) : (hero.ad || 0);
+        const calculatedDmg = Math.floor((spell.baseDamage || 0) + adForRatio * (spell.adRatio || 0) + (hero.ap || 0) * (spell.apRatio || 0));
         dmgHtml = `<div class="st-dmg st-dmg--${spell.damageType || 'raw'}">${parts.join(' + ')} dégâts ${dmgType}<br><small>Avant résistance : ${calculatedDmg} dégâts</small></div>`;
       } else if (spell.healBase) {
         const calculatedHeal = Math.floor((spell.healBase || 0) + (hero.ap || 0) * (spell.healApRatio || 0));

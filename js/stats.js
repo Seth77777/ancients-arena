@@ -164,6 +164,19 @@ const Stats = (() => {
       this.resetGame();
     },
 
+    // Détail de la partie en cours, envoyé au serveur (classement en ligne) avant recordGameEnd.
+    // Même contenu que ce que recordGameEnd agrège ici.
+    snapshot() {
+      const heroes = {};
+      Object.entries(_cur.picks).forEach(([id, p]) => {
+        const d = _cur.damage[id] || {}, k = _cur.kda[id] || {};
+        heroes[id] = { p, phys: Math.round(d.phys || 0), mag: Math.round(d.mag || 0),
+                       heal: Math.round(_cur.heals[id] || 0), shield: Math.round(_cur.shields[id] || 0),
+                       k: k.k || 0, d: k.d || 0, a: k.a || 0, items: [...(_cur.items[id] || [])] };
+      });
+      return { bans: [..._cur.bans], heroes, runes: _cur.runes.map(r => ({ id: r.runeId, p: r.playerIdx })) };
+    },
+
     // ── Accesseurs ────────────────────────────────────────────
 
     getData() { return _data; },

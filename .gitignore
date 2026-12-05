@@ -5,3 +5,4 @@ server_out.log
 server_err.log
 arena/replays/
 __pycache__/
+.data/

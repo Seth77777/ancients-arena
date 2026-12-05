@@ -13,7 +13,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
 
   Object.assign(ko.exact, {
     // ── Menu principal ──
-    'ver. Alpha 1.4.0 · Patch du 4 Décembre 2026': 'ver. Alpha 1.4.0 · 2026년 12월 4일 패치',
+    'ver. Alpha 1.5.0 · Patch du 5 Décembre 2026': 'ver. Alpha 1.5.0 · 2026년 12월 5일 패치',
     '⚔ Draft (Local)': '⚔ 드래프트 (로컬)',
     '🌐 Jouer en ligne': '🌐 온라인 플레이',
     '📋 Infos Générales': '📋 게임 정보',
@@ -225,7 +225,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'Zone de poussée (en ligne droite)': '밀어내기 범위 (직선)',
     'Échange de position avec un héros ennemi': '적 영웅과 위치 교환',
     'Choisir une destination : pousse un ennemi vers cette case': '목적지 선택 : 적을 그 칸으로 밀어냄',
-    'Pose un mur de 3 cases bloquant la ligne de vue (direction orthogonale)': '시야를 막는 3칸 벽 설치 (상하좌우 방향)',
+    'Pose un mur de 5 cases bloquant la ligne de vue (direction orthogonale)': '시야를 막는 5칸 벽 설치 (상하좌우 방향)',
     'Échange de position avec un héros allié': '아군 영웅과 위치 교환',
     'Dash derrière un héros ennemi (ligne droite, portée 3)': '적 영웅 뒤로 돌진 (직선, 사거리 3)',
     'Zone 3×3 lancée à 2 cases en ligne droite (se déplace chaque tour)': '직선 2칸 앞에 던지는 3×3 범위 (매 턴 이동)',
@@ -261,7 +261,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     "Impulsion — Lorsque Fenino effectue un dash (Sort 1 ou Sort 2), il gagne +1 PM jusqu'à la fin de son tour.": '추진력 — 페니노가 돌진(스킬 1 또는 스킬 2)하면 턴이 끝날 때까지 이동력 +1.',
     'Dans la chair — Chaque sort de Frigiel inflige 5% des HP max de la cible en dégâts bruts supplémentaires.': '살 속으로 — 프리지엘의 스킬이 대상 최대 HP의 5%만큼 추가 고정 피해를 입힙니다.',
     "Gros Calibre — Les attaques de base de Stank infligent 50% des dégâts physiques (AA et effets à l'impact) à tous les ennemis dans un rayon de 4 cases autour de la cible.": '대구경 — 스탱크의 기본 공격이 대상 주변 4칸 이내의 모든 적에게 물리 피해(기본 공격과 적중 시 효과)의 50%를 입힙니다.',
-    'Plus forts ensemble — Au début de son tour, Sharagoth gagne un bouclier de 10% de ses HP max par allié présent à moins de 10 cases (Manhattan), pendant 2 tours.': '함께라면 더 강하게 — 턴 시작 시 10칸(맨해튼) 이내의 아군 하나당 샤라고스가 2턴 동안 최대 HP 10%의 보호막을 얻습니다.',
+    'Plus forts ensemble — Au début de son tour, Sharagoth gagne un bouclier de 7% de ses HP max par allié présent à moins de 10 cases (Manhattan), pendant 2 tours.': '함께라면 더 강하게 — 턴 시작 시 10칸(맨해튼) 이내의 아군 하나당 샤라고스가 2턴 동안 최대 HP 7%의 보호막을 얻습니다.',
     'Vaillance — Le premier débuff appliqué à Ondine chaque tour est automatiquement annulé.': '용맹 — 매 턴 옹딘에게 걸리는 첫 약화 효과가 자동으로 취소됩니다.',
     "Abysses mixtes — Abyss ne peut effectuer qu'une attaque de base par tour. Elle inflige 0,9×AD dégâts physiques + 0,9×AP dégâts magiques + 0,1×AD + 0,1×AP dégâts bruts.": '혼합 심연 — 어비스는 턴당 기본 공격을 한 번만 할 수 있습니다. 기본 공격은 0.9×AD 물리 피해 + 0.9×AP 마법 피해 + 0.1×AD + 0.1×AP 고정 피해를 입힙니다.',
     "Coups critiques mortels — Chaque tranche de 10 AD donne +8% de dégâts critiques (base 350%). S'applique aux attaques de base et aux Flèches de douleur.": '치명적인 일격 — AD 10당 치명타 피해 +8%(기본 350%). 기본 공격과 고통의 화살에 적용됩니다.',
@@ -270,7 +270,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     "Pierre qui roule — Grolith gagne 70 points de bouclier au début de chaque tour. Ce bouclier n'expire jamais.": '구르는 돌 — 그롤리스는 매 턴 시작 시 보호막 70을 얻습니다. 이 보호막은 사라지지 않습니다.',
     'Chasse — Noyala gagne +1 PM au début de son tour si elle est adjacente à un mur. Ses loups récupèrent leurs PM à chaque début de son tour.': '사냥 — 턴 시작 시 벽에 인접해 있으면 노얄라의 이동력 +1. 노얄라의 턴이 시작될 때마다 늑대들의 이동력이 회복됩니다.',
     'Lame Magique — Chaque attaque de base de Salena inflige 0,3×AP dégâts magiques supplémentaires à la cible.': '마법 칼날 — 살레나의 기본 공격이 대상에게 0.3×AP 추가 마법 피해를 입힙니다.',
-    'Amour fou — Si un adversaire contre qui vous avez envoyé une attaque de base au dernier tour vous attaque (sorts + AA), vous ne recevez que 50% des dégâts à la place (applique débuffs).': '미친 사랑 — 지난 턴에 내가 기본 공격한 적이 나를 공격하면(스킬 + 기본 공격) 피해를 50%만 받습니다(약화 효과는 적용됨).',
+    'Amour fou — Si un adversaire contre qui vous avez envoyé une attaque de base au dernier tour vous attaque (sorts + AA), vous bloquez 25% des dégâts : vous n\'en recevez que 75% (applique débuffs).': '미친 사랑 — 지난 턴에 내가 기본 공격한 적이 나를 공격하면(스킬 + 기본 공격) 피해의 25%를 막아 75%만 받습니다(약화 효과는 적용됨).',
     "Marque du Chasseur — Chaque attaque de base ajoute une charge à l'ennemi (cumulable). Changer de cible retire les charges de l'ennemi précédent.": '사냥꾼의 표식 — 기본 공격마다 적에게 스택을 하나 쌓습니다(중첩 가능). 대상을 바꾸면 이전 적의 스택이 사라집니다.',
     "Suture — Si Hornet n'utilise aucun PM pendant son tour, elle se soigne de 80 + 1×AD HP, retire son hémorragie et gagne +3 PM au prochain tour.": '봉합 — 호넷이 턴 동안 이동력을 전혀 쓰지 않으면 80 + 1×AD HP를 회복하고, 출혈을 제거하며, 다음 턴 이동력 +3.',
     "Antimagie — 35% des dégâts magiques qu'Egnamita inflige sont convertis en bouclier antimagie permanent (absorbe uniquement les dégâts magiques).": '반마법 — 에그나미타가 입힌 마법 피해의 35%가 영구 반마법 보호막으로 전환됩니다(마법 피해만 흡수).',
@@ -326,6 +326,91 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'Room introuvable': '방을 찾을 수 없습니다',
     'Room pleine': '방이 가득 찼습니다',
     'Room introuvable ou expirée': '방을 찾을 수 없거나 만료되었습니다',
+
+    // ── Classement en ligne (js/league.js) ──
+    'Classement': '순위표',
+    '🏆 Classement': '🏆 순위표',
+    '👤 Mon profil': '👤 내 프로필',
+    'Créer mon profil': '프로필 만들기',
+    '✨ Créer mon profil': '✨ 프로필 만들기',
+    '👤 Créer mon profil': '👤 프로필 만들기',
+    "Pas de compte ni d'e-mail : tu reçois une clé secrète qui te connecte.": '계정도 이메일도 필요 없습니다 : 로그인용 비밀 키를 받습니다.',
+    'Pseudo': '닉네임',
+    'Pays': '국가',
+    'Créer': '만들기',
+    "🔑 J'ai déjà une clé": '🔑 이미 키가 있어요',
+    'Colle ta clé pour retrouver ton profil sur ce PC.': '키를 붙여 넣어 이 PC에서 프로필을 불러오세요.',
+    'Clé': '키',
+    'Se connecter': '로그인',
+    'Pseudo invalide : 3 à 16 caractères (lettres, chiffres, espace, _ - .)': '닉네임이 올바르지 않습니다 : 3~16자 (문자, 숫자, 공백, _ - .)',
+    'Choisis un pays.': '국가를 선택하세요.',
+    'Ce pseudo est déjà pris.': '이미 사용 중인 닉네임입니다.',
+    'Trop de profils créés depuis cette connexion. Réessaie plus tard.': '이 연결에서 프로필을 너무 많이 만들었습니다. 나중에 다시 시도하세요.',
+    'Clé inconnue. Vérifie-la (format AA-XXXX-XXXX-XXXX-XXXX).': '알 수 없는 키입니다. 확인해 주세요 (형식 AA-XXXX-XXXX-XXXX-XXXX).',
+    'Serveur injoignable. Réessaie dans un instant.': '서버에 연결할 수 없습니다. 잠시 후 다시 시도하세요.',
+    'Serveur injoignable.': '서버에 연결할 수 없습니다.',
+    "Serveur injoignable. L'onglet « Ce PC » reste disponible.": '서버에 연결할 수 없습니다. « 이 PC » 탭은 계속 사용할 수 있습니다.',
+    'Chargement…': '불러오는 중…',
+    'Parties classées': '랭크 게임',
+    'Victoires': '승리',
+    'Défaites': '패배',
+    'Taux de victoire': '승률',
+    '🔑 Voir ma clé': '🔑 내 키 보기',
+    '↩ Se déconnecter': '↩ 로그아웃',
+    '📜 Mes dernières parties': '📜 최근 게임',
+    'Se déconnecter ? Garde bien ta clé : sans elle, impossible de retrouver ton profil.': '로그아웃하시겠습니까? 키를 꼭 보관하세요 : 키가 없으면 프로필을 되찾을 수 없습니다.',
+    '🎉 Profil créé ! Voici ta clé :': '🎉 프로필 생성 완료 ! 당신의 키 :',
+    '📋 Copier': '📋 복사',
+    '✅ Copiée': '✅ 복사됨',
+    "⚠ Garde-la précieusement (capture d'écran, note…) : c'est ton seul moyen de retrouver ton profil sur un autre PC. Ne la donne à personne.": '⚠ 잘 보관하세요 (스크린샷, 메모…) : 다른 PC에서 프로필을 되찾는 유일한 방법입니다. 아무에게도 알려 주지 마세요.',
+    "C'est noté": '확인했어요',
+    'Diamant': '다이아몬드',
+    'Platine': '플래티넘',
+    'Or': '골드',
+    'Argent': '실버',
+    'Bronze': '브론즈',
+    '🌍 Tous les pays': '🌍 모든 국가',
+    'joueurs classés': '명 랭크 등록',
+    'Joueur': '플레이어',
+    'Palier': '티어',
+    'V / D': '승 / 패',
+    "Personne n'est encore classé : lance une partie classée depuis « Jouer en ligne » !": '아직 랭크된 플레이어가 없습니다 : « 온라인 플레이 »에서 랭크 게임을 시작하세요 !',
+    '🏆 Partie classée': '🏆 랭크 게임',
+    'Crée ton profil pour jouer en classé et apparaître dans le classement.': '프로필을 만들면 랭크 게임을 하고 순위표에 오를 수 있습니다.',
+    "Recherche d'un adversaire…": '상대를 찾는 중…',
+    '⚔ Chercher un adversaire': '⚔ 상대 찾기',
+    'Profil introuvable : reconnecte-toi avec ta clé.': '프로필을 찾을 수 없습니다 : 키로 다시 로그인하세요.',
+    'Impossible de rejoindre la file.': '대기열에 참가할 수 없습니다.',
+    'Adversaire trouvé :': '상대 발견 :',
+    'Adversaire trouvé ! Démarrage du draft…': '상대 발견 ! 드래프트를 시작합니다…',
+    'Partie privée (non classée)': '비공개 게임 (일반)',
+    "⏳ Calcul de l'ELO…": '⏳ ELO 계산 중…',
+    '⏳ Enregistrement…': '⏳ 저장 중…',
+    '💡 Crée un profil pour enregistrer tes parties en ligne': '💡 프로필을 만들면 게임이 온라인에 저장됩니다',
+    '✅ Partie enregistrée en ligne': '✅ 게임이 온라인에 저장되었습니다',
+    '⚠ Serveur injoignable : partie gardée sur ce PC': '⚠ 서버에 연결할 수 없음 : 이 PC에만 저장됨',
+    '⚠ Résultats différents : partie non classée': '⚠ 결과 불일치 : 랭크에 반영되지 않음',
+    '🏆 Classée': '🏆 랭크',
+    '🌐 En ligne': '🌐 온라인',
+    '💻 Local': '💻 로컬',
+    '🏳 Abandon': '🏳 기권',
+    '⚠ Contestée': '⚠ 결과 불일치',
+    'Invité': '게스트',
+    'gagne': '승리',
+    '🌍 Tout le monde': '🌍 전체',
+    '👤 Mes parties': '👤 내 게임',
+    '💻 Ce PC': '💻 이 PC',
+    'parties enregistrées en ligne': '판 (온라인 기록)',
+    'parties sur ce PC': '판 (이 PC)',
+    // Boutique : objets recommandés
+    '⭐ Recommandé': '⭐ 추천',
+    'Pas encore de partie enregistrée avec ce héros : les recommandations apparaîtront après quelques parties.': '이 영웅으로 기록된 게임이 아직 없습니다 : 몇 판 후에 추천이 표시됩니다.',
+    '⭐ Les objets les plus joués et les plus gagnants avec ce héros': '⭐ 이 영웅으로 가장 많이 쓰이고 가장 많이 이긴 아이템',
+    'parties récentes': '최근 게임',
+    '🎯 = taux de pick': '🎯 = 선택률',
+    '🏆 = taux de victoire': '🏆 = 승률',
+    'Taux de pick': '선택률',
+    'Objets': '아이템',
   });
 
   ko.patterns.push(
@@ -394,6 +479,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
 
     // ── Fin de partie / historique ──
     ['Joueur {0:n} remporte la partie !', '플레이어 {0} 승리 !'],
+    ['{0} remporte la partie !', '{0} 승리 !'],
     ['{0} gagne', '{0} 승리'],
     ['Durée : {0:n} tour{1:s}', '진행 시간 : {0}턴'],
 
@@ -417,9 +503,21 @@ window.I18N_PACKS = window.I18N_PACKS || {};
 
   // ── Règles du jeu (traduction fidèle du texte français) ──
   ko.html['rules-body'] = `
+        <div class="rules-intro">
+          <p class="rules-lead">몇 분 만에 게임 방법을 알아보세요.</p>
+          <div class="rules-keys">
+            <div class="rules-key"><span class="rk-ico">🎯</span><b>5대5</b><span>적 영웅 5명을 모두 처치</span></div>
+            <div class="rules-key"><span class="rk-ico">⏱</span><b>120초</b><span>영웅 턴당</span></div>
+            <div class="rules-key"><span class="rk-ico">👟</span><b>이동력 1 · 2</b><span>직선 · 대각선</span></div>
+            <div class="rules-key"><span class="rk-ico">💰</span><b>200g</b><span>턴마다, 처치마다</span></div>
+            <div class="rules-key"><span class="rk-ico">🛒</span><b>먼저 구매</b><span>첫 행동 후 상점 잠김</span></div>
+            <div class="rules-key"><span class="rk-ico">🏁</span><b>100턴</b><span>이후 무승부</span></div>
+          </div>
+        </div>
+
         <div class="rules-section">
           <h2 class="rules-section-title">🎯 목표</h2>
-          <p>적 영웅을 모두 처치하면 승리합니다. 최대 턴 수(200)에 도달해도 게임이 끝나며, 이 경우 살아 있는 영웅이 더 많은 팀이 승리합니다.</p>
+          <p>적 영웅을 모두 처치하면 승리합니다. <strong>100턴</strong>이 지나도록 어느 팀도 성공하지 못하면 <strong>무승부</strong>로 끝납니다.</p>
         </div>
 
         <div class="rules-section">
@@ -455,7 +553,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
         <div class="rules-section">
           <h2 class="rules-section-title">⚔ 전투</h2>
           <ul>
-            <li><strong>기본 공격 :</strong> 사거리 1칸(대각선 포함 인접 칸). 영웅의 AD에 비례한 물리 피해를 입히며, 대상의 방어력만큼 감소합니다.</li>
+            <li><strong>기본 공격 :</strong> 사거리는 영웅의 <strong>사거리(PO)</strong>와 같습니다(대부분 1칸, 대각선 포함). <strong>AD의 25%</strong>만큼 물리 피해를 입히며, 대상의 방어력만큼 감소합니다. 치명타는 이 피해를 몇 배로 늘립니다.</li>
             <li><strong>스킬 :</strong> 영웅마다 고유한 스킬이 있습니다. 피해(AP 또는 AD)를 주는 스킬도 있고, 회복·이동·효과 부여 스킬도 있습니다.</li>
             <li><strong>생명력 흡수 :</strong> 입힌 물리 피해의 일정 비율만큼 HP를 회복합니다.</li>
             <li>적을 처치하면 마지막 일격을 가한 영웅이 <strong>200g</strong>을 얻습니다.</li>
@@ -467,7 +565,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
           <ul>
             <li><strong>기본 골드 :</strong> 전체 턴이 끝날 때마다 모든 영웅이 <strong>200g</strong>을 받습니다.</li>
             <li><strong>점령 구역 (북 / 중앙 / 남) :</strong> 턴이 끝날 때 각 구역은 <strong>500g</strong>을 주며, 그 구역이나 그 라인의 회복 구역에서 턴을 마친 영웅들이 나누어 받습니다. 가중치 분배 : <strong>구역 중앙 ×1.4</strong>(더 밝은 칸), 양옆 ×1.2, 회복 구역 ×1. <strong>로머는 자기 몫의 1/3만</strong> 받습니다. <strong>서포터는 분배에 포함되지 않으며</strong> 구역에서 골드를 얻지 못합니다.</li>
-            <li><strong>회복 구역 :</strong> 각 라인 끝, 양쪽에 4×4 구역이 있습니다. <strong>자기 팀</strong> 회복 구역에서 턴을 마친 영웅은 <strong>15턴까지</strong> 재사용 대기시간 없이 <strong>잃은 HP의 10%</strong>를 회복합니다. 적은 들어갈 수 있지만 회복되지 않습니다.</li>
+            <li><strong>회복 구역 :</strong> 각 라인 끝, 양쪽에 4×4 구역이 있습니다. <strong>자기 팀</strong> 회복 구역에서 턴을 마친 영웅은 재사용 대기시간 없이 잃은 HP의 일정 비율을 회복합니다 : 1턴에 <strong>20%</strong>, 이후 <strong>매 턴 1%씩 감소</strong>하여 0%(21턴)가 됩니다. 구역의 색은 효율에 따라 바뀌고(초록 → 주황, 중앙에 비율 표시) 0%가 되면 사라집니다. 적은 들어갈 수 있지만 회복되지 않습니다.</li>
             <li><strong>전리품 칸 (로머 전용) :</strong> 특별한 칸 8개가 맵의 <strong>양쪽에 4개씩</strong> 있습니다(게임 시작 시 좌우 대칭으로 배치). 로머가 그 위를 밟으면 <strong>250g</strong>을 얻고, 칸은 즉시 <strong>같은 쪽</strong>에서 로머로부터 5칸 이상 떨어진 곳에 다시 나타납니다.</li>
           </ul>
         </div>
@@ -475,8 +573,8 @@ window.I18N_PACKS = window.I18N_PACKS || {};
         <div class="rules-section">
           <h2 class="rules-section-title">🛒 상점과 아이템</h2>
           <ul>
-            <li>아이템은 분류별로 정리되어 있습니다 : <strong>시작, 브루저/탱커, 메이지, 딜러, 서포터, 암살자</strong>.</li>
-            <li><strong>1티어 (시작 아이템)</strong>은 바로 구매할 수 있습니다.</li>
+            <li>상점은 분류별로 정리되어 있습니다 : <strong>시작 아이템, 신발, AD, AP, HP, 방어력 / 마법 저항력, 마나, 유틸리티, 치명타, 다중 공격</strong>.</li>
+            <li><strong>1티어 (시작 아이템)</strong>은 바로 구매할 수 있습니다. 영웅은 <strong>시작 아이템을 하나만</strong> 가질 수 있습니다.</li>
             <li><strong>2·3티어</strong> 아이템은 재료를 가지고 있으면 <strong>제작</strong>할 수 있고, 없으면 전체 비용으로 바로 구매합니다.</li>
             <li>아이템 능력치는 구매하는 <strong>즉시</strong> 적용됩니다.</li>
             <li>일부 아이템은 특정 역할 전용입니다 (예 : <em>유령의 낫</em> → 서포터 전용).</li>
