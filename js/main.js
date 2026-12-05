@@ -41,6 +41,13 @@ const TARGET_LABELS = {
   enemy_hero:   'Héros ennemi',
   ally_hero:    'Héros allié',
   self:         'Soi-même',
+  solo_recall:  'Case à côté d\'un allié (portée illimitée)',
+  maahes_q:     'Dash d\'1 case en avant',
+  maahes_r:     'Dash en ligne droite (jusqu\'à 4 fois, 3 cases)',
+  sylvia_q:     'Dash sur un arbre (portée 5, sans ligne de vue)',
+  sylvia_w:     'Héros ennemi en ligne droite (poussée de 4 cases)',
+  fenino_q:     'Dash à côté d\'un allié (portée 4)',
+  fenino_w:     'Dash à côté d\'un ennemi (portée 4)',
   cell:         'Case libre',
   zone:         'Zone',
   diamond_zone: 'Zone en losange',
@@ -88,8 +95,8 @@ function _spellEffectsText(effects) {
     if (e.type === 'shield')     return `Bouclier de ${e.amount}`;
     if (e.type === 'hemorrhage') return `Hémorragie (soins −50% pendant ${e.turns} tour${e.turns > 1 ? 's' : ''})`;
     if (e.type === 'malediction')return `Malédiction (portée sorts −3 pendant ${e.turns} tour${e.turns > 1 ? 's' : ''})`;
-    return e.type;
-  }).join(' · ');
+    return null;                 // effet interne (ex. mr_shred) : déjà expliqué par la description du sort
+  }).filter(Boolean).join(' · ');
 }
 
 function _spellDmgText(spell) {
@@ -266,183 +273,317 @@ function renderHistoryScreen() {
   }).join('');
 }
 
-function _renderHeroesSection() {
-  const roleColors = { solo: '#e74c3c', roam: '#9b59b6', mage: '#2980b9', dpt: '#27ae60', support: '#f39c12' };
-  const roleNames  = { solo: 'Solo', roam: 'Roam', mage: 'Mage', dpt: 'DPT', support: 'Support' };
+// ── Infos générales : grilles d'images + filtres ; un clic déroule la fiche sous la ligne ──
 
-  function _heroCard(h) {
-    const roleColor  = roleColors[h.roleId] || '#58a6ff';
-    const passiveHtml = h.passive
-      ? `<div class="hc-passive"><span class="hc-passive-label">Passif</span> ${PASSIVE_LABELS[h.passive] || h.passive}</div>`
-      : '';
-    const statsHtml = `
-      <div class="hc-stats">
-        <div class="hc-stat"><span class="hc-stat-lbl">❤ HP</span><span>${h.maxHP}</span></div>
-        <div class="hc-stat"><span class="hc-stat-lbl">🔵 Mana</span><span>${h.maxMana}</span></div>
-        <div class="hc-stat"><span class="hc-stat-lbl">♻ Rég. HP</span><span>${h.hpRegen}/tour</span></div>
-        <div class="hc-stat"><span class="hc-stat-lbl">💧 Rég. Mana</span><span>${h.manaRegen}/tour</span></div>
-        <div class="hc-stat"><span class="hc-stat-lbl">⚔ AD</span><span>${h.ad}</span></div>
-        <div class="hc-stat"><span class="hc-stat-lbl">✨ AP</span><span>${h.ap}</span></div>
-        <div class="hc-stat"><span class="hc-stat-lbl">🛡 Armure</span><span>${h.armor}%</span></div>
-        <div class="hc-stat"><span class="hc-stat-lbl">🔮 RM</span><span>${h.mr}%</span></div>
-        <div class="hc-stat"><span class="hc-stat-lbl">🩸 Vol de vie</span><span>${h.lifeSteal}%</span></div>
-        <div class="hc-stat"><span class="hc-stat-lbl">👟 PM</span><span>${h.pm}</span></div>
-        <div class="hc-stat"><span class="hc-stat-lbl">🎯 PO</span><span>${h.po}</span></div>
-      </div>`;
-    const spellsHtml = h.spells.map(s => {
-      const dmg = _spellDmgText(s);
-      const fx  = _spellEffectsText(s.effects);
-      const cdLabel = s.cooldown === 0 ? '0 (utilisable plusieurs fois)' : `${s.cooldown} tour${s.cooldown > 1 ? 's' : ''}`;
-      return `
-        <div class="hc-spell">
-          <div class="hc-spell-header">
-            <span class="hc-spell-name">${s.name}</span>
-            <span class="hc-spell-meta">Portée ${s.range} · Coût ${s.manaCost} mana · CD ${cdLabel}</span>
-          </div>
-          <div class="hc-spell-target">${TARGET_LABELS[s.targetType] || s.targetType}</div>
-          ${dmg ? `<div class="hc-spell-dmg hc-spell-dmg--${s.damageType || 'raw'}">${dmg}</div>` : ''}
-          ${fx  ? `<div class="hc-spell-fx">${fx}</div>` : ''}
-          ${s.description ? `<div class="hc-spell-desc">${s.description}</div>` : ''}
-        </div>`;
-    }).join('');
+const INFO_ROLE_COLORS = { solo: '#e74c3c', roam: '#9b59b6', mage: '#2980b9', dpt: '#27ae60', support: '#f39c12' };
+const INFO_ROLE_NAMES  = { solo: 'Solo', roam: 'Roam', mage: 'Mage', dpt: 'DPT', support: 'Support' };
+
+// Profils de héros déduits de leurs sorts (filtres cumulables)
+const _hasFx = (s, types) => (s.effects || []).some(e => types.includes(e.type));
+const HERO_TAGS = [
+  { id: 'phys',    label: 'Dégâts physiques', test: h => h.spells.some(s => s.damageType === 'physical') },
+  { id: 'mag',     label: 'Dégâts magiques',  test: h => h.spells.some(s => s.damageType === 'magical') },
+  { id: 'sustain', label: 'Soins / boucliers', test: h => h.spells.some(s => s.healBase || s.shieldAmount || _hasFx(s, ['shield'])) },
+  { id: 'cc',      label: 'Contrôles',        test: h => h.spells.some(s => _hasFx(s, ['stun', 'slow', 'root', 'mute'])) },
+  { id: 'move',    label: 'Mobilité',         test: h => h.spells.some(s => s.targetType !== 'solo_recall'
+      && /^(Dash|Téléportation|Échange de position)/.test(TARGET_LABELS[s.targetType] || '')) },
+  // (d'après TARGET_LABELS, constantes en français : les descriptions, elles, sont traduites en place)
+];
+
+const _infoState = { role: 'all', tags: new Set(), q: '', itemQ: '', openHero: null, openItem: null };
+let _infoItemsCat = 'all';
+
+const _norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+function _heroPortrait(h, cls) {
+  return h.portrait
+    ? `<img src="${h.portrait}" class="${cls}" alt="" loading="lazy">`
+    : `<div class="${cls} ${cls}--fallback" style="background:${h.colorFill}">${h.name[0]}</div>`;
+}
+
+function _heroesToolbar() {
+  const roles = [{ id: 'all', label: 'Tous' }, ...ROLE_ORDER.map(id => ({ id, label: INFO_ROLE_NAMES[id] || id }))];
+  return `
+    <div class="ix-toolbar">
+      <div class="ix-search"><span aria-hidden="true">🔍</span><input id="hx-search" type="search" placeholder="Rechercher un héros…" value="${_infoState.q}" autocomplete="off"></div>
+      <div class="ix-chips">${roles.map(r => `<button class="ix-chip hx-chip${_infoState.role === r.id ? ' active' : ''}" data-role="${r.id}" style="--cc:${INFO_ROLE_COLORS[r.id] || '#58a6ff'}">${r.label}</button>`).join('')}</div>
+      <div class="ix-chips ix-chips--tags">${HERO_TAGS.map(t => `<button class="ix-chip ix-tag${_infoState.tags.has(t.id) ? ' active' : ''}" data-tag="${t.id}">${t.label}</button>`).join('')}</div>
+    </div>
+    <div id="hx-results"></div>`;
+}
+
+function _filteredHeroes() {
+  const q = _norm(_infoState.q.trim());
+  const tags = HERO_TAGS.filter(t => _infoState.tags.has(t.id));
+  return Object.values(HERO_TYPES)
+    .filter(h => h.portrait)
+    .filter(h => _infoState.role === 'all' || h.roleId === _infoState.role)
+    .filter(h => !q || _norm(h.name).includes(q))
+    .filter(h => tags.every(t => t.test(h)));
+}
+
+function _renderHeroResults() {
+  const heroes = _filteredHeroes();
+  const groups = ROLE_ORDER.map(roleId => {
+    const list = heroes.filter(h => h.roleId === roleId).sort((a, b) => a.name.localeCompare(b.name));
+    if (!list.length) return '';
+    const color = INFO_ROLE_COLORS[roleId] || '#58a6ff';
+    const tiles = list.map(h => `
+      <button class="hx-tile" data-id="${h.id}" style="--rc:${color}" aria-expanded="false">
+        ${_heroPortrait(h, 'hx-tile-img')}
+        <span class="hx-tile-name">${h.name}</span>
+      </button>`).join('');
     return `
-      <div class="hero-card">
-        <div class="hc-top">
-          ${h.portrait ? `<img src="${h.portrait}" class="hc-portrait" alt="${h.name}">` : `<div class="hc-portrait hc-portrait-fallback" style="background:${h.colorFill}">${h.name[0]}</div>`}
-          <div class="hc-identity">
-            <div class="hc-name">${h.name}</div>
-            <div class="hc-role" style="color:${roleColor}">${h.role}</div>
-            ${passiveHtml}
-          </div>
+      <section class="ix-group">
+        <h3 class="ix-group-title" style="--rc:${color}"><span>${INFO_ROLE_NAMES[roleId] || roleId}</span><span class="ix-count">${list.length}</span></h3>
+        <div class="ix-grid hx-grid">${tiles}</div>
+      </section>`;
+  }).join('');
+  return `<div class="ix-total">${heroes.length} héros</div>` +
+    (groups || '<p class="heroes-empty">Aucun héros ne correspond aux filtres.</p>');
+}
+
+function _heroDetail(h) {
+  const color = INFO_ROLE_COLORS[h.roleId] || '#58a6ff';
+  const stats = [
+    ['❤ HP', h.maxHP], ['🔵 Mana', h.maxMana], ['⚔ AD', h.ad], ['✨ AP', h.ap],
+    ['🛡 Armure', h.armor + '%'], ['🔮 RM', h.mr + '%'], ['👟 PM', h.pm], ['🎯 PO', h.po],
+    ['♻ Rég. HP', `${h.hpRegen}/tour`], ['💧 Rég. Mana', `${h.manaRegen}/tour`], ['🩸 Vol de vie', h.lifeSteal + '%'],
+  ].map(([l, v]) => `<div class="ix-stat"><span class="ix-stat-lbl">${l}</span><span class="ix-stat-val">${v}</span></div>`).join('');
+
+  const spells = h.spells.map(s => {
+    const dmg = _spellDmgText(s), fx = _spellEffectsText(s.effects);
+    const cd = s.cooldown === 0 ? 'CD 0 (utilisable plusieurs fois)' : `CD ${s.cooldown} tour${s.cooldown > 1 ? 's' : ''}`;
+    return `
+      <div class="hx-spell">
+        <div class="hx-spell-name">${s.name}</div>
+        <div class="hx-spell-meta">
+          <span>Portée ${s.range}</span><span>Coût ${s.manaCost} mana</span><span>${cd}</span>
         </div>
-        ${statsHtml}
-        <div class="hc-spells-title">Sorts</div>
-        <div class="hc-spells">${spellsHtml}</div>
-      </div>`;
-  }
-
-  const sections = ROLE_ORDER.map(roleId => {
-    const heroes = Object.values(HERO_TYPES)
-      .filter(h => h.portrait && h.roleId === roleId)
-      .sort((a, b) => a.name.localeCompare(b.name));
-    if (!heroes.length) return '';
-    const color = roleColors[roleId] || '#58a6ff';
-    return `
-      <div class="heroes-role-group">
-        <div class="heroes-role-title" style="color:${color}">${roleNames[roleId] || roleId}</div>
-        <div class="heroes-role-cards">${heroes.map(_heroCard).join('')}</div>
+        ${TARGET_LABELS[s.targetType] ? `<div class="hx-spell-target">${TARGET_LABELS[s.targetType]}</div>` : ''}
+        ${dmg ? `<div class="hx-spell-dmg hc-spell-dmg--${s.damageType || 'raw'}">${dmg}</div>` : ''}
+        ${fx  ? `<div class="hx-spell-fx">${fx}</div>` : ''}
+        ${s.description ? `<div class="hx-spell-desc">${s.description}</div>` : ''}
       </div>`;
   }).join('');
 
-  return sections || '<p class="heroes-empty">Aucun héros personnalisé défini.</p>';
+  return `
+    <div class="ix-detail hx-detail" style="--rc:${color}">
+      <button class="ix-close" title="Fermer" aria-label="Fermer">✕</button>
+      <div class="hx-d-top">
+        ${_heroPortrait(h, 'hx-d-portrait')}
+        <div class="hx-d-id">
+          <div class="hx-d-name">${h.name}</div>
+          <div class="hx-d-role">${h.role}</div>
+          ${h.passive ? `<div class="hx-d-passive"><span class="ix-label">Passif</span><span>${PASSIVE_LABELS[h.passive] || h.passive}</span></div>` : ''}
+        </div>
+        <div class="ix-stats">${stats}</div>
+      </div>
+      <div class="ix-subtitle">Sorts</div>
+      <div class="hx-spells">${spells}</div>
+    </div>`;
 }
 
-let _infoItemsCat = 'all';
+// ── Items ──
+const ITEM_STAT_LABELS = {
+  ad: '⚔ AD', ap: '✨ AP', maxHP: '❤ HP max', maxMana: '🔵 Mana max',
+  armor: '🛡 Armure', mr: '🔮 RM', lifeSteal: '🩸 Vol de vie',
+  hpRegen: '♻ Rég. HP', hpRegenPct: '♻ Rég. HP %', manaRegen: '💧 Rég. Mana', manaRegenPct: '💧 Rég. Mana %', pm: '👟 PM',
+  cdReduction: '⏬ Réd. CD', bonusSpellRange: '🎯 Portée sorts',
+  goldPerTurn: '💰 Or/tour', healEfficiency: '💚 Efficacité soins',
+  goldSharePct: '🤝 Partage or', manaOnSpell: '💧 Mana/sort',
+  critChance: '🎯 Crit %', extraAutoAttacks: '⚡ +1 Att./tour'
+};
+const ITEM_PCT_STATS = ['armor', 'mr', 'lifeSteal', 'healEfficiency', 'goldSharePct', 'manaRegenPct', 'hpRegenPct', 'critChance'];
 
-function _renderItemsSection(cat) {
-  cat = cat || _infoItemsCat || 'all';
+const ITEM_CATS = [
+  { cat: 'all',          label: 'Tout',         test: () => true },
+  { cat: 'starter',      label: 'Starter',      test: it => !!it.isStarter },
+  { cat: 'boots',        label: 'Bottes',       test: it => !!it.isBoots },
+  { cat: 'ad',           label: 'AD',           test: it => (it.stats.ad || 0) > 0 },
+  { cat: 'ap',           label: 'AP',           test: it => (it.stats.ap || 0) > 0 },
+  { cat: 'hp',           label: 'HP',           test: it => (it.stats.maxHP || 0) > 0 },
+  { cat: 'res',          label: 'Armure / RM',  test: it => (it.stats.armor || 0) > 0 || (it.stats.mr || 0) > 0 },
+  { cat: 'mana',         label: 'Mana',         test: it => (it.stats.maxMana || 0) > 0 || (it.stats.manaRegen || 0) > 0 || (it.stats.manaRegenPct || 0) > 0 },
+  { cat: 'util',         label: 'Utilitaire',   test: it => ['lifeSteal', 'cdReduction', 'hpRegen', 'goldPerTurn', 'healEfficiency', 'manaOnSpell',
+                                                              'goldSharePct', 'bonusSpellRange', 'pm'].some(k => (it.stats[k] || 0) > 0) },
+  { cat: 'crit',         label: 'Crit %',       test: it => (it.stats.critChance || 0) > 0 },
+  { cat: 'extra_attack', label: '+1 Att./tour', test: it => (it.stats.extraAutoAttacks || 0) > 0 },
+];
 
-  const STAT_LABELS = {
-    ad: '⚔ AD', ap: '✨ AP', maxHP: '❤ HP max', maxMana: '🔵 Mana max',
-    armor: '🛡 Armure', mr: '🔮 RM', lifeSteal: '🩸 Vol de vie',
-    hpRegen: '♻ Rég. HP', manaRegen: '💧 Rég. Mana', manaRegenPct: '💧 Rég. Mana %', pm: '👟 PM',
-    cdReduction: '⏬ Réd. CD', bonusSpellRange: '🎯 Portée sorts',
-    goldPerTurn: '💰 Or/tour', healEfficiency: '💚 Efficacité soins',
-    goldSharePct: '🤝 Partage or', manaOnSpell: '💧 Mana/sort',
-    manaOnSpellMax: '(max via passif)',
-    critChance: '🎯 Crit %', extraAutoAttacks: '⚡ +1 Att./tour'
-  };
+function _itemsToolbar() {
+  return `
+    <div class="ix-toolbar">
+      <div class="ix-search"><span aria-hidden="true">🔍</span><input id="ix-search" type="search" placeholder="Rechercher un objet…" value="${_infoState.itemQ}" autocomplete="off"></div>
+      <div class="ix-chips">${ITEM_CATS.map(c => `<button class="ix-chip ix-cat${c.cat === _infoItemsCat ? ' active' : ''}" data-cat="${c.cat}">${c.label}</button>`).join('')}</div>
+    </div>
+    <div id="ix-results"></div>`;
+}
 
-  const CAT_FILTERS = {
-    all:          () => true,
-    starter:      it => !!it.isStarter,
-    boots:        it => !!it.isBoots,
-    ad:           it => (it.stats.ad || 0) > 0,
-    ap:           it => (it.stats.ap || 0) > 0,
-    hp:           it => (it.stats.maxHP || 0) > 0,
-    res:          it => (it.stats.armor || 0) > 0 || (it.stats.mr || 0) > 0,
-    mana:         it => (it.stats.maxMana || 0) > 0 || (it.stats.manaRegen || 0) > 0 || (it.stats.manaRegenPct || 0) > 0,
-    util:         it => (it.stats.lifeSteal || 0) > 0 || (it.stats.cdReduction || 0) > 0 ||
-                        (it.stats.hpRegen || 0) > 0 || (it.stats.goldPerTurn || 0) > 0 ||
-                        (it.stats.healEfficiency || 0) > 0 || (it.stats.manaOnSpell || 0) > 0 ||
-                        (it.stats.goldSharePct || 0) > 0 || (it.stats.bonusSpellRange || 0) > 0 ||
-                        (it.stats.pm || 0) > 0,
-    crit:         it => (it.stats.critChance || 0) > 0,
-    extra_attack: it => (it.stats.extraAutoAttacks || 0) > 0,
-  };
-
-  const CAT_LABELS = [
-    { cat: 'all',          label: 'Tout' },
-    { cat: 'starter',      label: 'Starter' },
-    { cat: 'boots',        label: 'Bottes' },
-    { cat: 'ad',           label: 'AD' },
-    { cat: 'ap',           label: 'AP' },
-    { cat: 'hp',           label: 'HP' },
-    { cat: 'res',          label: 'Armure / RM' },
-    { cat: 'mana',         label: 'Mana' },
-    { cat: 'util',         label: 'Utilitaire' },
-    { cat: 'crit',         label: 'Crit %' },
-    { cat: 'extra_attack', label: '+1 Att./tour' },
-  ];
-
-  const filterFn = CAT_FILTERS[cat] || CAT_FILTERS.all;
-
+function _renderItemResults() {
+  const test = (ITEM_CATS.find(c => c.cat === _infoItemsCat) || ITEM_CATS[0]).test;
+  const q = _norm(_infoState.itemQ.trim());
+  const items = Object.values(EQUIPMENT).filter(test).filter(it => !q || _norm(it.name).includes(q));
   const tierLabels = { 1: 'Tier 1 — Starters', 2: 'Tier 2', 3: 'Tier 3' };
-  const allItems = Object.values(EQUIPMENT).filter(filterFn);
-  const byTier = {};
-  allItems.forEach(it => {
-    if (!byTier[it.tier]) byTier[it.tier] = [];
-    byTier[it.tier].push(it);
-  });
-
-  const filterTabsHtml = `<div id="item-filter-tabs">${
-    CAT_LABELS.map(({ cat: c, label }) =>
-      `<button class="item-filter-tab${c === cat ? ' active' : ''}" data-cat="${c}">${label}</button>`
-    ).join('')
-  }</div>`;
-
-  const tiersHtml = Object.keys(byTier).sort().map(tier => {
-    const cards = byTier[tier].map(it => {
-      const statsLines = Object.entries(it.stats || {}).map(([k, v]) => {
-        if (k === 'manaOnSpellMax') return null;
-        const lbl = STAT_LABELS[k] || k;
-        const suffix = ['armor','mr','lifeSteal','healEfficiency','goldSharePct','manaRegenPct','critChance'].includes(k) ? '%' : '';
-        return `<div class="ic-stat"><span class="ic-stat-lbl">${lbl}</span><span>+${v}${suffix}</span></div>`;
-      }).filter(Boolean).join('');
-
-      const recipeHtml = it.recipe && it.recipe.length
-        ? `<div class="ic-recipe">Composants : ${it.recipe.map(id => EQUIPMENT[id] ? EQUIPMENT[id].name : id).join(' + ')}</div>`
-        : '';
-
-      const restrictHtml = it.roleRestrictionNote
-        ? `<div class="ic-restrict">${it.roleRestrictionNote}</div>`
-        : '';
-
-      const passiveHtml = it.passive
-        ? `<div class="ic-passive"><span class="ic-passive-lbl">Passif</span> ${it.passive}</div>`
-        : '';
-
-      return `
-        <div class="item-card">
-          <div class="ic-top">
-            <img src="${it.icon}" class="ic-icon" alt="${it.name}" onerror="this.style.display='none'">
-            <div class="ic-info">
-              <div class="ic-name">${it.name}</div>
-              <div class="ic-cost">${it.totalCost}g${it.recipe && it.recipe.length ? ` (forge : +${it.combineCost}g)` : ''}</div>
-              ${restrictHtml}
-            </div>
-          </div>
-          <div class="ic-stats">${statsLines}</div>
-          ${recipeHtml}
-          ${passiveHtml}
-        </div>`;
-    }).join('');
-
-    return `<div class="items-tier-group"><div class="items-tier-title">${tierLabels[tier] || 'Tier ' + tier}</div><div class="items-grid">${cards}</div></div>`;
-  }).join('') || '<p class="heroes-empty">Aucun item dans cette catégorie.</p>';
-
-  return filterTabsHtml + tiersHtml;
+  const tiers = [...new Set(items.map(it => it.tier))].sort();
+  const groups = tiers.map(tier => {
+    const list = items.filter(it => it.tier === tier).sort((a, b) => a.totalCost - b.totalCost || a.name.localeCompare(b.name));
+    const tiles = list.map(it => `
+      <button class="ix-tile" data-id="${it.id}" data-tier="${it.tier}" aria-expanded="false">
+        <img src="${it.icon}" class="ix-tile-icon" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <span class="ix-tile-name">${it.name}</span>
+        <span class="ix-tile-cost">${it.totalCost}g</span>
+      </button>`).join('');
+    return `
+      <section class="ix-group">
+        <h3 class="ix-group-title" data-tier="${tier}"><span>${tierLabels[tier] || 'Tier ' + tier}</span><span class="ix-count">${list.length}</span></h3>
+        <div class="ix-grid ix-items-grid">${tiles}</div>
+      </section>`;
+  }).join('');
+  return `<div class="ix-total">${items.length} objets</div>` +
+    (groups || '<p class="heroes-empty">Aucun item dans cette catégorie.</p>');
 }
+
+function _itemMini(id) {
+  const it = EQUIPMENT[id];
+  if (!it) return '';
+  return `<button class="ix-mini" data-goto="${it.id}" data-tier="${it.tier}" title="${it.name}"><img src="${it.icon}" alt="" onerror="this.style.visibility='hidden'"><span>${it.name}</span></button>`;
+}
+
+function _itemDetail(it) {
+  const stats = Object.entries(it.stats || {}).filter(([k]) => k !== 'manaOnSpellMax').map(([k, v]) =>
+    `<div class="ix-stat"><span class="ix-stat-lbl">${ITEM_STAT_LABELS[k] || k}</span><span class="ix-stat-val ix-stat-val--plus">+${v}${ITEM_PCT_STATS.includes(k) ? '%' : ''}</span></div>`).join('');
+  const recipe = it.recipe && it.recipe.length ? it.recipe : [];
+  const buildsInto = Object.values(EQUIPMENT).filter(o => (o.recipe || []).includes(it.id));
+  return `
+    <div class="ix-detail ix-item-detail" data-tier="${it.tier}">
+      <button class="ix-close" title="Fermer" aria-label="Fermer">✕</button>
+      <div class="ixd-top">
+        <img src="${it.icon}" class="ixd-icon" alt="" onerror="this.style.visibility='hidden'">
+        <div class="ixd-id">
+          <div class="ixd-name">${it.name}</div>
+          <div class="ixd-cost">${it.totalCost}g${recipe.length ? ` (forge : +${it.combineCost}g)` : ''}</div>
+          ${it.roleRestrictionNote ? `<div class="ic-restrict">${it.roleRestrictionNote}</div>` : ''}
+        </div>
+        ${stats ? `<div class="ix-stats">${stats}</div>` : ''}
+      </div>
+      ${it.passive ? `<div class="ixd-passive"><span class="ix-label">Passif</span><span>${it.passive}</span></div>` : ''}
+      ${recipe.length || buildsInto.length ? `<div class="ixd-tree">
+        ${recipe.length ? `<div class="ixd-col"><div class="ix-subtitle">Composants</div><div class="ixd-minis">${recipe.map(_itemMini).join('')}</div></div>` : ''}
+        ${buildsInto.length ? `<div class="ixd-col"><div class="ix-subtitle">Permet de forger</div><div class="ixd-minis">${buildsInto.map(o => _itemMini(o.id)).join('')}</div></div>` : ''}
+      </div>` : ''}
+    </div>`;
+}
+
+// Ouvre la fiche juste après la dernière case de la ligne du tuile cliquée (pleine largeur),
+// avec une flèche pointant sur la tuile. Un 2e clic sur la même tuile referme.
+function _openInfoDetail(tile, html, scroll = true) {
+  const body = document.getElementById('heroes-body');
+  body.querySelectorAll('.ix-detail').forEach(d => d.remove());
+  body.querySelectorAll('.is-open').forEach(t => { t.classList.remove('is-open'); t.setAttribute('aria-expanded', 'false'); });
+  if (!tile) return;
+  const grid = tile.parentElement;
+  let last = tile;
+  for (const t of grid.children) if (t.offsetTop === tile.offsetTop && !t.classList.contains('ix-detail')) last = t;
+  last.insertAdjacentHTML('afterend', html);
+  const d = last.nextElementSibling;
+  d.style.setProperty('--ax', `${tile.offsetLeft + tile.offsetWidth / 2}px`);
+  tile.classList.add('is-open'); tile.setAttribute('aria-expanded', 'true');
+  if (scroll) requestAnimationFrame(() => d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+}
+
+function _reopenInfoDetail(scroll = false) {
+  const body = document.getElementById('heroes-body');
+  if (_infoState.openHero && HERO_TYPES[_infoState.openHero]) {
+    const tile = body.querySelector(`.hx-tile[data-id="${_infoState.openHero}"]`);
+    if (tile) return _openInfoDetail(tile, _heroDetail(HERO_TYPES[_infoState.openHero]), scroll);
+  }
+  if (_infoState.openItem && EQUIPMENT[_infoState.openItem]) {
+    const tile = body.querySelector(`.ix-tile[data-id="${_infoState.openItem}"]`);
+    if (tile) return _openInfoDetail(tile, _itemDetail(EQUIPMENT[_infoState.openItem]), scroll);
+  }
+}
+
+let _infoTab = 'heroes';
+function renderInfoScreen(tab) {
+  _infoTab = tab;
+  const body = document.getElementById('heroes-body');
+  body.className = `info-${tab}`;
+  if (tab === 'items') {
+    body.innerHTML = _itemsToolbar();
+    const res = body.querySelector('#ix-results');
+    const refresh = () => { res.innerHTML = _renderItemResults(); _reopenInfoDetail(); };
+    refresh();
+    body.querySelector('#ix-search').addEventListener('input', e => { _infoState.itemQ = e.target.value; refresh(); });
+    body.querySelector('.ix-chips').addEventListener('click', e => {
+      const b = e.target.closest('.ix-cat'); if (!b) return;
+      _infoItemsCat = b.dataset.cat;
+      body.querySelectorAll('.ix-cat').forEach(x => x.classList.toggle('active', x === b));
+      refresh();
+    });
+    res.addEventListener('click', e => {
+      if (e.target.closest('.ix-close')) { _infoState.openItem = null; _openInfoDetail(null); return; }
+      const mini = e.target.closest('.ix-mini');
+      const id = mini ? mini.dataset.goto : e.target.closest('.ix-tile')?.dataset.id;
+      if (!id) return;
+      let tile = res.querySelector(`.ix-tile[data-id="${id}"]`);
+      if (!tile && mini) {                 // composant masqué par les filtres : on les retire
+        _infoItemsCat = 'all'; _infoState.itemQ = '';
+        body.querySelector('#ix-search').value = '';
+        body.querySelectorAll('.ix-cat').forEach(x => x.classList.toggle('active', x.dataset.cat === 'all'));
+        res.innerHTML = _renderItemResults();
+        tile = res.querySelector(`.ix-tile[data-id="${id}"]`);
+      }
+      if (!tile) return;
+      if (!mini && _infoState.openItem === id) { _infoState.openItem = null; _openInfoDetail(null); return; }
+      _infoState.openItem = id;
+      _openInfoDetail(tile, _itemDetail(EQUIPMENT[id]));
+      if (window.SFX) window.SFX.play('tick');
+    });
+  } else if (tab === 'runes') {
+    body.innerHTML = _renderRunesInfoSection();
+  } else {
+    body.innerHTML = _heroesToolbar();
+    const res = body.querySelector('#hx-results');
+    const refresh = () => { res.innerHTML = _renderHeroResults(); _reopenInfoDetail(); };
+    refresh();
+    body.querySelector('#hx-search').addEventListener('input', e => { _infoState.q = e.target.value; refresh(); });
+    body.querySelector('.ix-toolbar').addEventListener('click', e => {
+      const r = e.target.closest('.hx-chip'), t = e.target.closest('.ix-tag');
+      if (r) {
+        _infoState.role = r.dataset.role;
+        body.querySelectorAll('.hx-chip').forEach(x => x.classList.toggle('active', x === r));
+      } else if (t) {
+        const on = !_infoState.tags.has(t.dataset.tag);
+        on ? _infoState.tags.add(t.dataset.tag) : _infoState.tags.delete(t.dataset.tag);
+        t.classList.toggle('active', on);
+      } else return;
+      refresh();
+    });
+    res.addEventListener('click', e => {
+      if (e.target.closest('.ix-close')) { _infoState.openHero = null; _openInfoDetail(null); return; }
+      const tile = e.target.closest('.hx-tile');
+      if (!tile) return;
+      const id = tile.dataset.id;
+      if (_infoState.openHero === id) { _infoState.openHero = null; _openInfoDetail(null); return; }
+      _infoState.openHero = id;
+      _openInfoDetail(tile, _heroDetail(HERO_TYPES[id]));
+      if (window.SFX) window.SFX.play('tick');
+    });
+  }
+  document.querySelectorAll('.info-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tab);
+  });
+}
+
+// La fiche ouverte suit la mise en page quand la fenêtre change de taille
+let _infoResizeT = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(_infoResizeT);
+  _infoResizeT = setTimeout(() => {
+    if (document.getElementById('heroes-screen')?.classList.contains('active')) _reopenInfoDetail();
+  }, 120);
+});
 
 // ============================================================
 // STATS SCREEN
@@ -664,25 +805,6 @@ function _renderRunesInfoSection() {
   return `<div class="rune-info-grid">${cards}</div>`;
 }
 
-function renderInfoScreen(tab) {
-  const body = document.getElementById('heroes-body');
-  if (tab === 'items') {
-    body.innerHTML = _renderItemsSection(_infoItemsCat);
-    body.querySelector('#item-filter-tabs').addEventListener('click', e => {
-      const btn = e.target.closest('.item-filter-tab');
-      if (!btn) return;
-      _infoItemsCat = btn.dataset.cat;
-      renderInfoScreen('items');
-    });
-  } else if (tab === 'runes') {
-    body.innerHTML = _renderRunesInfoSection();
-  } else {
-    body.innerHTML = _renderHeroesSection();
-  }
-  document.querySelectorAll('.info-tab').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === tab);
-  });
-}
 
 let game, renderer, input, editorUI;
 
