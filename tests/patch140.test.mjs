@@ -160,7 +160,7 @@ test('zones (carte 1.4.0) : partage pondéré centre 1,4 / côtés 1,2 / soin 1 
   assert.equal(E.ZONE_SIDE_WEIGHT, 1.2);
 });
 
-test('zones de soin : 30 % des HP manquants au tour 1, −1 point par tour, son équipe seulement ; 20 % du mana manquant constant', async () => {
+test('zones de soin : 25 % des HP manquants au tour 1, −1 point par tour, plancher 15 % (1.6.0), son équipe seulement ; 20 % du mana manquant constant', async () => {
   const E = await import('../engine/index.js');
   const g = newGame({ seed: 6, setup: { teams: TEAMS } });
   const own = E.HEAL_ZONES.find(h => h.zoneId === 'C' && h.playerIdx === 0).cells[0];
@@ -172,16 +172,16 @@ test('zones de soin : 30 % des HP manquants au tour 1, −1 point par tour, son 
     g.currentHero = hero; g.endHeroTurn(); return hero.currentHP;
   };
   g.globalTurn = 1;
-  assert.equal(endTurnAt(own), 2300, '30 % de 1000 au tour 1');
-  assert.equal(endTurnAt(own), 2300, 'sans recharge');
+  assert.equal(endTurnAt(own), 2250, '25 % de 1000 au tour 1');
+  assert.equal(endTurnAt(own), 2250, 'sans recharge');
   assert.equal(endTurnAt(enemyZone), 2000, 'zone adverse : pas de soin');
   g.globalTurn = 6;
-  assert.equal(endTurnAt(own), 2250, '25 % au tour 6');
-  g.globalTurn = 30;
-  assert.equal(endTurnAt(own), 2010, '1 % au tour 30');
-  g.globalTurn = 31;
-  assert.equal(endTurnAt(own), 2000, '0 % à partir du tour 31');
-  assert.deepEqual([1, 2, 11, 21, 31, 40].map(E.healZonePct), [0.3, 0.29, 0.2, 0.1, 0, 0]);
+  assert.equal(endTurnAt(own), 2200, '20 % au tour 6');
+  g.globalTurn = 11;
+  assert.equal(endTurnAt(own), 2150, '15 % au tour 11');
+  g.globalTurn = 60;
+  assert.equal(endTurnAt(own), 2150, 'plancher 15 % ensuite');
+  assert.deepEqual([1, 2, 6, 11, 21, 40].map(E.healZonePct), [0.25, 0.24, 0.2, 0.15, 0.15, 0.15]);
 
   // Mana : 20 % du mana manquant, même quand le soin est à 0 % ; pas en zone adverse
   const endTurnMana = pos => {

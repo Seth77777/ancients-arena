@@ -63,7 +63,7 @@ export const EQUIPMENT = {
   sorcerer_boots:  { tier: 2, categories: [], name: 'Bottes du Sorcier',        icon: 'img/items/sorcerer_boots.png', combineCost: 800, recipe: ['simple_boots'],
                      isBoots: true,
                      stats: { pm: 2, ap: 25, manaRegenPct: 75 },
-                     passive: 'Ignore 3% de la résistance magique adverse (peut devenir négative). Augmente votre régénération de mana de 75%.' },
+                     passive: 'Ignore 4,5% de la résistance magique adverse (peut devenir négative). Augmente votre régénération de mana de 75%.' },
 
   boots_of_celerity: { tier: 2, categories: [], name: 'Bottes de Célérité',      icon: 'img/items/boots_of_celerity.png', combineCost: 800, recipe: ['simple_boots'],
                        isBoots: true,
@@ -83,7 +83,7 @@ export const EQUIPMENT = {
   bottes_assassin:  { tier: 2, categories: ['assassin'], name: 'Bottes Assassines', icon: 'img/items/bottes_assassin.png', combineCost: 800, recipe: ['simple_boots'],
                       isBoots: true,
                       stats: { pm: 2, ad: 35 },
-                      passive: 'Ignore 3% de l\'armure adverse (peut devenir négative).' },
+                      passive: 'Ignore 4,5% de l\'armure adverse (peut devenir négative).' },
 
 
   short_sword:     { tier: 1, categories: [], name: 'Petite Épée',           icon: 'img/items/short_sword.png',     combineCost: 400, recipe: [],
@@ -94,7 +94,7 @@ export const EQUIPMENT = {
 
   dague_destructrice: { tier: 2, categories: [], name: 'Dague Destructrice',    icon: 'img/items/dague_destructrice.png', combineCost: 500, recipe: ['short_sword'],
                         stats: { ad: 25 },
-                        passive: 'Ignore 2,8% de l\'armure adverse (peut devenir négative).' },
+                        passive: 'Ignore 3,5% de l\'armure adverse (peut devenir négative).' },
 
   arc_percant:          { tier: 2, categories: [], name: 'Arc Perçant',           icon: 'img/items/arc_percant.png',          combineCost: 750, recipe: ['short_sword'],
                           stats: { ad: 25 },
@@ -162,7 +162,7 @@ export const EQUIPMENT = {
   marteau_divin:        { tier: 3, categories: ['bruiser', 'dpt'], name: 'Marteau Divin',         icon: 'img/items/marteau_divin.png',        combineCost: 0,
                           recipe: ['blue_blade', 'coeur_de_vie', 'grande_pioche'],
                           stats: { ad: 40, cdReduction: 1, maxHP: 425 },
-                          passive: 'Votre prochaine attaque renforcée inflige des dégâts bruts équivalents à 10% (7% à distance) des HP max de la cible (min 1,25×AD) et vous soigne de 6% (3% à distance) des HP max (min 0,5×AD).' },
+                          passive: 'Votre prochaine attaque renforcée (1 fois par tour) inflige 3×AD de base dégâts physiques et vous soigne de 6% (3% à distance) des HP max de la cible (min 0,5×AD).' },
 
   coeur_de_titane:      { tier: 3, categories: ['bruiser'], name: 'Cœur de Titane',         icon: 'img/items/coeur_de_titane.png',      combineCost: 200,
                           recipe: ['ceinture_de_vie', 'ceinture_de_vie', 'regen_necklace', 'regen_necklace'],
@@ -216,7 +216,7 @@ export const EQUIPMENT = {
   lame_du_diable:  { tier: 3, notInUtil: true, categories: ['dpt'], name: 'Lame du Diable',     icon: 'img/items/lame_du_diable.png',  combineCost: 450,
                      recipe: ['petit_arc', 'sceptre_de_vie'],
                      stats: { ad: 40, extraAutoAttacks: 1, lifeSteal: 12 },
-                     passive: 'Vos auto-attaques infligent des dégâts magiques bonus égaux à 0,5% des HP max de la cible par tour de jeu écoulé, jusqu\'à 9% au corps à corps (PO 1, atteint au tour 18) ou 7% à distance (tour 14).' },
+                     passive: 'Vos auto-attaques infligent des dégâts magiques bonus égaux à 0,5% des HP max de la cible par tour de jeu écoulé, jusqu\'à 6% au corps à corps (PO 1, atteint au tour 12) ou 4% à distance (tour 8).' },
 
   grosse_lame:     { tier: 2, categories: [], name: 'Grosse Lame',           icon: 'img/items/grosse_lame.png',     combineCost: 900, recipe: ['short_sword'],
                      stats: { ad: 45 } },
@@ -224,7 +224,7 @@ export const EQUIPMENT = {
   revolver_d_or:   { tier: 3, categories: ['dpt', 'assassin'], name: 'Révolver d\'Or',       icon: 'img/items/revolver_d_or.png',   combineCost: 400,
                      recipe: ['grande_pioche', 'dague_destructrice', 'small_crit_cape'],
                      stats: { ad: 55, critChance: 25 },
-                     passive: 'Ignore 4,5% de l\'armure adverse (peut devenir négative). Collecte — Vous gagnez des golds équivalents à 35% des dégâts infligés. Exécution — Si une attaque ou un sort laisse un ennemi à 5% de ses HP max ou moins, il meurt.' },
+                     passive: 'Ignore 6% de l\'armure adverse (peut devenir négative). Collecte — Vous gagnez des golds équivalents à 35% des dégâts infligés. Exécution — Si une attaque ou un sort laisse un ennemi à 5% de ses HP max ou moins, il meurt.' },
 
   lame_d_infini:   { tier: 3, categories: ['dpt'], name: "Lame d'Infini",        icon: 'img/items/lame_d_infini.png',   combineCost: 200,
                      recipe: ['grande_pioche', 'grosse_lame', 'small_crit_cape'],
@@ -239,17 +239,17 @@ export const EQUIPMENT = {
   anneau_divin:          { tier: 3, notInUtil: true, categories: ['dpt', 'assassin'], name: 'Anneau Divin',              icon: 'img/items/anneau_divin.png',         combineCost: 300,
                            recipe: ['dague_destructrice', 'marteau_sinad'],
                            stats: { ad: 55, cdReduction: 1 },
-                           passive: 'Ignore 4,5% de l\'armure adverse (peut devenir négative). Ultime Chasseur — Vos dégâts physiques d\'ultime sont augmentés de 15%.' },
+                           passive: 'Ignore 6% de l\'armure adverse (peut devenir négative). Ultime Chasseur — Vos dégâts physiques d\'ultime sont augmentés de 15%.' },
 
   lame_du_ninja:         { tier: 3, categories: ['dpt', 'assassin'], name: 'Lame du Ninja',              icon: 'img/items/lame_du_ninja.png',        combineCost: 550,
                            recipe: ['dague_destructrice', 'grande_pioche'],
                            stats: { ad: 70 },
-                           passive: 'Ignore 4,5% de l\'armure adverse (peut devenir négative). Si vous n\'avez pas infligé de dégâts à un héros ennemi lors de votre précédent tour (décompte à partir de l\'achat), vous gagnez 1 PM pour ce tour.' },
+                           passive: 'Ignore 6% de l\'armure adverse (peut devenir négative). Si vous n\'avez pas infligé de dégâts à un héros ennemi lors de votre précédent tour (décompte à partir de l\'achat), vous gagnez 1 PM pour ce tour.' },
 
   lame_tueuse_boucliers: { tier: 3, categories: ['dpt'], name: 'Lame Tueuse de Boucliers', icon: 'img/items/lame_tueuse_boucliers.png', combineCost: 600,
                            recipe: ['dague_destructrice', 'grande_pioche'],
                            stats: { ad: 60 },
-                           passive: 'Ignore 4,5% de l\'armure adverse (peut devenir négative). Lorsque vous attaquez une cible qui a un bouclier, les dégâts infligés sont doublés contre le bouclier (normaux contre les HP).' },
+                           passive: 'Ignore 6% de l\'armure adverse (peut devenir négative). Lorsque vous attaquez une cible qui a un bouclier, les dégâts infligés sont doublés contre le bouclier (normaux contre les HP).' },
 
   canon_de_feu:    { tier: 3, categories: ['dpt'], name: 'Canon de Feu',          icon: 'img/items/canon_de_feu.png',    combineCost: 200,
                      recipe: ['epees_croisees', 'petit_arc'],
@@ -387,7 +387,7 @@ export const EQUIPMENT = {
   furie_magique:      { tier: 3, categories: ['mage'], name: 'Furie Magique',           icon: 'img/items/furie_magique.png',      combineCost: 200,
                         recipe: ['alternateur_de_puissance', 'gros_baton_magique'],
                         stats: { ap: 130 },
-                        passive: 'Ignore 7% de la résistance magique adverse (peut devenir négative). Flammes de Furie — Vos dégâts magiques contre des cibles ayant moins de 40% de leurs HP max infligent 20% de dégâts en plus.' },
+                        passive: 'Ignore 10% de la résistance magique adverse (peut devenir négative). Flammes de Furie — Vos dégâts magiques contre des cibles ayant moins de 40% de leurs HP max infligent 20% de dégâts en plus.' },
 
   gros_baton_magique: { tier: 2, categories: ['mage'], name: 'Gros Bâton Magique',    icon: 'img/items/gros_baton_magique.png', combineCost: 300,
                         recipe: ['baton_magique', 'petit_grimoire'],
@@ -519,7 +519,7 @@ export const EQUIPMENT = {
   blue_blade:          { tier: 2, categories: ['bruiser'], name: 'Lame Bleue',                icon: 'img/items/blue_blade.png',          combineCost: 850,
                          recipe: ['mana_crystal'],
                          stats: { maxMana: 80 },
-                         passive: 'Vos attaques de base renforcées par un sort infligent 0,5×AD dégâts physiques supplémentaires.' },
+                         passive: 'Vos attaques de base renforcées par un sort infligent 1,5×AD de base dégâts physiques supplémentaires (1 fois par tour, partagé avec les objets construits à partir de la Lame Bleue).' },
 
   bouclier_gele:       { tier: 2, categories: [], name: 'Bouclier Gelé',               icon: 'img/items/bouclier_gele.png',       combineCost: 300,
                          recipe: ['small_armor', 'mana_crystal'],
@@ -528,7 +528,7 @@ export const EQUIPMENT = {
   gantelet_refroidissant: { tier: 3, notInUtil: true, categories: ['bruiser'], name: 'Gantelet Refroidissant', icon: 'img/items/gantelet_refroidissant.png', combineCost: 100,
                             recipe: ['bouclier_gele', 'blue_blade'],
                             stats: { maxMana: 250, manaRegen: 15, cdReduction: 1, armor: 15 },
-                            passive: 'Gelure — Vos attaques de base renforcées ralentissent la cible (−2 PM au prochain tour). La zone autour de la cible augmente avec votre armure totale (≥20% : 1-3-1 ; ≥30% : 1-3-5-3-1, cappé à 40%). De plus, inflige 3×Armure% + 1×AD de base dégâts magiques supplémentaires (ex : 35% armure, 60 AD de base → 165 dégâts).' },
+                            passive: 'Gelure — Vos attaques de base renforcées ralentissent la cible (−2 PM au prochain tour). La zone autour de la cible augmente avec votre armure totale (≥20% : 1-3-1 ; ≥30% : 1-3-5-3-1, cappé à 40%). De plus, inflige 3×Armure% + 2×AD de base dégâts magiques supplémentaires (ex : 35% armure, 60 AD de base → 225 dégâts). 1 fois par tour.' },
 
   couronne_de_la_reine: { tier: 3, categories: ['support', 'mage'], name: 'Couronne de la Reine', icon: 'img/items/couronne_de_la_reine.png', combineCost: 200,
                           recipe: ['coeur_de_courage', 'mana_tear', 'life_crystal'],
@@ -565,7 +565,7 @@ export const EQUIPMENT = {
   lame_de_nargoth:     { tier: 3, notInUtil: true, categories: ['assassin'], name: 'Lame de Nargoth',          icon: 'img/items/lame_de_nargoth.png',     combineCost: 300,
                          recipe: ['black_blade', 'white_walker_hammer'],
                          stats: { ad: 80, cdReduction: 1, maxHP: 250 },
-                         passive: 'Ignore 4,5% d\'armure adverse (peut devenir négative). Vigilance Sombre : si la cible a moins de 15% d\'armure, vos dégâts sont augmentés de 10%. Chaque attaque de base infligée à un ennemi vous octroie 1 PM ce tour.' },
+                         passive: 'Ignore 6% d\'armure adverse (peut devenir négative). Vigilance Sombre : si la cible a moins de 15% d\'armure, vos dégâts sont augmentés de 10%. Chaque attaque de base infligée à un ennemi vous octroie 1 PM ce tour.' },
 
   // ─── TIER 3 — Mage ──────────────────────────────────────────
 
@@ -584,7 +584,7 @@ export const EQUIPMENT = {
   holy_trinity:        { tier: 3, notInUtil: true, categories: ['bruiser'], name: 'Trinité Sacrée',            icon: 'img/items/holy_trinity.png',        combineCost: 300,
                          recipe: ['white_walker_hammer', 'blue_blade'],
                          stats: { maxHP: 350, ad: 40, cdReduction: 1, maxMana: 100 },
-                         passive: 'Chaque attaque de base infligée à un ennemi vous octroie 1 PM ce tour (1 fois par tour). Vos attaques renforcées par un sort infligent 2×AD de base dégâts physiques supplémentaires.' },
+                         passive: 'Chaque attaque de base infligée à un ennemi vous octroie 1 PM ce tour (1 fois par tour). Vos attaques renforcées par un sort infligent 3×AD de base dégâts physiques supplémentaires (1 fois par tour).' },
 
   echo_du_malin:       { tier: 3, notInUtil: true, categories: ['mage'], name: 'Écho du Malin',              icon: 'img/items/echo_du_malin.png',       combineCost: 300,
                          recipe: ['alternateur_de_puissance', 'grimoire_magique'],
@@ -593,8 +593,8 @@ export const EQUIPMENT = {
 
   faux_bleue_du_mal:   { tier: 3, notInUtil: true, categories: ['dpt', 'bruiser'], name: 'Faux Bleue du Mal',  icon: 'img/items/faux_bleue_du_mal.png',   combineCost: 300,
                          recipe: ['blue_blade', 'grande_pioche', 'small_crit_cape'],
-                         stats: { ad: 50, cdReduction: 1, critChance: 25 },
-                         passive: 'Vos attaques de base renforcées par un sort infligent 2×AD de base dégâts physiques supplémentaires. Chaque attaque de base récupère 7% du mana manquant.' },
+                         stats: { ad: 50, cdReduction: 1, critChance: 25, maxMana: 300 },
+                         passive: 'Vos attaques de base renforcées par un sort infligent 3×AD de base dégâts physiques supplémentaires (1 fois par tour). Chaque attaque de base récupère 7% du mana manquant.' },
 };
 
 // Assign id to each item

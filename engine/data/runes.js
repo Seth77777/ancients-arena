@@ -32,7 +32,7 @@ export const RUNES = {
   },
   epees_en_cercle: {
     id: 'epees_en_cercle', name: 'Épées en Cercle', icon: '🗡', img: 'assets/runes/epees_en_cercle.png',
-    desc: 'La 1ère AA sur un ennemi rend les AAs suivantes sur cette cible ce tour +20 dégâts bruts. (CD 2 tours)'
+    desc: 'Vos 3 premières AA de chaque tour infligent 2% des HP max de la cible en dégâts physiques supplémentaires si elle a au moins 500 HP max de plus que vous.'
   },
   assistant_magique: {
     id: 'assistant_magique', name: 'Assistant Magique', icon: '🧙', img: 'assets/runes/assistant_magique.png',

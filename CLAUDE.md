@@ -84,8 +84,8 @@ Replay : `{ format: "ancients-arena-replay", version: 1, seed, setup, actions, r
   `Stats` réduit aux tables affichées ; purge unique de `arena_stats_v1`. Historique git non réécrit.
   `D:\AncientsArena-Simulations` (313 Mo) conservé à la demande de l'utilisateur.
 - **Tour 100 = match nul** (règle conservée).
-- **Les 17 héros génériques** (sans kit perso : solo_8-10, roam_7-10, mage_8-10, dpt_8-10,
-  support_7-10) restent draftables par les humains, **jamais par l'IA** :
+- **Les 16 héros génériques** (sans kit perso : solo_8-10, roam_7-10, mage_8-10, dpt_8-10,
+  support_8-10) restent draftables par les humains, **jamais par l'IA** :
   `legalActions({ excludeGeneric: true })`, `isGenericHero(id)`. 33 héros jouables par l'IA.
 - **Phase 1 — moteur headless** :
   - Modules ES ; dans le navigateur, `engine/browser.js` en `<script type="module">` puis les
@@ -313,7 +313,28 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
       infobulle du sort).
     - Sylvia Q : `bonusAA: 2`. Sharagoth : passif 7 % ; W `range: 3`, `wallWidth: 5` (moteur + aperçu
       `renderer`) ; Q 230 + 0,3 AP.
-- **Patch 1.5.1 (2026-12-06, non publiée)** — section `patch-151` de patchnotes.html (FR + KO), menu
+- **Patch 1.6.0 (2026-12-07, non publiée ; l'utilisateur a écrit « 1.16.0 » puis choisi 1.6.0)** — section
+  `patch-160` de patchnotes.html (FR + KO), menu `ver. Alpha 1.6.0`. Contient Nova et le correctif des loups
+  (sortis de la section 1.5.1). Tests `tests/patch160.test.mjs`.
+  - Tous les héros nommés : `armor: 10, mr: 10` (les génériques gardent `ROLE_BASES`).
+  - Zones de soin : 25 % au tour 1, −1 %/tour, plancher `HEAL_MIN_PCT` 15 % (mana 20 % inchangé).
+  - Pénétrations : tables `ARMOR_PEN_FLAT` / `MR_PEN_FLAT` + `_armorPenFlat` / `_mrPenFlat` (tous les calculs,
+    Faëna R comprise, qui avait encore d'anciennes valeurs). Dague 3,5 ; Révolver/Anneau divin/Ninja/Tueuse/
+    Nargoth 6 ; Bottes Assassines 4,5 ; Bottes du Sorcier 4,5 RM ; Furie Magique 10 RM.
+  - Famille Lame Bleue (`BLUE_BLADE_FAMILY` : Lame Bleue, Faux Bleue, Marteau Divin, Trinité, Gantelet) :
+    passifs d'attaque renforcée **1 fois par tour** au total (`_bladeProc`, `_bladeProcTurn` = `_turnId()`).
+    Épée Magique n'en fait pas partie. Lame Bleue 1,5×AD de base ; Trinité / Faux 3×AD de base (Faux +300 mana) ;
+    Gantelet 3×Armure + 2×AD de base ; Marteau 3×AD de base physiques (au lieu de % HP max bruts, soin inchangé).
+  - Lame du Diable : plafonds 6 % mêlée / 4 % distance.
+  - Épées en Cercle : 3 premières AA de chaque tour, 2 % HP max de la cible en physique si elle a ≥ 500 HP max
+    de plus (`_epeesEnCercle`, compteur `_r7TurnId`/`_r7Count`), sans recharge. Poing de Destinée : le chemin
+    mono-cible donnait encore 2 % / +50 → 1,5 % / +35.
+  - Salena passif 20 + 0,3 AP ; Chronos passif 120 PO ; Shallah R CD 13, 35 + 0,4 AP ; Zaler HP 1800 et Q
+    2 lancers/tour si la recharge réduite par les objets passe sous 1 (`spellMaxUses`, utilisé partout à la
+    place de `maxUsesPerTurn`) ; Anastasia 1900 HP / 280 mana / 30 regen ; Sharagoth Q portée 1, R CD 11 ;
+    Shana 1800 HP / 340 mana / 30 regen, W 100 + 1,2 AP, R 120 + 0,7 AP.
+  - Nova garde les stats d'Anastasia d'AVANT la 1.6.0 (2100 HP / 220 mana / 25 regen).
+- **Patch 1.5.1 (2026-12-06, commit 52f75db)** — section `patch-151` de patchnotes.html (FR + KO), menu
   `ver. Alpha 1.5.1`. Contenu : Zaler (ci-dessous) ; Stank AD 60, mana 320, R 140 + 0,9 AD, splash de
   Gros Calibre SANS effets d'objets à l'impact (critique gardé) ; Gantelet Refroidissant +100 g
   (combineCost 0 → 100) et Gelure 3×Armure + 1×**AD de base** ; Trinité Sacrée 2×AD de base ; Faux Bleue
@@ -338,6 +359,31 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
     (dure le tour du lancer + le suivant). Q qui touche n'importe où → chaque AUTRE ennemi de la zone
     reçoit un coup complet. Passif : recharge RESTANTE du R −1 **par Q** (pas par cible).
   - W : bouclier `shieldTurns: 1` + `shieldTimerMax` (ne raccourcit pas un bouclier plus long).
+- **Loups de Noyala (correctif 1.6.0, 2026-12-07, demandé par l'utilisateur)** — `_wolfBite(wolf)` : explosion
+  sur tous les ennemis à ≤ 1 case (orthogonal ou même case), loup retiré avant les dégâts. Appelé par
+  `_wolfMove`, après l'échange de `noyala_r` et par `_checkTrap` → `_checkWolvesNear` (un ennemi qui arrive à côté
+  d'un loup ou sur sa case, quel que soit le déplacement). Une invocation (Q) à côté d'un ennemi ne déclenche
+  rien (non demandé). Tests `tests/noyala-wolf.test.mjs`.
+- **Nova (`support_7`, 2026-12-07, kit fourni par l'utilisateur, patch 1.6.0)** — tests
+  `tests/nova.test.mjs`. Stats d'Anastasia. Portrait `assets/heroes/nova.png` (fourni par l'utilisateur, carré ;
+  sans portrait, un héros n'apparaît pas dans la page d'infos : `js/main.js`, filtre `h.portrait`).
+  État sur le héros : `novaPortals {red, blue}`, `novaWalls [{cells, turnsLeft}]`, `novaUlt {zoneId, turnsLeft}` ;
+  tout disparaît/s'arrête si Nova meurt (seuls les Nova vivants comptent). Constantes `NOVA_*` (game-state.js).
+  - Passif : portails tirés au hasard à ≤ 10 cases du spawn (APRÈS les cases de butin : tirages inchangés sans
+    Nova). Échange des couleurs au début des tours globaux impairs (3, 5…). Effets au **début du tour de chaque
+    héros** (`_novaPortalTurnStart`) : rouge ≤ 5 → 0,6 AP magiques aux ennemis / soin égal aux alliés ; bleu →
+    −2 PM ennemis à ≤ **3** (taille choisie par Claude, l'utilisateur a laissé le choix) / +2 PM alliés à ≤ 5.
+    Arriver sur un portail (fin de déplacement, dash, poussée : `_checkTrap` → `_novaCheckPortal`) → sortie par
+    l'autre s'il est libre ; pas d'enchaînement ; traverser un portail en cours de chemin ne fait rien.
+  - Q `nova_q` : bleu les tours globaux impairs, rouge les pairs (`novaQColor()`) ; case libre, pas sur l'autre portail.
+  - W `nova_wall` : direction orthogonale à 1–3 cases, 3 cases perpendiculaires ; bloque la marche
+    (`_markNovaWalls`, aussi dans `js/map-fx.js`) et la LdV (`_hasLineOfSight`) des ennemis seulement.
+    Limite : les dashs/poussées des ennemis ne le respectent pas (seuls les vrais murs `isWall`).
+  - R `nova_r` : case d'une zone à gold ou zone de soin → lane (`_novaLaneAt`) ; pendant 3 tours de Nova : or de la
+    zone (`zoneAtEndOfTurn` annulé), soin + mana + Anneau Magique des zones de soin de la lane (deux camps)
+    désactivés ; ennemis de Nova sur ces cases : +30 % de dégâts magiques reçus, toute source (`_applyDamage`).
+    `legalActions` : une action par lane.
+  - Mur et ultime : décompte au début du tour de Nova (3 → chaque héros joue 3 tours sous l'effet).
 - **Patch 1.4.0 (2026-12-04, publiée ; demandé par l'utilisateur ; d'abord appelé 1.3.1)** — un
   premier projet de 1.4 (lanes, creeps, tours) a été annulé (conservé sur la branche `patch-1.4`) ;
   ce 1.4.0-ci part de la 1.3. Tests `tests/patch140.test.mjs`.

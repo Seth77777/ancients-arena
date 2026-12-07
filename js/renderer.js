@@ -597,6 +597,34 @@ class Renderer {
         }
       }
 
+      // Nova — Éclipse (lane désactivée), Mur Astral, portails
+      for (const p of this.game.players || []) for (const h of p.heroes || []) {
+        if (!h.isAlive || h.passive !== 'nova_passive') continue;
+        if (h.novaUlt && this.game._novaLaneAt({ x, y }) === h.novaUlt.zoneId) {
+          ctx.fillStyle = 'rgba(60,20,110,0.40)';
+          ctx.fillRect(px, py, cs, cs);
+        }
+        if (h.novaWalls?.some(w => w.cells.some(c => c.x === x && c.y === y))) {
+          ctx.fillStyle = 'rgba(150,110,255,0.55)';
+          ctx.fillRect(px, py, cs, cs);
+          ctx.strokeStyle = '#b39dff';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px + 1, py + 1, cs - 2, cs - 2);
+        }
+        const P = h.novaPortals;
+        const _col = P && (P.red.x === x && P.red.y === y ? '#ff3b3b' : P.blue.x === x && P.blue.y === y ? '#3b8bff' : null);
+        if (_col) {
+          ctx.save();
+          ctx.strokeStyle = _col;
+          ctx.fillStyle = _col === '#ff3b3b' ? 'rgba(255,59,59,0.25)' : 'rgba(59,139,255,0.25)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(px + cs / 2, py + cs / 2, cs * 0.36, cs * 0.44, 0, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+      }
+
       // Traps
       const _trap = this.game.traps.find(t => t.x === x && t.y === y);
       if (_trap) {
@@ -1115,7 +1143,7 @@ class Renderer {
       const btn      = document.createElement('button');
       const cd       = hero.cooldowns[spell.id];
       const usedCount = typeof g.spellsUsed[spell.id] === 'number' ? g.spellsUsed[spell.id] : (g.spellsUsed[spell.id] ? 999 : 0);
-      const used     = usedCount >= (spell.maxUsesPerTurn || 1);
+      const used     = usedCount >= g.spellMaxUses(hero, spell);
       const noMana   = hero.currentMana < spell.manaCost;
       const isActive = g.actionMode === 'spell' && g.selectedSpell?.id === spell.id;
 
@@ -1129,7 +1157,7 @@ class Renderer {
 
       const keyMatch = spell.id.match(/_([qwer])$/i);
       const key = keyMatch ? keyMatch[1].toUpperCase() : spell.name[0].toUpperCase();
-      const maxUses = spell.maxUsesPerTurn || 1;
+      const maxUses = g.spellMaxUses(hero, spell);
       const overlay = used ? '✓' : _recallReactivation ? '↩' : cd > 0 ? cd : maxUses > 1 && usedCount > 0 ? `${usedCount}/${maxUses}` : '';
       if (spell.icon) {
         btn.classList.add('has-icon');
@@ -1168,7 +1196,7 @@ class Renderer {
     const spells = hero.spells.map(spell => {
       const cd = hero.cooldowns?.[spell.id] || 0;
       const usedCount = isCurrent ? (typeof g.spellsUsed[spell.id] === 'number' ? g.spellsUsed[spell.id] : (g.spellsUsed[spell.id] ? 999 : 0)) : 0;
-      const used = isCurrent && usedCount >= (spell.maxUsesPerTurn || 1);
+      const used = isCurrent && usedCount >= g.spellMaxUses(hero, spell);
       const recall = spell.targetType === 'solo_recall' && hero.soloRecallActive;
       const keyMatch = spell.id.match(/_([qwer])$/i);
       const key = keyMatch ? keyMatch[1].toUpperCase() : spell.name[0].toUpperCase();
@@ -2015,6 +2043,22 @@ class Renderer {
         const half = ZALER_ZONE_SIZE / 2 - 1;
         if (!g._inZalerZone({ x0: tx - half, y0: ty - half }, { x, y })) return { inZone: false, valid: false };
         return { inZone: true, valid: inRange };
+      }
+      case 'nova_q': {
+        if (x !== tx || y !== ty) return { inZone: false, valid: false };
+        const nqOk = (g.getSpellTargets(sp).cells || []).some(c => c.x === tx && c.y === ty);
+        return { inZone: true, valid: nqOk };
+      }
+      case 'nova_wall': {
+        const nwdx = tx - hero.position.x, nwdy = ty - hero.position.y;
+        if ((nwdx !== 0 && nwdy !== 0) || (nwdx === 0 && nwdy === 0)) return { inZone: false, valid: false };
+        if (!g._novaWallCells(hero, tx, ty, sp.wallWidth || 3).some(c => c.x === x && c.y === y)) return { inZone: false, valid: false };
+        return { inZone: true, valid: inRange && !isWall(tx, ty) };
+      }
+      case 'nova_r': {
+        const lane = g._novaLaneAt({ x: tx, y: ty });
+        if (!lane || g._novaLaneAt({ x, y }) !== lane) return { inZone: false, valid: false };
+        return { inZone: true, valid: true };
       }
       case 'sylvia_q': {
         if (x !== tx || y !== ty) return { inZone: false, valid: false };

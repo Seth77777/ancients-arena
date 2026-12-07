@@ -239,7 +239,7 @@ test('draft : l\'IA peut exclure les héros génériques ; PICK exige une rune',
   const bans = g.legalActions({ excludeGeneric: true });
   assert.ok(bans.length > 0 && bans.every(a => a.type === 'BAN' && !isGenericHero(a.hero)));
   const generic = Object.keys(HERO_TYPES).filter(isGenericHero);
-  assert.equal(generic.length, 17);   // 18 avant Zaler (dpt_7)
+  assert.equal(generic.length, 16);   // 18 avant Zaler (dpt_7), 17 avant Nova (support_7)
   assert.ok(g.legalActions().some(a => isGenericHero(a.hero)), 'les humains peuvent toujours les drafter');
   while (g.draft.phase === 'ban') g.apply(g.legalActions()[0]);
   assert.equal(g.apply({ type: 'PICK', hero: g.legalActions()[0].hero }), false, 'PICK sans rune refusé');

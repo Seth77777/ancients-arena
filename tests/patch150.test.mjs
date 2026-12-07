@@ -68,7 +68,7 @@ test('Sharagoth : Mur de haine 5 cases à portée 3, Terrain conquis 230 + 0,3 A
   assert.ok(g.castSpell(w, { x: a.x + 2, y: a.y + 3 }));
   assert.deepEqual(g.hateWalls.at(-1).cells.map(c => c.x), [a.x, a.x + 1, a.x + 2, a.x + 3, a.x + 4]);
   const foe = g.players[1].heroes[0];
-  sha.ap = 100;
+  sha.ap = 100; foe.mr = 0;
   assert.equal(g._calcSpellDmg(sha, q, foe), 260);
 });
 
@@ -87,12 +87,12 @@ test('Hornet W : attaque de base renforcée (Lame Bleue), bonus et vol de PM sur
     if (castW) assert.ok(g.castSpell(hornet.spells.find(s => s.id === 'hornet_w'), { x: hornet.position.x, y: hornet.position.y }));
     const pm = g.movementLeft;
     assert.ok(g.autoAttack(foe));
-    return { lost: 99999 - foe.currentHP, pmGain: g.movementLeft - pm, foePm: foe.movementLeft, ad: hornet.ad };
+    return { lost: 99999 - foe.currentHP, pmGain: g.movementLeft - pm, foePm: foe.movementLeft, ad: hornet.ad, baseAD: g._baseAD(hornet) };
   };
   const plain = run({ castW: false }), boosted = run({ castW: true });
   assert.equal(boosted.lost - plain.lost, Math.floor(30 + 0.6 * plain.ad), 'bonus 30 + 0,6 AD sur l\'attaque');
   const bladed = run({ castW: true, blade: true });
-  assert.equal(bladed.lost - boosted.lost, Math.floor(0.5 * plain.ad), 'Lame Bleue déclenchée');
+  assert.equal(bladed.lost - boosted.lost, Math.floor(1.5 * plain.baseAD), 'Lame Bleue déclenchée');
   const marked = run({ castW: true, marked: true });
   assert.equal(marked.lost - boosted.lost, Math.floor(15 + 0.8 * plain.ad), 'bonus sur cible marquée');
   assert.deepEqual([marked.pmGain, marked.foePm], [1, 2], 'vol de 1 PM');
@@ -124,14 +124,14 @@ test('Cupidon W : dash, attaque renforcée (Lame Bleue) et AA +0,25 AD sans crit
     assert.ok(g.autoAttack(foe));
     const first = hp0 - foe.currentHP, hp1 = foe.currentHP;
     assert.ok(g.autoAttack(foe));
-    return { first, second: hp1 - foe.currentHP, ad: cup.ad };
+    return { first, second: hp1 - foe.currentHP, ad: cup.ad, baseAD: g._baseAD(cup) };
   };
   const plain = run({ castW: false }), boosted = run({ castW: true });
   const bonus = Math.floor(plain.ad * 0.25);
   assert.equal(boosted.first - plain.first, bonus, '1re AA : +0,25 AD');
   assert.equal(boosted.second - plain.second, bonus, '2e AA du tour : +0,25 AD aussi');
   const bladed = run({ castW: true, blade: true });
-  assert.equal(bladed.first - boosted.first, Math.floor(0.5 * plain.ad), 'Lame Bleue sur la 1re AA');
+  assert.equal(bladed.first - boosted.first, Math.floor(1.5 * plain.baseAD), 'Lame Bleue sur la 1re AA');
   assert.equal(bladed.second, boosted.second, 'Lame Bleue une seule fois');
   const critPlain = run({ castW: false, crit: true }), critBoost = run({ castW: true, crit: true });
   assert.equal(critBoost.second - critPlain.second, bonus, 'le bonus ne critique pas');

@@ -50,6 +50,7 @@
     /* ── Patch tabs ── */
     .patch-tabs {
       display: flex;
+      flex-wrap: wrap;   /* trop d'onglets pour une ligne : retour à la ligne au lieu de couper les deux bouts */
       justify-content: center;
       gap: 0;
       position: relative;
@@ -268,6 +269,7 @@
     .item-card.del  img { border-color: #7f8c8d; box-shadow: 0 0 8px #7f8c8d44; filter: grayscale(0.6); }
     .item-card.nerf img { border-color: #c0392b; box-shadow: 0 0 8px #c0392b66; }
     .item-card.adj  img { border-color: #d35400; box-shadow: 0 0 8px #d3540066; }
+    .item-card.buff img { border-color: #27ae60; box-shadow: 0 0 8px #27ae6066; }
     .item-card-name {
       font-size: 0.60rem;
       text-align: center;
@@ -317,7 +319,8 @@
   <div class="patch-version">PATCH NOTES</div>
   <div class="patch-subtitle">Ancients Arena</div>
   <div class="patch-tabs">
-    <button class="patch-tab active" onclick="showPatch('patch-151', this)">Alpha 1.5.1</button>
+    <button class="patch-tab active" onclick="showPatch('patch-160', this)">Alpha 1.6.0</button>
+    <button class="patch-tab" onclick="showPatch('patch-151', this)">Alpha 1.5.1</button>
     <button class="patch-tab" onclick="showPatch('patch-150', this)">Alpha 1.5.0</button>
     <button class="patch-tab" onclick="showPatch('patch-140', this)">Alpha 1.4.0</button>
     <button class="patch-tab" onclick="showPatch('patch-130', this)">Alpha 1.3.0</button>
@@ -337,16 +340,613 @@
 </div>
 
 <!-- ══════════════════════════════════════════════════════ -->
-<!-- PATCH ALPHA 1.5.1                                      -->
+<!-- PATCH ALPHA 1.6.0                                      -->
 <!-- ══════════════════════════════════════════════════════ -->
-<div id="patch-151" class="patch-section active">
+<div id="patch-160" class="patch-section active">
 <div class="patch-body" data-lang="fr">
 
   <div class="patch-main">
 
     <div>
-      <div class="section-title"><span class="section-icon sys">✦</span> NOUVEAU HÉROS</div>
+      <div class="section-title"><span class="section-icon sys">✦</span> NOUVEAUX HÉROS</div>
       <div class="heroes-grid">
+
+        <div class="hero-card new">
+          <img src="assets/heroes/nova.png" alt="Nova">
+          <div class="hero-card-name">Nova</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Nova — Support</div>
+            <ul>
+              <li><span class="neu">2100 HP · 220 mana · 50 AD · 4 PM · 4 PO · régénération 30 HP et 25 mana par tour (comme Anastasia)</span></li>
+              <li><span class="neu"><strong>Passif — Portails :</strong> un portail rouge et un portail bleu apparaissent au hasard à 10 cases ou moins de Nova en début de partie ; tous les 2 tours, ils échangent leurs couleurs. Au début du tour de chaque héros : portail rouge → 0,6 AP dégâts magiques aux ennemis à 5 cases ou moins, soin du même montant aux alliés ; portail bleu → −2 PM aux ennemis à 3 cases ou moins, +2 PM aux alliés à 5 cases ou moins. Un héros (allié comme ennemi) qui arrive sur un portail ressort par l'autre.</span></li>
+              <li><span class="neu"><strong>Sort 1 — Repositionnement :</strong> déplace un portail sur une case libre (portée 8, sans ligne de vue) : le bleu les tours impairs, le rouge les tours pairs. 100 mana, CD 1.</span></li>
+              <li><span class="neu"><strong>Sort 2 — Mur Astral :</strong> mur de 3 cases perpendiculaire (ligne droite, portée 3) pendant 3 tours. Les alliés le traversent et attaquent à travers ; pour les ennemis, c'est un mur normal. 80 mana, CD 6.</span></li>
+              <li><span class="neu"><strong>Sort 3 — Éclipse :</strong> choisit la zone Nord, Centre ou Sud (portée infinie) : pendant 3 tours, sa zone à gold et ses zones de soin sont désactivées et les ennemis qui s'y trouvent subissent 30 % de dégâts magiques supplémentaires. 120 mana, CD 14.</span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon adj">↔</span> CHANGEMENTS — HÉROS</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/salena.png" alt="Salena">
+          <div class="hero-card-name">Salena</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Salena — Solo</div>
+            <ul>
+              <li><span class="up">Passif — Lame Magique : <strong>0,3×AP → 20 + 0,3×AP</strong> dégâts magiques par attaque de base</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/chronos.png" alt="Chronos">
+          <div class="hero-card-name">Chronos</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Chronos — Mage</div>
+            <ul>
+              <li><span class="up">Passif — Maître du Temps : <strong>50 → 120 PO</strong> par sort lancé</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/shallah.png" alt="Shallah">
+          <div class="hero-card-name">Shallah</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Shallah — Mage</div>
+            <ul>
+              <li><span class="down">Sort 3 — Glyphe Ultime : recharge <strong>9 → 13</strong></span></li>
+              <li><span class="up">Dégâts par tour : <strong>20 + 0,4×AP → 35 + 0,4×AP</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/zaler.png" alt="Zaler">
+          <div class="hero-card-name">Zaler</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Zaler — DPT</div>
+            <ul>
+              <li><span class="up">HP : <strong>1700 → 1800</strong></span></li>
+              <li><span class="up">Sort 1 — Laser Beam : si la réduction de recharge des objets la fait passer <strong>sous 1</strong>, il peut être lancé <strong>2 fois par tour</strong> (la recharge part après le 2e lancer)</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/anastasia.png" alt="Anastasia">
+          <div class="hero-card-name">Anastasia</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Anastasia — Support</div>
+            <ul>
+              <li><span class="down">HP : <strong>2100 → 1900</strong></span></li>
+              <li><span class="up">Mana : <strong>220 → 280</strong></span></li>
+              <li><span class="up">Régénération de mana : <strong>25 → 30</strong> par tour</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/sharagoth.png" alt="Sharagoth">
+          <div class="hero-card-name">Sharagoth</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Sharagoth — Support</div>
+            <ul>
+              <li><span class="down">Sort 1 — Terrain conquis : portée <strong>5 → 1</strong></span></li>
+              <li><span class="down">Sort 3 — Changement de corps : recharge <strong>9 → 11</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/shana.png" alt="Shana">
+          <div class="hero-card-name">Shana</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Shana — Support</div>
+            <ul>
+              <li><span class="down">HP : <strong>2100 → 1800</strong></span></li>
+              <li><span class="up">Mana : <strong>220 → 340</strong> ; régénération de mana <strong>25 → 30</strong></span></li>
+              <li><span class="up">Sort 2 — Soin au Poil : <strong>80 + 0,8×AP → 100 + 1,2×AP</strong></span></li>
+              <li><span class="up">Sort 3 — À la Rescousse ! : <strong>80 + 0,5×AP → 120 + 0,7×AP</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon adj">↔</span> CHANGEMENTS — OBJETS</div>
+      <div class="items-grid">
+
+        <div class="item-card adj">
+          <img src="img/items/blue_blade.png" alt="Lame Bleue">
+          <div class="item-card-name">Lame Bleue</div>
+          <div class="tooltip"><div class="tooltip-name">Lame Bleue</div><ul>
+            <li><span class="neu">Attaque renforcée : <strong>+0,5×AD → +1,5×AD de base</strong> dégâts physiques</span></li>
+            <li><span class="down"><strong>1 fois par tour</strong>, partagé avec tous les objets construits à partir de la Lame Bleue</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/faux_bleue_du_mal.png" alt="Faux Bleue du Mal">
+          <div class="item-card-name">Faux Bleue du Mal</div>
+          <div class="tooltip"><div class="tooltip-name">Faux Bleue du Mal</div><ul>
+            <li><span class="up"><strong>+300 mana</strong></span></li>
+            <li><span class="up">Attaque renforcée : <strong>2×AD → 3×AD de base</strong> (1 fois par tour)</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/holy_trinity.png" alt="Trinité Sacrée">
+          <div class="item-card-name">Trinité Sacrée</div>
+          <div class="tooltip"><div class="tooltip-name">Trinité Sacrée</div><ul>
+            <li><span class="up">Attaque renforcée : <strong>2×AD → 3×AD de base</strong> (1 fois par tour)</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/gantelet_refroidissant.png" alt="Gantelet Refroidissant">
+          <div class="item-card-name">Gantelet Refroidissant</div>
+          <div class="tooltip"><div class="tooltip-name">Gantelet Refroidissant</div><ul>
+            <li><span class="up">Gelure : <strong>3×Armure% + 1×AD → 3×Armure% + 2×AD de base</strong> (1 fois par tour)</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card adj">
+          <img src="img/items/marteau_divin.png" alt="Marteau Divin">
+          <div class="item-card-name">Marteau Divin</div>
+          <div class="tooltip"><div class="tooltip-name">Marteau Divin</div><ul>
+            <li><span class="neu">Attaque renforcée : <strong>3×AD de base dégâts physiques</strong> au lieu de 10 % (7 % à distance) des HP max de la cible en dégâts bruts ; le soin ne change pas (1 fois par tour)</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card nerf">
+          <img src="img/items/lame_du_diable.png" alt="Lame du Diable">
+          <div class="item-card-name">Lame du Diable</div>
+          <div class="tooltip"><div class="tooltip-name">Lame du Diable</div><ul>
+            <li><span class="down">Plafond : <strong>9 % → 6 %</strong> au corps à corps (tour 12), <strong>7 % → 4 %</strong> à distance (tour 8)</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/dague_destructrice.png" alt="Dague Destructrice">
+          <div class="item-card-name">Dague Destructrice</div>
+          <div class="tooltip"><div class="tooltip-name">Dague Destructrice</div><ul>
+            <li><span class="up">Ignore <strong>2,8 % → 3,5 %</strong> de l'armure</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/revolver_d_or.png" alt="Révolver d'Or">
+          <div class="item-card-name">Révolver d'Or</div>
+          <div class="tooltip"><div class="tooltip-name">Révolver d'Or</div><ul>
+            <li><span class="up">Ignore <strong>4,5 % → 6 %</strong> de l'armure</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/anneau_divin.png" alt="Anneau Divin">
+          <div class="item-card-name">Anneau Divin</div>
+          <div class="tooltip"><div class="tooltip-name">Anneau Divin</div><ul>
+            <li><span class="up">Ignore <strong>4,5 % → 6 %</strong> de l'armure</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/lame_du_ninja.png" alt="Lame du Ninja">
+          <div class="item-card-name">Lame du Ninja</div>
+          <div class="tooltip"><div class="tooltip-name">Lame du Ninja</div><ul>
+            <li><span class="up">Ignore <strong>4,5 % → 6 %</strong> de l'armure</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/lame_tueuse_boucliers.png" alt="Lame Tueuse de Boucliers">
+          <div class="item-card-name">Lame Tueuse de Boucliers</div>
+          <div class="tooltip"><div class="tooltip-name">Lame Tueuse de Boucliers</div><ul>
+            <li><span class="up">Ignore <strong>4,5 % → 6 %</strong> de l'armure</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/lame_de_nargoth.png" alt="Lame de Nargoth">
+          <div class="item-card-name">Lame de Nargoth</div>
+          <div class="tooltip"><div class="tooltip-name">Lame de Nargoth</div><ul>
+            <li><span class="up">Ignore <strong>4,5 % → 6 %</strong> de l'armure</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/bottes_assassin.png" alt="Bottes Assassines">
+          <div class="item-card-name">Bottes Assassines</div>
+          <div class="tooltip"><div class="tooltip-name">Bottes Assassines</div><ul>
+            <li><span class="up">Ignore <strong>3 % → 4,5 %</strong> de l'armure</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/sorcerer_boots.png" alt="Bottes du Sorcier">
+          <div class="item-card-name">Bottes du Sorcier</div>
+          <div class="tooltip"><div class="tooltip-name">Bottes du Sorcier</div><ul>
+            <li><span class="up">Ignore <strong>3 % → 4,5 %</strong> de la résistance magique</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/furie_magique.png" alt="Furie Magique">
+          <div class="item-card-name">Furie Magique</div>
+          <div class="tooltip"><div class="tooltip-name">Furie Magique</div><ul>
+            <li><span class="up">Ignore <strong>7 % → 10 %</strong> de la résistance magique</span></li>
+          </ul></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> COMBAT, CARTE ET RUNES</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">Résistances de base</div>
+          <ul>
+            <li>Tous les héros commencent la partie avec <strong>10 d'armure et 10 de résistance magique</strong> (0 avant).</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Zones de soin</div>
+          <ul>
+            <li>Soin : <strong>30 % → 25 %</strong> des HP manquants au tour 1, toujours 1 % de moins à chaque tour, mais <strong>jamais moins de 15 %</strong> (atteint au tour 11).</li>
+            <li>Le mana rendu (20 % du mana manquant) ne change pas.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Rune — Épées en Cercle</div>
+          <ul>
+            <li>Avant : +20 dégâts bruts après la 1re attaque sur une cible (recharge 2).</li>
+            <li>Maintenant : vos <strong>3 premières attaques de base de chaque tour</strong> infligent <strong>2 % des HP max</strong> de la cible en dégâts physiques supplémentaires si elle a au moins <strong>500 HP max de plus</strong> que vous. Sans recharge.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Correctif — Poing de Destinée</div>
+          <ul>
+            <li>Dans certains cas, la rune donnait encore <strong>+50 HP max</strong> (et 2 % des HP) au lieu de <strong>+35</strong> (1,5 %) au corps à corps, comme l'indique sa description.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Correctif — Loups de Noyala</div>
+          <ul>
+            <li>Après un échange avec <strong>Loup et Moi</strong>, le loup explose s'il arrive à côté d'un ou plusieurs ennemis (comme quand il se déplace lui-même).</li>
+            <li>Un ennemi qui arrive <strong>à côté d'un loup ou sur sa case</strong> (déplacement, dash, poussée) le fait exploser et subit ses dégâts.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /patch-main -->
+
+</div><!-- /patch-body fr -->
+<div class="patch-body" data-lang="ko" style="display:none">
+
+  <div class="patch-main">
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">✦</span> 신규 영웅</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card new">
+          <img src="assets/heroes/nova.png" alt="노바">
+          <div class="hero-card-name">노바</div>
+          <div class="tooltip">
+            <div class="tooltip-name">노바 — 서포터</div>
+            <ul>
+              <li><span class="neu">HP 2100 · 마나 220 · AD 50 · 이동력 4 · 사거리 4 · 턴당 HP 30, 마나 25 재생 (아나스타샤와 동일)</span></li>
+              <li><span class="neu"><strong>패시브 — 포탈 :</strong> 게임 시작 시 노바로부터 10칸 이내에 빨간 포탈과 파란 포탈이 무작위로 나타나며, 2턴마다 서로 색이 바뀝니다. 각 영웅의 턴 시작 시 : 빨간 포탈 → 5칸 이내의 적에게 0.6 AP 마법 피해, 아군은 같은 양만큼 회복 ; 파란 포탈 → 3칸 이내의 적 이동력 −2, 5칸 이내의 아군 이동력 +2. 포탈에 도착한 영웅(아군·적 모두)은 다른 포탈로 나옵니다.</span></li>
+              <li><span class="neu"><strong>스킬 1 — 재배치 :</strong> 포탈 하나를 빈 칸으로 옮깁니다(사거리 8, 시야 불필요) : 홀수 턴에는 파란 포탈, 짝수 턴에는 빨간 포탈. 마나 100, 재사용 대기시간 1.</span></li>
+              <li><span class="neu"><strong>스킬 2 — 별의 장벽 :</strong> 3턴 동안 수직 3칸 벽(직선, 사거리 3). 아군은 통과하고 벽 너머로 공격할 수 있으며, 적에게는 일반 벽과 같습니다. 마나 80, 재사용 대기시간 6.</span></li>
+              <li><span class="neu"><strong>스킬 3 — 일식 :</strong> 북·중앙·남 구역 중 하나를 선택(사거리 무제한) : 3턴 동안 해당 골드 구역과 회복 구역이 비활성화되고, 그 안의 적은 마법 피해를 30% 더 받습니다. 마나 120, 재사용 대기시간 14.</span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon adj">↔</span> 변경 — 영웅</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/salena.png" alt="살레나">
+          <div class="hero-card-name">살레나</div>
+          <div class="tooltip">
+            <div class="tooltip-name">살레나 — 솔로</div>
+            <ul>
+              <li><span class="up">패시브 — 마법 칼날 : 기본 공격당 마법 피해 <strong>0.3×AP → 20 + 0.3×AP</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/chronos.png" alt="크로노스">
+          <div class="hero-card-name">크로노스</div>
+          <div class="tooltip">
+            <div class="tooltip-name">크로노스 — 메이지</div>
+            <ul>
+              <li><span class="up">패시브 — 시간의 지배자 : 스킬 사용당 <strong>50 → 120골드</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/shallah.png" alt="샬라">
+          <div class="hero-card-name">샬라</div>
+          <div class="tooltip">
+            <div class="tooltip-name">샬라 — 메이지</div>
+            <ul>
+              <li><span class="down">스킬 3 — 궁극의 문양 : 재사용 대기시간 <strong>9 → 13</strong></span></li>
+              <li><span class="up">턴당 피해 : <strong>20 + 0.4×AP → 35 + 0.4×AP</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/zaler.png" alt="잘러">
+          <div class="hero-card-name">잘러</div>
+          <div class="tooltip">
+            <div class="tooltip-name">잘러 — 딜러</div>
+            <ul>
+              <li><span class="up">HP : <strong>1700 → 1800</strong></span></li>
+              <li><span class="up">스킬 1 — 레이저 빔 : 아이템의 쿨다운 감소로 재사용 대기시간이 <strong>1 미만</strong>이 되면 <strong>한 턴에 2번</strong> 사용할 수 있습니다(재사용 대기시간은 2번째 사용 후 시작)</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/anastasia.png" alt="아나스타샤">
+          <div class="hero-card-name">아나스타샤</div>
+          <div class="tooltip">
+            <div class="tooltip-name">아나스타샤 — 서포터</div>
+            <ul>
+              <li><span class="down">HP : <strong>2100 → 1900</strong></span></li>
+              <li><span class="up">마나 : <strong>220 → 280</strong></span></li>
+              <li><span class="up">마나 재생 : 턴당 <strong>25 → 30</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/sharagoth.png" alt="샤라고스">
+          <div class="hero-card-name">샤라고스</div>
+          <div class="tooltip">
+            <div class="tooltip-name">샤라고스 — 서포터</div>
+            <ul>
+              <li><span class="down">스킬 1 — 정복한 땅 : 사거리 <strong>5 → 1</strong></span></li>
+              <li><span class="down">스킬 3 — 육체 교환 : 재사용 대기시간 <strong>9 → 11</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/shana.png" alt="샤나">
+          <div class="hero-card-name">샤나</div>
+          <div class="tooltip">
+            <div class="tooltip-name">샤나 — 서포터</div>
+            <ul>
+              <li><span class="down">HP : <strong>2100 → 1800</strong></span></li>
+              <li><span class="up">마나 : <strong>220 → 340</strong> ; 마나 재생 <strong>25 → 30</strong></span></li>
+              <li><span class="up">스킬 2 — 털끝 치유 : <strong>80 + 0.8×AP → 100 + 1.2×AP</strong></span></li>
+              <li><span class="up">스킬 3 — 구하러 간다 ! : <strong>80 + 0.5×AP → 120 + 0.7×AP</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon adj">↔</span> 변경 — 아이템</div>
+      <div class="items-grid">
+
+        <div class="item-card adj">
+          <img src="img/items/blue_blade.png" alt="푸른 칼날">
+          <div class="item-card-name">푸른 칼날</div>
+          <div class="tooltip"><div class="tooltip-name">푸른 칼날</div><ul>
+            <li><span class="neu">강화된 공격 : 물리 피해 <strong>+0.5×AD → +1.5×기본 AD</strong></span></li>
+            <li><span class="down"><strong>턴당 1회</strong>, 푸른 칼날로 만든 모든 아이템과 공유</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/faux_bleue_du_mal.png" alt="악의 푸른 낫">
+          <div class="item-card-name">악의 푸른 낫</div>
+          <div class="tooltip"><div class="tooltip-name">악의 푸른 낫</div><ul>
+            <li><span class="up"><strong>마나 +300</strong></span></li>
+            <li><span class="up">강화된 공격 : <strong>2×AD → 3×기본 AD</strong> (턴당 1회)</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/holy_trinity.png" alt="신성한 삼위일체">
+          <div class="item-card-name">신성한 삼위일체</div>
+          <div class="tooltip"><div class="tooltip-name">신성한 삼위일체</div><ul>
+            <li><span class="up">강화된 공격 : <strong>2×AD → 3×기본 AD</strong> (턴당 1회)</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/gantelet_refroidissant.png" alt="냉각 건틀릿">
+          <div class="item-card-name">냉각 건틀릿</div>
+          <div class="tooltip"><div class="tooltip-name">냉각 건틀릿</div><ul>
+            <li><span class="up">동상 : <strong>3×방어력% + 1×AD → 3×방어력% + 2×기본 AD</strong> (턴당 1회)</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card adj">
+          <img src="img/items/marteau_divin.png" alt="신성한 망치">
+          <div class="item-card-name">신성한 망치</div>
+          <div class="tooltip"><div class="tooltip-name">신성한 망치</div><ul>
+            <li><span class="neu">강화된 공격 : 대상 최대 HP의 10%(원거리 7%) 고정 피해 대신 <strong>3×기본 AD 물리 피해</strong> ; 회복은 그대로 (턴당 1회)</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card nerf">
+          <img src="img/items/lame_du_diable.png" alt="악마의 칼날">
+          <div class="item-card-name">악마의 칼날</div>
+          <div class="tooltip"><div class="tooltip-name">악마의 칼날</div><ul>
+            <li><span class="down">상한 : 근접 <strong>9% → 6%</strong>(12턴), 원거리 <strong>7% → 4%</strong>(8턴)</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/dague_destructrice.png" alt="파괴의 단검">
+          <div class="item-card-name">파괴의 단검</div>
+          <div class="tooltip"><div class="tooltip-name">파괴의 단검</div><ul>
+            <li><span class="up">방어력 무시 <strong>2.8% → 3.5%</strong></span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/revolver_d_or.png" alt="황금 리볼버">
+          <div class="item-card-name">황금 리볼버</div>
+          <div class="tooltip"><div class="tooltip-name">황금 리볼버</div><ul>
+            <li><span class="up">방어력 무시 <strong>4.5% → 6%</strong></span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/anneau_divin.png" alt="신성한 반지">
+          <div class="item-card-name">신성한 반지</div>
+          <div class="tooltip"><div class="tooltip-name">신성한 반지</div><ul>
+            <li><span class="up">방어력 무시 <strong>4.5% → 6%</strong></span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/lame_du_ninja.png" alt="닌자의 칼날">
+          <div class="item-card-name">닌자의 칼날</div>
+          <div class="tooltip"><div class="tooltip-name">닌자의 칼날</div><ul>
+            <li><span class="up">방어력 무시 <strong>4.5% → 6%</strong></span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/lame_tueuse_boucliers.png" alt="보호막 파괴의 칼날">
+          <div class="item-card-name">보호막 파괴의 칼날</div>
+          <div class="tooltip"><div class="tooltip-name">보호막 파괴의 칼날</div><ul>
+            <li><span class="up">방어력 무시 <strong>4.5% → 6%</strong></span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/lame_de_nargoth.png" alt="나르고스의 칼날">
+          <div class="item-card-name">나르고스의 칼날</div>
+          <div class="tooltip"><div class="tooltip-name">나르고스의 칼날</div><ul>
+            <li><span class="up">방어력 무시 <strong>4.5% → 6%</strong></span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/bottes_assassin.png" alt="암살자의 장화">
+          <div class="item-card-name">암살자의 장화</div>
+          <div class="tooltip"><div class="tooltip-name">암살자의 장화</div><ul>
+            <li><span class="up">방어력 무시 <strong>3% → 4.5%</strong></span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/sorcerer_boots.png" alt="마법사의 신발">
+          <div class="item-card-name">마법사의 신발</div>
+          <div class="tooltip"><div class="tooltip-name">마법사의 신발</div><ul>
+            <li><span class="up">마법 저항력 무시 <strong>3% → 4.5%</strong></span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card buff">
+          <img src="img/items/furie_magique.png" alt="마법의 분노">
+          <div class="item-card-name">마법의 분노</div>
+          <div class="tooltip"><div class="tooltip-name">마법의 분노</div><ul>
+            <li><span class="up">마법 저항력 무시 <strong>7% → 10%</strong></span></li>
+          </ul></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> 전투, 맵 및 룬</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">기본 저항력</div>
+          <ul>
+            <li>모든 영웅이 <strong>방어력 10, 마법 저항력 10</strong>으로 게임을 시작합니다(이전 0).</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">회복 구역</div>
+          <ul>
+            <li>회복 : 1턴에 잃은 HP의 <strong>30% → 25%</strong>, 여전히 매 턴 1%씩 감소하지만 <strong>15% 미만으로는 내려가지 않습니다</strong>(11턴에 도달).</li>
+            <li>마나 회복(잃은 마나의 20%)은 그대로입니다.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">룬 — 원을 그리는 검</div>
+          <ul>
+            <li>이전 : 대상에게 첫 공격 후 고정 피해 +20(쿨다운 2).</li>
+            <li>변경 : <strong>매 턴 처음 3번의 기본 공격</strong>이 대상의 최대 HP가 자신보다 <strong>500 이상 많으면</strong> 대상 <strong>최대 HP의 2%</strong>만큼 추가 물리 피해를 입힙니다. 쿨다운 없음.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">버그 수정 — 운명의 주먹</div>
+          <ul>
+            <li>일부 경우 근접에서 설명대로 <strong>최대 HP +35</strong>(1.5%) 대신 <strong>+50</strong>(2%)을 주던 문제를 수정했습니다.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">버그 수정 — 노얄라의 늑대</div>
+          <ul>
+            <li><strong>늑대와 나</strong>로 위치를 바꾼 뒤 늑대가 적 옆에 도착하면 폭발합니다(늑대가 직접 이동할 때와 동일).</li>
+            <li>적이 <strong>늑대 옆이나 늑대 칸</strong>에 도착하면(이동, 돌진, 밀려남) 늑대가 폭발하고 그 적이 피해를 받습니다.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /patch-main -->
+
+</div><!-- /patch-body ko -->
+</div><!-- /patch-160 -->
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!-- PATCH ALPHA 1.5.1                                      -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="patch-151" class="patch-section">
+<div class="patch-body" data-lang="fr">
+
+  <div class="patch-main">
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">✦</span> NOUVEAUX HÉROS</div>
+      <div class="heroes-grid">
+
 
         <div class="hero-card new">
           <img src="assets/heroes/zaler.png" alt="Zaler">
@@ -481,6 +1081,7 @@
           </ul>
         </div>
 
+
       </div>
     </div>
 
@@ -494,6 +1095,7 @@
     <div>
       <div class="section-title"><span class="section-icon sys">✦</span> 신규 영웅</div>
       <div class="heroes-grid">
+
 
         <div class="hero-card new">
           <img src="assets/heroes/zaler.png" alt="잘러">
@@ -627,6 +1229,7 @@
             <li>회복이 0%가 되어도 구역은 맵에 계속 표시됩니다(「마나」로 표시).</li>
           </ul>
         </div>
+
 
       </div>
     </div>

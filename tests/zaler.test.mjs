@@ -51,7 +51,7 @@ function findRow(g, len, wallAt = -1) {
 test('Zaler : statistiques et sorts', () => {
   const t = HERO_TYPES.dpt_7;
   assert.equal(t.name, 'Zaler');
-  assert.deepEqual([t.maxHP, t.pm, t.ad, t.ap, t.manaRegen, t.hpRegen, t.maxMana, t.po], [1700, 4, 60, 0, 30, 30, 340, 5]);
+  assert.deepEqual([t.maxHP, t.pm, t.ad, t.ap, t.manaRegen, t.hpRegen, t.maxMana, t.po], [1800, 4, 60, 0, 30, 30, 340, 5]);
   const [q, w, r] = t.spells;
   assert.deepEqual([q.range, q.manaCost, q.cooldown, q.baseDamage, q.adRatio], [7, 90, 3, 110, 1.2]);
   assert.deepEqual([w.manaCost, w.cooldown, w.shieldAmount, w.adShieldRatio], [80, 4, 180, 0.5]);
@@ -86,7 +86,7 @@ test('Laser Beam : traverse les murs et déclenche Lame Bleue', () => {
   zaler.items.push('blue_blade');
   const hp = a.currentHP;
   assert.ok(g.castSpell(spell('zaler_q'), { x: row.x + 1, y: row.y }));
-  assert.equal(hp - a.currentHP, Q_DMG + 30, '+0,5 AD (Lame Bleue)');
+  assert.equal(hp - a.currentHP, Q_DMG + 90, '+1,5 × AD de base (Lame Bleue, 1.6.0)');
 });
 
 test('Laser Beam : refusé sans ennemi sur la ligne (aucun effet)', () => {
@@ -173,7 +173,7 @@ test('Stank : 60 AD, 320 mana, Appel 140 + 0,9 AD ; Gros Calibre sans effets à 
   assert.equal(b.maxHP - b.currentHP, Math.floor(Math.floor(60 * 0.25) * 0.5), 'splash = 50 % de l\'AA seulement');
 });
 
-test('Trinité 2 × AD de base ; Gantelet 3 × armure + 1 × AD de base ; Faux Bleue 2 × AD de base', () => {
+test('1.6.0 — Trinité 3 × AD de base ; Gantelet 3 × armure + 2 × AD de base ; Faux Bleue 3 × AD de base', () => {
   const run = item => {
     const { g, zaler, foes, spell } = setup();
     const row = findRow(g, 6);
@@ -186,9 +186,9 @@ test('Trinité 2 × AD de base ; Gantelet 3 × armure + 1 × AD de base ; Faux B
     assert.ok(g.castSpell(spell('zaler_q'), { x: row.x + 1, y: row.y }));
     return a.maxHP - a.currentHP - (110 + Math.floor(1.2 * 100));   // en plus des dégâts du rayon
   };
-  assert.equal(run('holy_trinity'), 120, 'Trinité : 2 × 60');
-  assert.equal(run('gantelet_refroidissant'), 3 * 20 + 60, 'Gantelet : 3 × 20 + 60');
-  assert.equal(run('faux_bleue_du_mal'), 120, 'Faux Bleue : 2 × 60');
+  assert.equal(run('holy_trinity'), 180, 'Trinité : 3 × 60');
+  assert.equal(run('gantelet_refroidissant'), 3 * 20 + 120, 'Gantelet : 3 × 20 + 2 × 60');
+  assert.equal(run('faux_bleue_du_mal'), 180, 'Faux Bleue : 3 × 60');
 });
 
 test('Frigiel 7 % HP max, Vadro Q 0,65 AP, critiques ×3 / ×6, Faëna +10 % par 10 AD', () => {

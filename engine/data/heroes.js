@@ -181,7 +181,7 @@ HERO_TYPES['solo_1'] = {
   portrait: 'assets/heroes/shamrock.png',
   passive: 'rock_solid',
   maxHP: 2400, maxMana: 400, hpRegen: 30, manaRegen: 30,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 3, po: 1,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 3, po: 1,
   spells: [
     {
       id: 'shamrock_q', name: 'Coeur de pierre',
@@ -223,7 +223,7 @@ HERO_TYPES['solo_2'] = {
   portrait: 'assets/heroes/frigiel.png',
   passive: 'dans_la_chair',
   maxHP: 2100, maxMana: 400, hpRegen: 30, manaRegen: 30,
-  ad: 60, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
+  ad: 60, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 1,
   spells: [
     {
       id: 'frigiel_q', name: 'Couperie',
@@ -265,7 +265,7 @@ HERO_TYPES['solo_3'] = {
   portrait: 'assets/heroes/ondine.png',
   passive: 'vaillance',
   maxHP: 2100, maxMana: 400, hpRegen: 35, manaRegen: 35,
-  ad: 60, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
+  ad: 60, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 1,
   spells: [
     {
       id: 'ondine_q', name: 'Estoc',
@@ -306,7 +306,7 @@ HERO_TYPES['roam_1'] = {
   portrait: 'assets/heroes/skjer.png',
   passive: 'skjer_passive',
   maxHP: 2000, maxMana: 450, hpRegen: 35, manaRegen: 30,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 6, po: 1,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 6, po: 1,
   spells: [
     {
       id: 'skjer_q', name: 'Traversée furtive',
@@ -338,7 +338,7 @@ HERO_TYPES['mage_1'] = {
   portrait: 'assets/heroes/electro.png',
   passive: 'electro_passive',
   maxHP: 1800, maxMana: 560, hpRegen: 40, manaRegen: 35,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
       id: 'electro_q', name: 'Décharge',
@@ -371,7 +371,7 @@ HERO_TYPES['roam_2'] = {
   portrait: 'assets/heroes/masello.png',
   passive: 'masello_passive',
   maxHP: 2150, maxMana: 360, hpRegen: 40, manaRegen: 35,
-  ad: 70, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 5, po: 1,
+  ad: 70, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 5, po: 1,
   spells: [
     {
       id: 'masello_q', name: 'Masellojutsu',
@@ -402,7 +402,7 @@ HERO_TYPES['roam_3'] = {
   colorFill: '#5b2c6f', colorStroke: '#9b59b6',
   portrait: 'assets/heroes/layia.png', passive: 'layia_passive',
   maxHP: 1320, maxMana: 240, hpRegen: 40, manaRegen: 25,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 5, po: 1,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 5, po: 1,
   spells: [
     {
       id: 'layia_q', name: 'Petit Bond',
@@ -437,7 +437,7 @@ HERO_TYPES['dpt_1'] = {
   portrait: 'assets/heroes/decigeno.png',
   passive: 'decigeno_passive',
   maxHP: 1800, maxMana: 350, hpRegen: 25, manaRegen: 30,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 7,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 7,
   spells: [
     {
       id: 'decigeno_q', name: 'Traque',
@@ -469,7 +469,7 @@ HERO_TYPES['dpt_2'] = {
   portrait: 'assets/heroes/stank.png',
   passive: 'gros_calibre',
   maxHP: 1800, maxMana: 320, hpRegen: 30, manaRegen: 30,
-  ad: 60, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 5,
+  ad: 60, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 5,
   spells: [
     {
       id: 'stank_q', name: 'Filet',
@@ -501,7 +501,7 @@ HERO_TYPES['mage_2'] = {
   portrait: 'assets/heroes/vadro.png', passive: 'vadro_passive',
   colorFill: '#154360', colorStroke: '#2980b9',
   maxHP: 1800, maxMana: 390, hpRegen: 40, manaRegen: 20,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 50, pm: 4, po: 4,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 50, pm: 4, po: 4,
   spells: [
     {
       id: 'vadro_q', name: 'Morsure',
@@ -532,7 +532,7 @@ HERO_TYPES['mage_3'] = {
   portrait: 'assets/heroes/shallah.png', passive: 'shallah_passive',
   colorFill: '#154360', colorStroke: '#2980b9',
   maxHP: 2150, maxMana: 400, hpRegen: 40, manaRegen: 30,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
       id: 'shallah_q', name: 'Glyphe de Douleur',
@@ -552,9 +552,9 @@ HERO_TYPES['mage_3'] = {
     },
     {
       id: 'shallah_r', name: 'Glyphe Ultime',
-      description: 'Pose une glyphe (zone 1-3-5-7-5-3-1) n\'importe où à portée et y attire les ennemis à 6 cases ou moins. Pendant 2 tours, les ennemis à l\'intérieur ne peuvent pas en sortir en se déplaçant et subissent 20 + 0.4 AP dégâts magiques au début de chacun de leurs tours.',
-      manaCost: 230, range: 2, cooldown: 9,
-      damageType: null, baseDamage: 20, adRatio: 0, apRatio: 0.4,
+      description: 'Pose une glyphe (zone 1-3-5-7-5-3-1) n\'importe où à portée et y attire les ennemis à 6 cases ou moins. Pendant 2 tours, les ennemis à l\'intérieur ne peuvent pas en sortir en se déplaçant et subissent 35 + 0.4 AP dégâts magiques au début de chacun de leurs tours.',
+      manaCost: 230, range: 2, cooldown: 13,
+      damageType: null, baseDamage: 35, adRatio: 0, apRatio: 0.4,
       targetType: 'place_glyph', glyphType: 'ultimate', glyphZoneSize: 3,
       zone: null, effects: []
     }
@@ -566,7 +566,7 @@ HERO_TYPES['mage_4'] = {
   colorFill: '#154360', colorStroke: '#2980b9',
   portrait: 'assets/heroes/chronos.png', passive: 'chronos_passive',
   maxHP: 2000, maxMana: 350, hpRegen: 40, manaRegen: 30,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
       id: 'chronos_q', name: 'Distortion',
@@ -597,8 +597,8 @@ HERO_TYPES['support_2'] = {
   id: 'support_2', name: 'Shana', role: 'SUPPORT', roleId: 'support', roleOrder: 5,
   colorFill: '#9a6b0e', colorStroke: '#f39c12',
   portrait: 'assets/heroes/shana.png', passive: 'shana_passive',
-  maxHP: 2100, maxMana: 220, hpRegen: 30, manaRegen: 25,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
+  maxHP: 1800, maxMana: 340, hpRegen: 30, manaRegen: 30,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
       id: 'shana_q', name: 'Miaou Miaou !',
@@ -609,16 +609,16 @@ HERO_TYPES['support_2'] = {
     },
     {
       id: 'shana_w', name: 'Soin au Poil',
-      description: 'Soigne un allié de 80 + 0,8×AP HP. (Passif : Shana se soigne du même montant.)',
+      description: 'Soigne un allié de 100 + 1,2×AP HP. (Passif : Shana se soigne du même montant.)',
       manaCost: 60, range: 5, cooldown: 2,
-      damageType: null, healBase: 80, healApRatio: 0.8, baseDamage: 0, adRatio: 0, apRatio: 0,
+      damageType: null, healBase: 100, healApRatio: 1.2, baseDamage: 0, adRatio: 0, apRatio: 0,
       targetType: 'ally_hero', zone: null, effects: []
     },
     {
       id: 'shana_r', name: 'À la Rescousse !',
-      description: 'Soigne tous les héros alliés sur la carte de 80 + 0,5×AP HP. (Passif : Shana se soigne pour chaque allié soigné.)',
+      description: 'Soigne tous les héros alliés sur la carte de 120 + 0,7×AP HP. (Passif : Shana se soigne pour chaque allié soigné.)',
       manaCost: 120, range: 0, cooldown: 10,
-      damageType: null, healBase: 80, healApRatio: 0.5, baseDamage: 0, adRatio: 0, apRatio: 0,
+      damageType: null, healBase: 120, healApRatio: 0.7, baseDamage: 0, adRatio: 0, apRatio: 0,
       targetType: 'no_target', healAllAllies: true, zone: null, effects: []
     }
   ]
@@ -628,8 +628,8 @@ HERO_TYPES['support_3'] = {
   id: 'support_3', name: 'Anastasia', role: 'SUPPORT', roleId: 'support', roleOrder: 5,
   colorFill: '#9a6b0e', colorStroke: '#f39c12',
   portrait: 'assets/heroes/anastasia.png', passive: 'anastasia_passive',
-  maxHP: 2100, maxMana: 220, hpRegen: 30, manaRegen: 25,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
+  maxHP: 1900, maxMana: 280, hpRegen: 30, manaRegen: 30,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
       id: 'anastasia_q', name: 'Soin Prudent',
@@ -663,7 +663,7 @@ HERO_TYPES['support_1'] = {
   portrait: 'assets/heroes/voodoo.png', passive: 'voodoo_passive',
   colorFill: '#9a6b0e', colorStroke: '#f39c12',
   maxHP: 1800, maxMana: 220, hpRegen: 25, manaRegen: 25,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
       id: 'voodoo_q', name: 'Flaque empoisonnée',
@@ -696,12 +696,12 @@ HERO_TYPES['support_4'] = {
   portrait: 'assets/heroes/sharagoth.png', passive: 'sharagoth_passive',
   colorFill: '#9a6b0e', colorStroke: '#f39c12',
   maxHP: 2100, maxMana: 400, hpRegen: 45, manaRegen: 50,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 1,
   spells: [
     {
       id: 'sharagoth_q', name: 'Terrain conquis',
       description: 'Clique sur une case : pousse l\'ennemi à portée (jusqu\'à 3 cases) vers cette destination et lui inflige 230 + 0,3×AP dégâts magiques.',
-      manaCost: 110, range: 5, cooldown: 3, cdMin: 1,
+      manaCost: 110, range: 1, cooldown: 3, cdMin: 1,
       damageType: 'magical', baseDamage: 230, adRatio: 0, apRatio: 0.3,
       targetType: 'push_enemy', zone: null, effects: []
     },
@@ -715,7 +715,7 @@ HERO_TYPES['support_4'] = {
     {
       id: 'sharagoth_r', name: 'Changement de corps',
       description: 'Échange sa position avec un allié n\'importe où sur la carte.',
-      manaCost: 170, range: 0, cooldown: 9, cdMin: 3,
+      manaCost: 170, range: 0, cooldown: 11, cdMin: 3,
       damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
       targetType: 'swap_ally', ignoresLoS: true, targetAll: true, zone: null, effects: []
     }
@@ -727,7 +727,7 @@ HERO_TYPES['roam_5'] = {
   portrait: 'assets/heroes/abyss.png',
   passive: 'abyss_passive',
   maxHP: 2200, maxMana: 400, hpRegen: 35, manaRegen: 35,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 6, po: 1,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 6, po: 1,
   spells: [
     {
       id: 'abyss_q', name: 'Blackout',
@@ -758,7 +758,7 @@ HERO_TYPES['roam_6'] = {
   portrait: 'assets/heroes/hornet.png',
   passive: 'hornet_passive',
   maxHP: 2150, maxMana: 360, hpRegen: 40, manaRegen: 35,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 5, po: 1,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 5, po: 1,
   spells: [
     {
       id: 'hornet_q', name: 'Lance Soyeuse',
@@ -790,7 +790,7 @@ HERO_TYPES['dpt_3'] = {
   portrait: 'assets/heroes/faena.png',
   passive: 'faena_passive',
   maxHP: 2000, maxMana: 250, hpRegen: 30, manaRegen: 30,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 5,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 5,
   spells: [
     {
       id: 'faena_q', name: 'Tir en éclat',
@@ -823,7 +823,7 @@ HERO_TYPES['dpt_4'] = {
   portrait: 'assets/heroes/cupidon.png',
   passive: 'cupidon_passive',
   maxHP: 1800, maxMana: 250, hpRegen: 30, manaRegen: 30,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 5,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 5,
   spells: [
     {
       id: 'cupidon_q', name: 'Flèche d\'amour',
@@ -856,7 +856,7 @@ HERO_TYPES['dpt_5'] = {
   portrait: 'assets/heroes/quackshot.jpg',
   passive: 'quackshot_passive',
   maxHP: 2000, maxMana: 300, hpRegen: 30, manaRegen: 30,
-  ad: 65, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 5,
+  ad: 65, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 5,
   spells: [
     {
       id: 'quackshot_q', name: 'Chasse à l\'épuisement',
@@ -888,7 +888,7 @@ HERO_TYPES['mage_5'] = {
   portrait: 'assets/heroes/pibot.png',
   passive: 'pibot_passive',
   maxHP: 1800, maxMana: 300, hpRegen: 25, manaRegen: 30,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 1,
   spells: [
     {
       id: 'pibot_q', name: 'Pinces robotiques',
@@ -919,7 +919,7 @@ HERO_TYPES['support_5'] = {
   id: 'support_5', name: 'Gabriel', role: 'SUPPORT', roleId: 'support', roleOrder: 5,
   portrait: 'assets/heroes/gabriel.png', passive: 'gabriel_passive',
   maxHP: 2000, maxMana: 310, hpRegen: 25, manaRegen: 25,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
       id: 'gabriel_q', name: 'Bénédiction',
@@ -953,7 +953,7 @@ HERO_TYPES['roam_4'] = {
   id: 'roam_4', name: 'Noyala', role: 'ROAM', roleId: 'roam', roleOrder: 2,
   portrait: 'assets/heroes/noyala.png', passive: 'noyala_passive',
   maxHP: 2150, maxMana: 350, hpRegen: 35, manaRegen: 30,
-  ad: 40, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 5, po: 3,
+  ad: 40, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 5, po: 3,
   spells: [
     {
       id: 'noyala_q', name: 'Invocation de Loups',
@@ -983,7 +983,7 @@ HERO_TYPES['solo_4'] = {
   id: 'solo_4', name: 'Grolith', role: 'Solo', roleId: 'solo', roleOrder: 1,
   portrait: 'assets/heroes/grolith.png', passive: 'grolith_passive',
   maxHP: 2300, maxMana: 400, hpRegen: 45, manaRegen: 30,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 3, po: 1,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 3, po: 1,
   spells: [
     {
       id: 'grolith_q', name: 'Rock and Roll',
@@ -1026,7 +1026,7 @@ HERO_TYPES['solo_5'] = {
   id: 'solo_5', name: 'Salena', role: 'Solo', roleId: 'solo', roleOrder: 1,
   portrait: 'assets/heroes/salena.png', passive: 'salena_passive',
   maxHP: 1900, maxMana: 400, hpRegen: 30, manaRegen: 35,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 2,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 2,
   spells: [
     {
       id: 'salena_q', name: 'Destruction',
@@ -1066,7 +1066,7 @@ HERO_TYPES['support_6'] = {
   portrait: 'assets/heroes/fenino.png',
   passive: 'fenino_passive',
   maxHP: 2300, maxMana: 420, hpRegen: 30, manaRegen: 25,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 1,
   spells: [
     {
       id: 'fenino_q', name: 'Ton meilleur ami',
@@ -1100,7 +1100,7 @@ HERO_TYPES['mage_6'] = {
   portrait: 'assets/heroes/egnamita.png',
   passive: 'egnamita_passive',
   maxHP: 1800, maxMana: 400, hpRegen: 20, manaRegen: 35,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 4,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
       id: 'egnamita_q', name: 'Souillure',
@@ -1132,7 +1132,7 @@ HERO_TYPES['mage_7'] = {
   portrait: 'assets/heroes/velna.png',
   passive: 'velna_passive',
   maxHP: 2000, maxMana: 480, hpRegen: 40, manaRegen: 35,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 5, po: 4,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 5, po: 4,
   spells: [
     {
       id: 'velna_q', name: 'Saut lumineux',
@@ -1164,7 +1164,7 @@ HERO_TYPES['solo_6'] = {
   portrait: 'assets/heroes/sinys.png',
   passive: 'sinys_passive',
   maxHP: 2400, maxMana: 0, hpRegen: 35, manaRegen: 0,
-  ad: 58, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 3, po: 1,
+  ad: 58, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 3, po: 1,
   spells: [
     {
       id: 'sinys_q', name: 'Découpe enragée',
@@ -1197,7 +1197,7 @@ HERO_TYPES['solo_7'] = {
   passive: 'maahes_passive',
   passiveDescription: 'Lion divin : Si Maahes a un bouclier, ses sorts infligent 25% de dégâts supplémentaires.',
   maxHP: 1900, maxMana: 400, hpRegen: 30, manaRegen: 30,
-  ad: 75, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 1,
+  ad: 75, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 1,
   spells: [
     {
       id: 'maahes_q', name: 'Tranchée du Nil',
@@ -1239,7 +1239,7 @@ HERO_TYPES['dpt_6'] = {
   portrait: 'assets/heroes/sylvia.png',
   passive: 'sylvia_passive',
   maxHP: 1700, maxMana: 340, hpRegen: 25, manaRegen: 30,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 5,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 5,
   spells: [
     {
       id: 'sylvia_q', name: 'Avec la nature',
@@ -1271,15 +1271,15 @@ HERO_TYPES['dpt_7'] = {
   colorFill: '#1d6a39', colorStroke: '#27ae60',
   portrait: 'assets/heroes/zaler.png',
   passive: 'zaler_passive',
-  maxHP: 1700, maxMana: 340, hpRegen: 30, manaRegen: 30,
-  ad: 60, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 5,
+  maxHP: 1800, maxMana: 340, hpRegen: 30, manaRegen: 30,
+  ad: 60, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 5,
   spells: [
     {
       // Ciblage « ligne » (une direction), mais seul le PREMIER ennemi est touché, à travers
       // les murs. Le coup compte comme une attaque de base renforcée (effets d'objets « on hit »,
       // Lame Bleue) sans utiliser le compteur d'attaques de base. Voir _zalerBeamHit.
       id: 'zaler_q', name: 'Laser Beam',
-      description: 'Rayon en ligne droite (portée 7, traverse les murs) : touche le premier ennemi sur le chemin et inflige 110 + 1,2 AD dégâts physiques. Compte comme une attaque de base renforcée (applique les effets à l\'impact, Lame Bleue) sans utiliser l\'attaque de base du tour. Ne peut pas être critique.',
+      description: 'Rayon en ligne droite (portée 7, traverse les murs) : touche le premier ennemi sur le chemin et inflige 110 + 1,2 AD dégâts physiques. Compte comme une attaque de base renforcée (applique les effets à l\'impact, Lame Bleue) sans utiliser l\'attaque de base du tour. Ne peut pas être critique. Si la réduction de recharge des objets la fait passer sous 1, peut être lancé 2 fois par tour.',
       manaCost: 90, range: 7, minRange: 1, maxRange: 7, cooldown: 3, cdMin: 1,
       damageType: 'physical', baseDamage: 110, adRatio: 1.2, apRatio: 0,
       targetType: 'line_zone', zalerQ: true, ignoresLoS: true, zone: null, effects: []
@@ -1298,6 +1298,42 @@ HERO_TYPES['dpt_7'] = {
       manaCost: 80, range: 6, cooldown: 8, cdMin: 1,
       damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
       targetType: 'zaler_r', ignoresLoS: true, zone: null, effects: []
+    }
+  ]
+};
+
+// Nova (2026-12-07, kit fourni par l'utilisateur) — remplace le héros générique « Support 7 ».
+// Statistiques de base d'Anastasia. Portails, mur et ultime : voir la section « Nova » de
+// engine/game-state.js (état sur le héros : novaPortals, novaWalls, novaUlt).
+HERO_TYPES['support_7'] = {
+  id: 'support_7', name: 'Nova', role: 'SUPPORT', roleId: 'support', roleOrder: 5,
+  colorFill: '#9a6b0e', colorStroke: '#f39c12',
+  portrait: 'assets/heroes/nova.png',
+  passive: 'nova_passive',
+  maxHP: 2100, maxMana: 220, hpRegen: 30, manaRegen: 25,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 4,
+  spells: [
+    {
+      // Tour global impair : déplace le portail bleu ; tour pair : le rouge
+      id: 'nova_q', name: 'Repositionnement',
+      description: 'Déplace un portail sur une case libre (portée 8, sans ligne de vue) : le portail bleu les tours impairs, le portail rouge les tours pairs.',
+      manaCost: 100, range: 8, cooldown: 1, cdMin: 1,
+      damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
+      targetType: 'nova_q', ignoresLoS: true, zone: null, effects: []
+    },
+    {
+      id: 'nova_w', name: 'Mur Astral',
+      description: 'Crée un mur de 3 cases (perpendiculaire à la direction choisie, portée 3 en ligne droite) pendant 3 tours. Les alliés le traversent et attaquent à travers ; pour les ennemis, c\'est un mur normal (bloque le passage et la ligne de vue).',
+      manaCost: 80, range: 3, cooldown: 6, cdMin: 1,
+      damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
+      targetType: 'nova_wall', wallWidth: 3, zone: null, effects: []
+    },
+    {
+      id: 'nova_r', name: 'Éclipse',
+      description: 'Choisit une des 3 zones (Nord, Centre ou Sud, portée infinie) : pendant 3 tours, sa zone à gold et ses zones de soin sont désactivées, et les ennemis qui s\'y trouvent subissent 30 % de dégâts magiques supplémentaires.',
+      manaCost: 120, range: 0, cooldown: 14, cdMin: 1,
+      damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
+      targetType: 'nova_r', ignoresLoS: true, targetAll: true, zone: null, effects: []
     }
   ]
 };
@@ -1379,6 +1415,12 @@ export function createHeroInstance(typeId, playerIdx, slotIdx, runeId = null) {
 
     // Zaler R — Magnetic Zone : { x0, y0 (coin haut-gauche de la zone 6×6), turnsLeft } ou null
     zalerZone: null,
+
+    // Nova — portails { red: {x,y}, blue: {x,y} } (posés au début de la partie), murs
+    // [{ cells, turnsLeft }] et ultime { zoneId, turnsLeft } ; null / [] hors Nova
+    novaPortals: null,
+    novaWalls: [],
+    novaUlt: null,
 
     // Quackshot passive state
     quackshotCharges: {},  // enemyInstanceId → charge count
@@ -1489,7 +1531,12 @@ export function createHeroInstance(typeId, playerIdx, slotIdx, runeId = null) {
     _r5SpellHits: {},    // { targetInstanceId: count } par tour
 
     // Rune 7 — Épées en Cercle
-    _r7Active: {},       // { targetInstanceId: true } par tour
+    _r7Active: {},       // (ancienne version, plus utilisée depuis la 1.6.0)
+    _r7TurnId: -1,       // 1.6.0 : tour (_turnId) du compteur ci-dessous
+    _r7Count: 0,         // 1.6.0 : attaques de base comptées ce tour (3 premières bonifiées)
+
+    // Famille Lame Bleue (1.6.0) : tour (_turnId) du dernier déclenchement — 1 fois par tour
+    _bladeProcTurn: -1,
 
     // Rune 9 — Comète
     _r9Pending: null,    // { targetId, x, y }

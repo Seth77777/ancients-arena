@@ -142,14 +142,34 @@ export const SPAWN_CELL_SET = [
 // Efficacité : 30 % des HP manquants au tour global 1 (20 % en 1.5.0, 30 % depuis le 2026-12-06), puis
 // −1 point par tour global (29 % au tour 2…) jusqu'à 0 % (tour 31 et après). Sans recharge.
 // Mana (2026-12-06) : 20 % du mana manquant par tour, constant (HEAL_MANA_PCT, ne diminue jamais).
-export const HEAL_HEAL_PCT = 0.30;        // efficacité de départ
+export const HEAL_HEAL_PCT = 0.25;        // efficacité de départ (1.6.0 ; 30 % en 1.5.1)
 export const HEAL_DECAY_PCT = 0.01;       // perte par tour global
+export const HEAL_MIN_PCT = 0.15;         // plancher (1.6.0) : ne descend jamais sous 15 %
 export const HEAL_MANA_PCT = 0.20;        // mana manquant rendu par tour (constant)
 
 // Zaler R — Magnetic Zone : côté du carré (6×6 en 1.5.1)
 export const ZALER_ZONE_SIZE = 6;
+
+// Pénétration fixe des objets (« ignore X % ») — valeurs 1.6.0, cumulables
+export const ARMOR_PEN_FLAT = Object.freeze({
+  dague_destructrice: 3.5, revolver_d_or: 6, anneau_divin: 6, lame_du_ninja: 6,
+  lame_tueuse_boucliers: 6, lame_de_nargoth: 6, bottes_assassin: 4.5,
+});
+export const MR_PEN_FLAT = Object.freeze({ sorcerer_boots: 4.5, furie_magique: 10 });
+// Lame Bleue et les objets qui en découlent : passifs d'attaque renforcée 1 fois par tour (1.6.0)
+export const BLUE_BLADE_FAMILY = new Set(['blue_blade', 'faux_bleue_du_mal', 'marteau_divin', 'holy_trinity', 'gantelet_refroidissant']);
+
+// Nova (2026-12-07) — portails, mur, ultime (voir la section « Nova » de GameState)
+export const NOVA_PORTAL_RANGE      = 5;    // portail rouge (dégâts/soin) et +PM du bleu : losange ≤ 5 cases
+export const NOVA_BLUE_SLOW_RANGE   = 3;    // ralentissement du portail bleu : losange ≤ 3 cases (choix laissé à Claude)
+export const NOVA_PORTAL_AP_RATIO   = 0.6;  // dégâts magiques / soin du portail rouge
+export const NOVA_PORTAL_PM         = 2;    // −2 PM aux ennemis / +2 PM aux alliés (portail bleu)
+export const NOVA_PORTAL_SPAWN_DIST = 10;   // placement aléatoire au départ : ≤ 10 cases du spawn de Nova
+export const NOVA_WALL_TURNS        = 3;    // durée du mur (tours de Nova)
+export const NOVA_ULT_TURNS         = 3;    // durée de l'ultime (tours de Nova)
+export const NOVA_ULT_MAGIC_AMP     = 0.30; // +30 % de dégâts magiques subis dans la zone de l'ultime
 export function healZonePct(globalTurn) {
-  return Math.max(0, Math.round((HEAL_HEAL_PCT - HEAL_DECAY_PCT * (Math.max(1, globalTurn) - 1)) * 100) / 100);
+  return Math.max(HEAL_MIN_PCT, Math.round((HEAL_HEAL_PCT - HEAL_DECAY_PCT * (Math.max(1, globalTurn) - 1)) * 100) / 100);
 }
 // Une zone par lane et par camp (cases de engine/data/map.js ; x ≤ 14 → J1, x ≥ 15 → J2)
 export const HEAL_ZONES = ['N', 'C', 'S'].flatMap(zoneId => [0, 1].map(playerIdx => deepFreeze({
@@ -261,6 +281,9 @@ export class GameState {
 
     // Zones d'amour fou (Cupidon - L'amour fou)
     this.amourFouZones = [];
+
+    // Nova : garde contre l'enchaînement des portails (transitoire, toujours false entre deux actions)
+    this._novaTeleporting = false;
 
     // Gold total gagné par équipe depuis le début
     this.teamGoldEarned = [0, 0];
@@ -406,6 +429,9 @@ export class GameState {
     this.players[1].heroes.forEach((h, i) => { h.position = { ...SPAWN_POSITIONS[1][i] }; h.spawnPosition = { ...SPAWN_POSITIONS[1][i] }; });
 
     this._generateBrownSpots(8);
+    // Nova : portails posés au hasard (tirés APRÈS les cases de butin : les parties sans Nova
+    // gardent exactement les mêmes tirages qu'avant)
+    this.players.forEach(p => p.heroes.forEach(h => { if (h.passive === 'nova_passive') this._novaPlacePortals(h); }));
     this.phase = 'playing';
     this.heroTurnIndex = 0;
     this._startHeroTurn();
@@ -657,6 +683,18 @@ export class GameState {
       if (hero.zalerZone.turnsLeft <= 0) { hero.zalerZone = null; this.addLog(`${hero.name} — Magnetic Zone expirée`); }
     }
 
+    // Nova — mur et ultime : décompte au début du tour de Nova (3 → dure le tour du lancer et
+    // les 2 suivants : chaque héros joue 3 tours sous l'effet)
+    if (hero.passive === 'nova_passive') {
+      hero.novaWalls.forEach(w => w.turnsLeft--);
+      if (hero.novaWalls.some(w => w.turnsLeft <= 0)) this.addLog(`${hero.name} — Mur Astral expiré`);
+      hero.novaWalls = hero.novaWalls.filter(w => w.turnsLeft > 0);
+      if (hero.novaUlt) {
+        hero.novaUlt.turnsLeft--;
+        if (hero.novaUlt.turnsLeft <= 0) { hero.novaUlt = null; this.addLog(`${hero.name} — Éclipse terminée`); }
+      }
+    }
+
     // Glyphe Ultime (patch 1.3) : dure 2 tours de chaque ennemi — elle expire au début du
     // 2e tour suivant de Shallah
     if (hero.passive === 'shallah_passive') {
@@ -692,6 +730,10 @@ export class GameState {
       });
       if (!hero.isAlive) { this._advance(); return; }
     }
+
+    // Portails de Nova : effets au début du tour de chaque héros proche
+    this._novaPortalTurnStart(hero);
+    if (!hero.isAlive) { this._checkGameOver(); return; }
 
     // Zone d'amour fou (Cupidon - L'amour fou) : déplacement aléatoire des ennemis
     if (hero.position) {
@@ -1001,9 +1043,10 @@ export class GameState {
     // Sorts multi-activation : appliquer le CD si utilisé au moins 1 fois mais pas épuisé
     if (hero) {
       hero.spells.forEach(spell => {
-        if ((spell.maxUsesPerTurn || 1) <= 1) return;
+        const _maxUses = this.spellMaxUses(hero, spell);
+        if (_maxUses <= 1) return;
         const _usedCount = typeof this.spellsUsed[spell.id] === 'number' ? this.spellsUsed[spell.id] : 0;
-        if (_usedCount > 0 && _usedCount < spell.maxUsesPerTurn && (hero.cooldowns[spell.id] || 0) === 0) {
+        if (_usedCount > 0 && _usedCount < _maxUses && (hero.cooldowns[spell.id] || 0) === 0) {
           const _minCd = spell.cdMin ?? 1;
           hero.cooldowns[spell.id] = Math.max(_minCd, spell.cooldown - (hero.cdReduction || 0));
         }
@@ -1021,10 +1064,14 @@ export class GameState {
     } else if (hero) {
       hero.zoneAtEndOfTurn = null;
     }
+    // Nova R (Éclipse) : zone à gold de la lane désactivée → aucun or pour ce tour
+    if (hero && hero.zoneAtEndOfTurn && this._novaLaneDisabled(hero.zoneAtEndOfTurn.id)) hero.zoneAtEndOfTurn = null;
 
     // Zone de soin (1.4.0, efficacité décroissante 1.5.0) — si le héros finit son tour dans une zone de soin de SON équipe :
     // 30 % des HP manquants au tour global 1, −1 point par tour global, jusqu'à 0 % (healZonePct).
-    const _healZone = hero && hero.isAlive ? healZoneAt(hero.position) : null;
+    // Désactivée par l'Éclipse de Nova (soin, mana et Anneau Magique).
+    let _healZone = hero && hero.isAlive ? healZoneAt(hero.position) : null;
+    if (_healZone && this._novaLaneDisabled(_healZone.zoneId)) _healZone = null;
     const _healPct = healZonePct(this.globalTurn);
     if (_healZone && _healZone.playerIdx === hero.playerIdx && _healPct > 0) {
       const missing = hero.maxHP - hero.currentHP;
@@ -1359,6 +1406,17 @@ export class GameState {
       if (bz.turnsLeft <= 0) { this.addLog('💥 Zone de bombardement expirée'); return false; }
       return true;
     });
+
+    // Passif de Nova : tous les 2 tours globaux (début des tours 3, 5, 7…), les portails rouge et
+    // bleu échangent leurs couleurs (= leurs positions)
+    if (this.globalTurn % 2 === 1) {
+      for (const n of this._novaHeroes()) {
+        if (!n.novaPortals) continue;
+        const { red, blue } = n.novaPortals;
+        n.novaPortals = { red: blue, blue: red };
+        this.addLog(`${n.name} — les portails échangent leurs couleurs`);
+      }
+    }
 
     // Murs de haine — décompte
     this.hateWalls.forEach(w => w.turnsLeft--);
@@ -1746,6 +1804,7 @@ export class GameState {
       if (ex >= 0 && ex < MAP_SIZE && ey >= 0 && ey < MAP_SIZE) _block[ey * MAP_SIZE + ex] = 2;
     }
     if (from === this.currentHero?.position) this._markUltimateGlyphCage();
+    if (trapHero) this._markNovaWalls(trapHero);
     const target = to.y * MAP_SIZE + to.x;
     let found = -1;
     this._dial(from.y * MAP_SIZE + from.x, _INF, ghost, null, (i, c) => {
@@ -1762,6 +1821,7 @@ export class GameState {
     const ghost = !!(hero.items.includes('danse_des_morts'));
     this._markHeroBlocks();
     this._markUltimateGlyphCage();
+    this._markNovaWalls(hero);
     this._markTrapCorners(blockTraps ? hero : null);
     let noExpand = null;
     if (blockTraps) {
@@ -1842,8 +1902,10 @@ export class GameState {
       const empowered     = attacker.empoweredAttack;
       const hadSpellBonus = wasEmpowered || bonusFlat > 0;
       if (wasEmpowered) attacker.empoweredAttack = null;
-      const armorPen = (attacker.items.includes('dague_destructrice') ? 2.8 : 0) + (attacker.items.includes('lame_tueuse_boucliers') ? 4.5 : 0) + (attacker.items.includes('lame_du_ninja') ? 4.5 : 0) + (attacker.items.includes('anneau_divin') ? 4.5 : 0) + (attacker.items.includes('revolver_d_or') ? 4.5 : 0) + (attacker.items.includes('lame_de_nargoth') ? 4.5 : 0) + (attacker.items.includes('bottes_assassin') ? 3 : 0);
+      const armorPen = this._armorPenFlat(attacker);
       const armorPenPct = (attacker.items.includes('arc_perforant_anges') || attacker.items.includes('arc_des_morts')) ? 35 : attacker.items.includes('arc_percant') ? 20 : 0;
+      // Famille Lame Bleue : 1 déclenchement par tour (toutes les cibles de cette attaque en profitent)
+      const bladeOk = targets.length > 0 && this._bladeProc(attacker, hadSpellBonus);
       targets.forEach(e => {
         const isCrit = (attacker.critChance || 0) > 0 && this.rng.next() * 100 < attacker.critChance;
         const _critMult = this._aaCritMult(attacker);
@@ -1880,24 +1942,24 @@ export class GameState {
             dmg += empBonus;
           }
         }
-        // Passif Lame Bleue : +22% si attaque boostée
-        const hasBlade = hadSpellBonus && attacker.items.includes('blue_blade');
+        // Passif Lame Bleue : +1,5×AD de base sur attaque renforcée (1 fois par tour, 1.6.0)
+        const hasBlade = bladeOk && attacker.items.includes('blue_blade');
         if (hasBlade) {
-          dmg += this._reduceDmg(Math.floor(attacker.ad * 0.5), 'physical', e, armorPen, 0, armorPenPct);
+          dmg += this._reduceDmg(Math.floor(this._baseAD(attacker) * 1.5), 'physical', e, armorPen, 0, armorPenPct);
         }
         if (empMagicalDmg > 0) {
           this._applyDamage(e, empMagicalDmg, attacker, 'magical');
           this.addLog(`${attacker.name} — Rock and Roll : +${empMagicalDmg} dégâts magiques${hasBlade ? ' (Lame Bleue)' : ''}`);
         }
-        // Passif Trinité Sacrée : +2×AD de base dégâts physiques sur attaque renforcée
-        if (hadSpellBonus && attacker.items.includes('holy_trinity') && e.isAlive) {
-          const _htDmg = this._reduceDmg(Math.floor(this._baseAD(attacker) * 2), 'physical', e, armorPen, 0, armorPenPct);
+        // Passif Trinité Sacrée : +3×AD de base dégâts physiques sur attaque renforcée (1.6.0)
+        if (bladeOk && attacker.items.includes('holy_trinity') && e.isAlive) {
+          const _htDmg = this._reduceDmg(Math.floor(this._baseAD(attacker) * 3), 'physical', e, armorPen, 0, armorPenPct);
           if (_htDmg > 0) { this._applyDamage(e, _htDmg, attacker, 'physical'); this.addLog(`${attacker.name} — Trinité Sacrée : +${_htDmg} dégâts physiques`); }
         }
-        // Passif Gantelet Refroidissant : +3×Armure% + 1×AD de base dégâts magiques sur attaque renforcée
-        if (hadSpellBonus && attacker.items.includes('gantelet_refroidissant') && e.isAlive) {
+        // Passif Gantelet Refroidissant : +3×Armure% + 2×AD de base dégâts magiques sur attaque renforcée (1.6.0)
+        if (bladeOk && attacker.items.includes('gantelet_refroidissant') && e.isAlive) {
           const _ganArmor = attacker.armor;
-          const _ganDmg = this._reduceDmg(Math.floor(_ganArmor * 3 + this._baseAD(attacker)), 'magical', e);
+          const _ganDmg = this._reduceDmg(Math.floor(_ganArmor * 3 + this._baseAD(attacker) * 2), 'magical', e);
           if (_ganDmg > 0) { this._applyDamage(e, _ganDmg, attacker, 'magical'); this.addLog(`${attacker.name} — Gantelet Refroidissant : +${_ganDmg} dégâts magiques`); }
         }
         // Passif Vigilance Sombre (Lame de Nargoth) : +10% si armure effective cible < 15
@@ -1913,7 +1975,7 @@ export class GameState {
         }
         this._applyHemorrhage(attacker, e);
         // Passif Gelure (Gantelet Refroidissant) : slow + zone si attaque boostée
-        if (hadSpellBonus && attacker.items.includes('gantelet_refroidissant') && e.isAlive) {
+        if (bladeOk && attacker.items.includes('gantelet_refroidissant') && e.isAlive) {
           this._applyGelure(attacker, e, dmg + empMagicalDmg);
         }
         // Passif Mana Renforçant (Épée de l'Ange)
@@ -1933,19 +1995,19 @@ export class GameState {
         }
         const tag = [isCrit ? 'CRITIQUE' : null, wasEmpowered ? 'renforcé' : null, bonusFlat > 0 ? 'Petit Bond' : null, hasBlade ? 'Lame Bleue' : null, hasMagicSword ? 'Épée Magique' : null, armorPen > 0 ? 'Létalité' : null].filter(Boolean).join(', ');
         this.addLog(`${attacker.name} → ${e.name}: −${dmg} HP${tag ? ` (${tag})` : ''}`);
-        // Passif Faux Bleue du Mal : +2×AD de base dégâts physiques sur attaque améliorée (mana : _onHitPerAttack)
-        if (hadSpellBonus && attacker.items.includes('faux_bleue_du_mal') && e.isAlive) {
-          const _fbBonus = this._reduceDmg(Math.floor(this._baseAD(attacker) * 2), 'physical', e, armorPen, 0, armorPenPct);
+        // Passif Faux Bleue du Mal : +3×AD de base dégâts physiques sur attaque améliorée (1.6.0 ; mana : _onHitPerAttack)
+        if (bladeOk && attacker.items.includes('faux_bleue_du_mal') && e.isAlive) {
+          const _fbBonus = this._reduceDmg(Math.floor(this._baseAD(attacker) * 3), 'physical', e, armorPen, 0, armorPenPct);
           if (_fbBonus > 0) { this._applyDamage(e, _fbBonus, attacker, 'physical'); this.addLog(`${attacker.name} — Faux Bleue : +${_fbBonus} dégâts physiques`); }
         }
-        // Passif Marteau Divin : attaque améliorée → dégâts + soin basés sur HP max cible
-        if (hadSpellBonus && attacker.items.includes('marteau_divin') && e.isAlive) {
+        // Passif Marteau Divin (1.6.0) : attaque améliorée → 3×AD de base dégâts physiques + soin basé sur les HP max de la cible
+        if (bladeOk && attacker.items.includes('marteau_divin') && e.isAlive) {
           const _mdMelee = attacker.po <= 1;
-          const _mdDmgRaw = Math.max(Math.floor(e.maxHP * (_mdMelee ? 0.10 : 0.07)), Math.floor(1.25 * attacker.ad));
-          this._applyDamage(e, _mdDmgRaw, attacker, 'raw');
+          const _mdDmg = this._reduceDmg(Math.floor(this._baseAD(attacker) * 3), 'physical', e, armorPen, 0, armorPenPct);
+          this._applyDamage(e, _mdDmg, attacker, 'physical');
           const _mdHeal = Math.max(Math.floor(e.maxHP * (_mdMelee ? 0.06 : 0.03)), Math.floor(0.5 * attacker.ad));
           attacker.currentHP = Math.min(attacker.maxHP, attacker.currentHP + _mdHeal);
-          this.addLog(`${attacker.name} — Marteau Divin : −${_mdDmgRaw} dégâts bruts, +${_mdHeal} HP`);
+          this.addLog(`${attacker.name} — Marteau Divin : −${_mdDmg} dégâts physiques, +${_mdHeal} HP`);
         }
         const _doubleOnHitL = attacker.items.includes('epee_double_feu');
         const _onHitPassesL = _doubleOnHitL ? 2 : 1;
@@ -1959,7 +2021,7 @@ export class GameState {
         // Passif Salena : 0.3×AP dégâts magiques bonus
         for (let _h = 0; _h < _onHitPassesL; _h++) {
           if (attacker.passive !== 'salena_passive' || !e.isAlive) break;
-          const salRaw = Math.floor(0.2 * this._effectiveAP(attacker));
+          const salRaw = Math.floor(20 + 0.3 * this._effectiveAP(attacker));   // 1.6.0 : 20 + 0,3 AP
           const salDmg = this._reduceDmg(salRaw, 'magical', e);
           if (salDmg > 0) { this._applyDamage(e, salDmg, attacker, 'magical'); this.addLog(`${attacker.name} — Passif : −${salDmg} dégâts magiques`); }
         }
@@ -2071,10 +2133,7 @@ export class GameState {
             attacker.currentHP = Math.min(attacker.maxHP, attacker.currentHP + _r3HL);
             this.movementLeft += 1; this.addLog(`${attacker.name} — Pied Léger : +${_r3HL} HP, +1 PM`); attacker.runeCd = 4;
           }
-          if (attacker.runeId === 'epees_en_cercle') {
-            if (attacker._r7Active[targetHero.instanceId]) { this._applyDamage(targetHero, 20, attacker, 'raw'); this.addLog(`${attacker.name} — Épées en Cercle : −20 dégâts bruts`); }
-            if (!(attacker.runeCd > 0) && !attacker._r7Active[targetHero.instanceId]) { attacker._r7Active[targetHero.instanceId] = true; attacker.runeCd = 2; }
-          }
+          if (attacker.runeId === 'epees_en_cercle') this._epeesEnCercle(attacker, targetHero);
           if (attacker.runeId === 'poing_de_destinee' && !attacker._r12FirstAaDone) {
             attacker._r12FirstAaDone = true;
             const _r12DmgL = Math.floor(attacker.maxHP * 0.015);
@@ -2098,7 +2157,7 @@ export class GameState {
     if (!beam) attacker.layiaBonusNextAttack = 0;
     const wasEmpowered  = !beam && !!attacker.empoweredAttack;
     const hadSpellBonus = !!beam || wasEmpowered || bonusFlat2 > 0;
-    const armorPen2 = (attacker.items.includes('dague_destructrice') ? 2.8 : 0) + (attacker.items.includes('lame_tueuse_boucliers') ? 4.5 : 0) + (attacker.items.includes('lame_du_ninja') ? 4.5 : 0) + (attacker.items.includes('anneau_divin') ? 4.5 : 0) + (attacker.items.includes('revolver_d_or') ? 4.5 : 0) + (attacker.items.includes('lame_de_nargoth') ? 4.5 : 0) + (attacker.items.includes('bottes_assassin') ? 3 : 0);
+    const armorPen2 = this._armorPenFlat(attacker);
     const armorPenPct2 = (attacker.items.includes('arc_perforant_anges') || attacker.items.includes('arc_des_morts')) ? 35 : attacker.items.includes('arc_percant') ? 20 : 0;
     const isCrit2 = !beam && (attacker.critChance || 0) > 0 && this.rng.next() * 100 < attacker.critChance;
     const _critMult2 = this._aaCritMult(attacker);
@@ -2184,10 +2243,12 @@ export class GameState {
       }
       attacker.empoweredAttack = null;
     }
-    // Passif Lame Bleue : +22% si attaque boostée
-    const hasBlade2 = hadSpellBonus && attacker.items.includes('blue_blade');
+    // Famille Lame Bleue : passifs d'attaque renforcée 1 fois par tour (1.6.0)
+    const bladeOk2 = this._bladeProc(attacker, hadSpellBonus);
+    // Passif Lame Bleue : +1,5×AD de base sur attaque renforcée (1.6.0, avant 0,5×AD)
+    const hasBlade2 = bladeOk2 && attacker.items.includes('blue_blade');
     if (hasBlade2) {
-      dmg += this._reduceDmg(Math.floor(attacker.ad * 0.5), 'physical', targetHero, armorPen2, 0, armorPenPct2);
+      dmg += this._reduceDmg(Math.floor(this._baseAD(attacker) * 1.5), 'physical', targetHero, armorPen2, 0, armorPenPct2);
     }
     // Passif Vigilance Sombre (Lame de Nargoth) : +10% si armure effective cible < 15
     if (attacker.items.includes('lame_de_nargoth') && Math.floor(targetHero.armor * (1 - 7 / 100)) < 15) dmg = Math.floor(dmg * 1.1);
@@ -2225,7 +2286,7 @@ export class GameState {
     }
     this._applyHemorrhage(attacker, targetHero);
     // Passif Gelure (Gantelet Refroidissant) : slow + zone si attaque boostée
-    if (hadSpellBonus && attacker.items.includes('gantelet_refroidissant') && targetHero.isAlive) {
+    if (bladeOk2 && attacker.items.includes('gantelet_refroidissant') && targetHero.isAlive) {
       this._applyGelure(attacker, targetHero, dmg + empMagicalDmg2);
     }
     // Passif Mana Renforçant (Épée de l'Ange)
@@ -2250,15 +2311,15 @@ export class GameState {
           // il garde le critique (inclus dans rawBase2).
         });
     }
-    // Passif Trinité Sacrée : +2×AD de base dégâts physiques sur attaque renforcée
-    if (hadSpellBonus && attacker.items.includes('holy_trinity') && targetHero.isAlive) {
-      const _htDmg2 = this._reduceDmg(Math.floor(this._baseAD(attacker) * 2), 'physical', targetHero, armorPen2, 0, armorPenPct2);
+    // Passif Trinité Sacrée : +3×AD de base dégâts physiques sur attaque renforcée (1.6.0)
+    if (bladeOk2 && attacker.items.includes('holy_trinity') && targetHero.isAlive) {
+      const _htDmg2 = this._reduceDmg(Math.floor(this._baseAD(attacker) * 3), 'physical', targetHero, armorPen2, 0, armorPenPct2);
       if (_htDmg2 > 0) { this._applyDamage(targetHero, _htDmg2, attacker, 'physical'); this.addLog(`${attacker.name} — Trinité Sacrée : +${_htDmg2} dégâts physiques`); }
     }
-    // Passif Gantelet Refroidissant : +3×Armure% + 1×AD de base dégâts magiques sur attaque renforcée
-    if (hadSpellBonus && attacker.items.includes('gantelet_refroidissant') && targetHero.isAlive) {
+    // Passif Gantelet Refroidissant : +3×Armure% + 2×AD de base dégâts magiques sur attaque renforcée (1.6.0)
+    if (bladeOk2 && attacker.items.includes('gantelet_refroidissant') && targetHero.isAlive) {
       const _ganArmor2 = attacker.armor;
-      const _ganDmg2 = this._reduceDmg(Math.floor(_ganArmor2 * 3 + this._baseAD(attacker)), 'magical', targetHero);
+      const _ganDmg2 = this._reduceDmg(Math.floor(_ganArmor2 * 3 + this._baseAD(attacker) * 2), 'magical', targetHero);
       if (_ganDmg2 > 0) { this._applyDamage(targetHero, _ganDmg2, attacker, 'magical'); this.addLog(`${attacker.name} — Gantelet Refroidissant : +${_ganDmg2} dégâts magiques`); }
     }
     // Passif Épée Magique : +0,75×AP dégâts magiques sur attaque renforcée
@@ -2266,22 +2327,23 @@ export class GameState {
       const _msDmg2 = this._reduceDmg(Math.floor(this._effectiveAP(attacker) * 0.75), 'magical', targetHero);
       if (_msDmg2 > 0) { this._applyDamage(targetHero, _msDmg2, attacker, 'magical'); this.addLog(`${attacker.name} — Épée Magique : +${_msDmg2} dégâts magiques`); }
     }
-    // Passif Faux Bleue du Mal : +2×AD de base dégâts physiques sur attaque améliorée (mana : _onHitPerAttack)
-    if (hadSpellBonus && attacker.items.includes('faux_bleue_du_mal') && targetHero.isAlive) {
-      const _fbBonus2 = this._reduceDmg(Math.floor(this._baseAD(attacker) * 2), 'physical', targetHero, armorPen2, 0, armorPenPct2);
+    // Passif Faux Bleue du Mal : +3×AD de base dégâts physiques sur attaque améliorée (1.6.0 ; mana : _onHitPerAttack)
+    if (bladeOk2 && attacker.items.includes('faux_bleue_du_mal') && targetHero.isAlive) {
+      const _fbBonus2 = this._reduceDmg(Math.floor(this._baseAD(attacker) * 3), 'physical', targetHero, armorPen2, 0, armorPenPct2);
       if (_fbBonus2 > 0) {
         this._applyDamage(targetHero, _fbBonus2, attacker, 'physical');
         this.addLog(`${attacker.name} — Faux Bleue : +${_fbBonus2} dégâts physiques`);
       }
     }
     // Passif Marteau Divin : attaque améliorée → dégâts + soin basés sur HP max cible
-    if (hadSpellBonus && attacker.items.includes('marteau_divin') && targetHero.isAlive) {
+    // (1.6.0) dégâts = 3×AD de base physiques (avant : 10 % / 7 % des HP max de la cible en bruts) ; soin inchangé
+    if (bladeOk2 && attacker.items.includes('marteau_divin') && targetHero.isAlive) {
       const _mdMelee2 = attacker.po <= 1;
-      const _mdDmgRaw2 = Math.max(Math.floor(targetHero.maxHP * (_mdMelee2 ? 0.10 : 0.07)), Math.floor(1.25 * attacker.ad));
-      this._applyDamage(targetHero, _mdDmgRaw2, attacker, 'raw');
+      const _mdDmg2 = this._reduceDmg(Math.floor(this._baseAD(attacker) * 3), 'physical', targetHero, armorPen2, 0, armorPenPct2);
+      this._applyDamage(targetHero, _mdDmg2, attacker, 'physical');
       const _mdHeal2 = Math.max(Math.floor(targetHero.maxHP * (_mdMelee2 ? 0.06 : 0.03)), Math.floor(0.5 * attacker.ad));
       attacker.currentHP = Math.min(attacker.maxHP, attacker.currentHP + _mdHeal2);
-      this.addLog(`${attacker.name} — Marteau Divin : −${_mdDmgRaw2} dégâts bruts, +${_mdHeal2} HP`);
+      this.addLog(`${attacker.name} — Marteau Divin : −${_mdDmg2} dégâts physiques, +${_mdHeal2} HP`);
     }
     // Passif Dague du Soldat : bouclier +25 par attaque de base (toutes distances)
     if (attacker.items.includes('soldier_dagger')) {
@@ -2308,7 +2370,7 @@ export class GameState {
     // Passif Salena : 0.3×AP dégâts magiques bonus
     for (let _h = 0; _h < _onHitPasses; _h++) {
       if (attacker.passive !== 'salena_passive' || !targetHero.isAlive) break;
-      const salRaw = Math.floor(0.2 * this._effectiveAP(attacker));
+      const salRaw = Math.floor(20 + 0.3 * this._effectiveAP(attacker));   // 1.6.0 : 20 + 0,3 AP
       const salDmg = this._reduceDmg(salRaw, 'magical', targetHero);
       if (salDmg > 0) { this._applyDamage(targetHero, salDmg, attacker, 'magical'); this.addLog(`${attacker.name} — Passif : −${salDmg} dégâts magiques`); }
     }
@@ -2392,23 +2454,15 @@ export class GameState {
           attacker.runeCd = 4;
         }
         // Rune 7 — Épées en Cercle
-        if (attacker.runeId === 'epees_en_cercle') {
-          if (attacker._r7Active[_rTgt.instanceId]) {
-            this._applyDamage(_rTgt, 20, attacker, 'raw');
-            this.addLog(`${attacker.name} — Épées en Cercle : −20 dégâts bruts`);
-          }
-          if (!(attacker.runeCd > 0) && !attacker._r7Active[_rTgt.instanceId]) {
-            attacker._r7Active[_rTgt.instanceId] = true;
-            attacker.runeCd = 2;
-          }
-        }
-        // Rune 12 — Poing de Destinée : 1ère AA du tour
+        if (attacker.runeId === 'epees_en_cercle') this._epeesEnCercle(attacker, _rTgt);
+        // Rune 12 — Poing de Destinée : 1ère AA du tour (1,5 % / +35 mêlée comme la description ;
+        // ce chemin gardait 2 % / +50 — corrigé en 1.6.0)
         if (attacker.runeId === 'poing_de_destinee' && !attacker._r12FirstAaDone) {
           attacker._r12FirstAaDone = true;
-          const _r12Dmg = Math.floor(attacker.maxHP * 0.02);
+          const _r12Dmg = Math.floor(attacker.maxHP * 0.015);
           this._applyDamage(_rTgt, _r12Dmg, attacker, 'physical');
           attacker.currentHP = Math.min(attacker.maxHP, attacker.currentHP + _r12Dmg);
-          const _r12Gain = attacker.po <= 1 ? 50 : 20;
+          const _r12Gain = attacker.po <= 1 ? 35 : 20;
           attacker.maxHP += _r12Gain; attacker.currentHP += _r12Gain;
           this.addLog(`${attacker.name} — Poing de Destinée : −${_r12Dmg} HP phys, +${_r12Dmg} HP, +${_r12Gain} HP max`);
         }
@@ -2438,6 +2492,58 @@ export class GameState {
     return HERO_TYPES[hero.id]?.ad ?? hero.ad;
   }
 
+  // Pénétration fixe (« ignore X % » de l'armure / de la RM, peut rendre la résistance négative).
+  // Une seule table pour toutes les attaques et tous les sorts (1.6.0 ; avant, Flèches de douleur
+  // de Faëna gardait d'anciennes valeurs et oubliait le Révolver d'Or).
+  _armorPenFlat(hero) {
+    let pen = 0;
+    for (const id of hero.items) pen += ARMOR_PEN_FLAT[id] || 0;
+    return pen;
+  }
+  _mrPenFlat(hero) {
+    let pen = 0;
+    for (const id of hero.items) pen += MR_PEN_FLAT[id] || 0;
+    return pen;
+  }
+
+  // Objets de la famille Lame Bleue (1.6.0) : leurs passifs d'attaque renforcée ne se
+  // déclenchent qu'une fois par tour. Renvoie true si l'attaque en cours peut les déclencher
+  // (et réserve le déclenchement du tour).
+  _bladeProc(attacker, hadSpellBonus) {
+    if (!hadSpellBonus || !attacker.items.some(id => BLUE_BLADE_FAMILY.has(id))) return false;
+    if (attacker._bladeProcTurn === this._turnId()) return false;
+    attacker._bladeProcTurn = this._turnId();
+    return true;
+  }
+  // Rune Épées en Cercle (1.6.0) : les 3 premières attaques de base du tour infligent 2 % des HP
+  // max de la cible en dégâts physiques supplémentaires si elle a au moins 500 HP max de plus que
+  // l'attaquant. Sans recharge. (Avant : +20 bruts après la 1re AA sur une cible, CD 2.)
+  _epeesEnCercle(attacker, target) {
+    if (attacker._r7TurnId !== this._turnId()) { attacker._r7TurnId = this._turnId(); attacker._r7Count = 0; }
+    if (attacker._r7Count >= 3) return;
+    attacker._r7Count++;
+    if (!target.isAlive || target.maxHP < attacker.maxHP + 500) return;
+    const dmg = this._reduceDmg(Math.floor(target.maxHP * 0.02), 'physical', target,
+      this._armorPenFlat(attacker), 0, (attacker.items.includes('arc_perforant_anges') || attacker.items.includes('arc_des_morts')) ? 35 : attacker.items.includes('arc_percant') ? 20 : 0);
+    if (dmg <= 0) return;
+    this._applyDamage(target, dmg, attacker, 'physical');
+    this.addLog(`${attacker.name} — Épées en Cercle : −${dmg} dégâts physiques`);
+  }
+
+  // Nombre de lancers autorisés par tour. Zaler Q (1.6.0) : 2 si la recharge, réduite par les
+  // objets, tombe sous 1 (recharge 3 − réduction < 1) — la recharge (minimum 1) part après le 2e.
+  spellMaxUses(hero, spell) {
+    if (spell.id === 'zaler_q') {
+      const livre = hero.items.filter(id => id === 'livre_incantations').length;
+      const red = (hero.cdReduction || 0) - Math.max(0, livre - 1);
+      return spell.cooldown - red < 1 ? 2 : 1;
+    }
+    return spell.maxUsesPerTurn || 1;
+  }
+
+  // Identifiant du tour de héros en cours (tour global + rang du héros dans ce tour)
+  _turnId() { return this.globalTurn * 10 + this.heroTurnIndex; }
+
   // ── Zaler ────────────────────────────────────────────────────
   // Cases de la zone magnétique : ZALER_ZONE_SIZE × ZALER_ZONE_SIZE (6×6) à partir du coin (x0, y0).
   _inZalerZone(z, pos) {
@@ -2457,6 +2563,163 @@ export class GameState {
     if ((caster.cooldowns.zaler_r || 0) > 0) {
       caster.cooldowns.zaler_r--;
       this.addLog(`${caster.name} — Passif : recharge de Magnetic Zone −1 (${caster.cooldowns.zaler_r})`);
+    }
+  }
+
+  // ── Nova ─────────────────────────────────────────────────────
+  // Tout l'état est sur le héros (clone, hash et partie en ligne automatiques) ; les effets
+  // disparaissent avec Nova (seuls les Nova vivants comptent).
+  _novaHeroes() {
+    const out = [];
+    for (const p of this.players) for (const h of p.heroes) if (h.isAlive && h.passive === 'nova_passive') out.push(h);
+    return out;
+  }
+
+  // Portails au départ : deux cases libres distinctes tirées au hasard à ≤ 10 cases du spawn
+  _novaPlacePortals(nova) {
+    const s = nova.position;
+    const cands = [];
+    for (let x = 0; x < MAP_SIZE; x++) for (let y = 0; y < MAP_SIZE; y++) {
+      if (isWall(x, y) || this.getHeroAt(x, y)) continue;
+      if (Math.abs(x - s.x) + Math.abs(y - s.y) <= NOVA_PORTAL_SPAWN_DIST) cands.push({ x, y });
+    }
+    const red = cands.splice(Math.floor(this.rng.next() * cands.length), 1)[0];
+    const blue = cands[Math.floor(this.rng.next() * cands.length)];
+    nova.novaPortals = { red, blue };
+  }
+
+  // Lane d'une case : zone à gold (N/C/S) ou zone de soin de cette lane ; null ailleurs
+  _novaLaneAt(pos) {
+    if (!pos) return null;
+    const z = ZONES.find(zz => inZone(zz, pos));
+    if (z) return z.id;
+    const hz = healZoneAt(pos);
+    return hz ? hz.zoneId : null;
+  }
+
+  // Cases d'une lane : zone à gold + zones de soin des deux camps
+  _novaLaneCells(zoneId) {
+    const z = ZONES.find(zz => zz.id === zoneId);
+    return [...(z ? z.cells : []), ...HEAL_ZONES.filter(h => h.zoneId === zoneId).flatMap(h => h.cells)];
+  }
+
+  _novaLaneDisabled(zoneId) {
+    return !!zoneId && this._novaHeroes().some(n => n.novaUlt && n.novaUlt.zoneId === zoneId);
+  }
+
+  // La cible subit-elle l'amplification magique de l'Éclipse (ennemie d'un Nova dont l'ultime
+  // couvre la lane où elle se trouve) ?
+  _novaMagicAmp(target) {
+    if (!target?.position) return false;
+    let lane;
+    for (const n of this._novaHeroes()) {
+      if (!n.novaUlt || n.playerIdx === target.playerIdx) continue;
+      if ((lane ??= this._novaLaneAt(target.position)) === n.novaUlt.zoneId) return true;
+    }
+    return false;
+  }
+
+  // Case (x, y) bloquée par un Mur Astral ennemi pour un héros de l'équipe playerIdx ?
+  _novaWallBlocks(x, y, playerIdx) {
+    for (const p of this.players) for (const n of p.heroes) {
+      if (!n.isAlive || n.playerIdx === playerIdx || !n.novaWalls?.length) continue;
+      for (const w of n.novaWalls) for (const c of w.cells) if (c.x === x && c.y === y) return true;
+    }
+    return false;
+  }
+
+  // Recherche de chemin : les Murs Astraux ennemis de `hero` deviennent infranchissables
+  _markNovaWalls(hero) {
+    if (!hero) return;
+    for (const p of this.players) for (const n of p.heroes) {
+      if (!n.isAlive || n.playerIdx === hero.playerIdx || !n.novaWalls?.length) continue;
+      for (const w of n.novaWalls) for (const c of w.cells) _block[c.y * MAP_SIZE + c.x] = 2;
+    }
+  }
+
+  // Cases du Mur Astral visé en (tx, ty) : 3 cases perpendiculaires à la direction du lancer
+  _novaWallCells(caster, tx, ty, width) {
+    const dx = tx - caster.position.x, dy = ty - caster.position.y;
+    const perpDx = dy !== 0 ? 1 : 0, perpDy = dx !== 0 ? 1 : 0;
+    const half = Math.floor(width / 2), cells = [];
+    for (let off = -half; off <= half; off++) {
+      const wx = tx + perpDx * off, wy = ty + perpDy * off;
+      if (wx >= 0 && wx < MAP_SIZE && wy >= 0 && wy < MAP_SIZE && !isWall(wx, wy)) cells.push({ x: wx, y: wy });
+    }
+    return cells;
+  }
+
+  // Q : couleur du portail déplacé ce tour (tour global impair → bleu, pair → rouge)
+  novaQColor() { return this.globalTurn % 2 === 1 ? 'blue' : 'red'; }
+
+  // Portail (de n'importe quel Nova vivant) sur la case : { nova, color } ou null
+  _novaPortalAt(x, y) {
+    for (const n of this._novaHeroes()) {
+      const P = n.novaPortals;
+      if (!P) continue;
+      if (P.red.x === x && P.red.y === y) return { nova: n, color: 'red' };
+      if (P.blue.x === x && P.blue.y === y) return { nova: n, color: 'blue' };
+    }
+    return null;
+  }
+
+  // Un héros (allié comme ennemi) qui arrive sur un portail est transporté sur l'autre, s'il est
+  // libre. Pas d'enchaînement : l'arrivée sur l'autre portail ne renvoie pas au premier.
+  _novaCheckPortal(hero) {
+    if (this._novaTeleporting) return;
+    const at = this._novaPortalAt(hero.position.x, hero.position.y);
+    if (!at) return;
+    const dest = at.nova.novaPortals[at.color === 'red' ? 'blue' : 'red'];
+    const occupant = this.getHeroAt(dest.x, dest.y);
+    if (occupant) { this.addLog(`${hero.name} — portail de ${at.nova.name} : sortie occupée`); return; }
+    hero.position = { x: dest.x, y: dest.y };
+    this.addLog(`${hero.name} emprunte un portail de ${at.nova.name} → (${dest.x},${dest.y})`);
+    this._novaTeleporting = true;
+    try {
+      if (hero.roleId === 'roam') this._checkBrownCollection(hero);
+      this._checkPibotBattery(hero);
+      this._checkSylviaTree(hero);
+      this._checkTrap(hero);
+      if (hero.isAlive) this._checkBombZone(hero);
+    } finally {
+      this._novaTeleporting = false;
+    }
+  }
+
+  // Début du tour de chaque héros : portail rouge (≤ 5 cases) → 0,6 AP de Nova en dégâts magiques
+  // à un ennemi / en soin à un allié ; portail bleu → −2 PM à un ennemi à ≤ 3 cases, +2 PM à un
+  // allié à ≤ 5 cases, pour ce tour.
+  _novaPortalTurnStart(hero) {
+    if (!hero.position) return;
+    for (const n of this._novaHeroes()) {
+      const P = n.novaPortals;
+      if (!P || !hero.isAlive) continue;
+      const ally = n.playerIdx === hero.playerIdx;
+      if (this._manhattan(hero.position, P.red) <= NOVA_PORTAL_RANGE) {
+        const amount = Math.floor(this._effectiveAP(n) * NOVA_PORTAL_AP_RATIO);
+        if (ally) {
+          const healFactor = hero.hemorrhageTurns > 0 ? 0.5 : 1;
+          const heal = Math.min(hero.maxHP - hero.currentHP, Math.floor(amount * healFactor * (1 + (hero.healEfficiency || 0) / 100)));
+          if (heal > 0) {
+            hero.currentHP += heal;
+            this.stats.addHeal(n.id, heal);
+            this.addLog(`${hero.name} — portail rouge de ${n.name} : +${heal} HP`);
+          }
+        } else if (amount > 0) {
+          const dmg = this._reduceDmg(amount, 'magical', hero);
+          this._applyDamage(hero, dmg, n, 'magical');
+          this.addLog(`${hero.name} — portail rouge de ${n.name} : −${dmg} dégâts magiques`);
+        }
+      }
+      if (!hero.isAlive) return;
+      const dBlue = this._manhattan(hero.position, P.blue);
+      if (ally && dBlue <= NOVA_PORTAL_RANGE) {
+        this.movementLeft += NOVA_PORTAL_PM;
+        this.addLog(`${hero.name} — portail bleu de ${n.name} : +${NOVA_PORTAL_PM} PM ce tour`);
+      } else if (!ally && dBlue <= NOVA_BLUE_SLOW_RANGE) {
+        this.movementLeft = Math.max(0, this.movementLeft - NOVA_PORTAL_PM);
+        this.addLog(`${hero.name} — portail bleu de ${n.name} : ralenti (−${NOVA_PORTAL_PM} PM ce tour)`);
+      }
     }
   }
 
@@ -2526,7 +2789,7 @@ export class GameState {
     if (spell.autoCast) { this.addLog(`${spell.name} se déclenche automatiquement`); return false; }
 
     const _usedCount = typeof this.spellsUsed[spell.id] === 'number' ? this.spellsUsed[spell.id] : (this.spellsUsed[spell.id] ? 999 : 0);
-    if (_usedCount >= (spell.maxUsesPerTurn || 1)) { this.addLog(`${spell.name} déjà utilisé !`); return false; }
+    if (_usedCount >= this.spellMaxUses(caster, spell)) { this.addLog(`${spell.name} déjà utilisé !`); return false; }
     // Hornet Q — Lance Soyeuse : peut être relancée immédiatement si une cible est marquée
     if (spell.id === 'hornet_q') {
       const targetHero = target?.hero;
@@ -2867,6 +3130,39 @@ export class GameState {
         this.addLog(`${caster.name} → ${spell.name} : zone magnétique ${ZALER_ZONE_SIZE}×${ZALER_ZONE_SIZE} créée (2 tours)`);
         break;
       }
+      case 'nova_q': {
+        // Nova Q : déplace le portail de la couleur du tour sur une case libre (portée vérifiée plus haut)
+        const { x: qx, y: qy } = target || {};
+        const P = caster.novaPortals;
+        if (!P || qx === undefined) { success = false; break; }
+        const color = this.novaQColor(), other = P[color === 'red' ? 'blue' : 'red'];
+        if (isWall(qx, qy) || this.getHeroAt(qx, qy) || (other.x === qx && other.y === qy)) {
+          this.addLog('Case invalide !'); success = false; break;
+        }
+        caster.novaPortals = { ...P, [color]: { x: qx, y: qy } };
+        this.addLog(`${caster.name} → ${spell.name} : portail ${color === 'red' ? 'rouge' : 'bleu'} déplacé en (${qx},${qy})`);
+        break;
+      }
+      case 'nova_wall': {
+        const { x: nwx, y: nwy } = target || {};
+        const nwdx = nwx - caster.position.x, nwdy = nwy - caster.position.y;
+        if ((nwdx !== 0 && nwdy !== 0) || (nwdx === 0 && nwdy === 0)) {
+          this.addLog('Direction orthogonale requise !'); success = false; break;
+        }
+        const nwCells = this._novaWallCells(caster, nwx, nwy, spell.wallWidth || 3);
+        if (!nwCells.length) { this.addLog('Aucune case disponible pour le mur !'); success = false; break; }
+        caster.novaWalls = [...caster.novaWalls, { cells: nwCells, turnsLeft: NOVA_WALL_TURNS }];
+        this.addLog(`${caster.name} → ${spell.name} : mur posé (${nwCells.length} cases, ${NOVA_WALL_TURNS} tours)`);
+        break;
+      }
+      case 'nova_r': {
+        // Nova R : la case visée choisit la lane (zone à gold ou zone de soin), portée infinie
+        const lane = this._novaLaneAt(target);
+        if (!lane) { this.addLog('Choisis une zone à gold ou une zone de soin !'); success = false; break; }
+        caster.novaUlt = { zoneId: lane, turnsLeft: NOVA_ULT_TURNS };
+        this.addLog(`${caster.name} → ${spell.name} : ${ZONES.find(z => z.id === lane).name} désactivée (${NOVA_ULT_TURNS} tours)`);
+        break;
+      }
       case 'push_enemy': {
         const pushEnemy = target?.hero;
         if (!pushEnemy || pushEnemy.playerIdx === caster.playerIdx) { success = false; break; }
@@ -3184,7 +3480,7 @@ export class GameState {
         const frCritChance  = caster.critChance || 0;
         const frIsCrit      = frCritChance > 0 && this.rng.next() * 100 < frCritChance;
         const frCritMult    = (caster.items.includes('lame_d_infini') ? 3.75 : 2.0) + this._faenaCritBonus(caster);
-        const armorPenFr    = (caster.items.includes('dague_destructrice') ? 5 : 0) + (caster.items.includes('lame_tueuse_boucliers') ? 7 : 0) + (caster.items.includes('lame_du_ninja') ? 7 : 0) + (caster.items.includes('anneau_divin') ? 7 : 0) + (caster.items.includes('lame_de_nargoth') ? 7 : 0) + (caster.items.includes('bottes_assassin') ? 5 : 0);
+        const armorPenFr    = this._armorPenFlat(caster);
         const armorPenPctFr = (caster.items.includes('arc_perforant_anges') || caster.items.includes('arc_des_morts')) ? 35 : caster.items.includes('arc_percant') ? 20 : 0;
         frHit.forEach(e => {
           const baseRaw = spell.baseDamage + spell.adRatio * caster.ad + frCritChance;
@@ -3961,6 +4257,8 @@ export class GameState {
         this.addLog(`${caster.name} → ${spell.name} : échange de position avec un loup !`);
         this._checkTrap(caster);
         this._checkBrownCollection(caster);
+        // Le loup arrive à l'ancienne place de Noyala : il explose s'il y a des ennemis à côté
+        this._wolfBite(wolf);
         break;
       }
       case 'sylvia_q': {
@@ -4150,10 +4448,10 @@ export class GameState {
             // Premier lancement : pas de CD, juste la marque
             caster.cooldowns[spell.id] = 0;
           }
-        } else if ((spell.maxUsesPerTurn || 1) > 1) {
+        } else if (this.spellMaxUses(caster, spell) > 1) {
           // Multi-activation : CD seulement au dernier lancer, 0 entre les lancers
           const _usedNow = typeof this.spellsUsed[spell.id] === 'number' ? this.spellsUsed[spell.id] : 0;
-          caster.cooldowns[spell.id] = (_usedNow + 1 >= spell.maxUsesPerTurn) ? _cd : 0;
+          caster.cooldowns[spell.id] = (_usedNow + 1 >= this.spellMaxUses(caster, spell)) ? _cd : 0;
         } else {
           caster.cooldowns[spell.id] = _cd;
         }
@@ -4162,7 +4460,7 @@ export class GameState {
       }
       // Suivi des utilisations (maxUsesPerTurn ou boolean classique) — ignoré si passif Skjer a reset
       if (!_skjerReset) {
-        if (spell.maxUsesPerTurn) {
+        if (spell.maxUsesPerTurn || this.spellMaxUses(caster, spell) > 1) {
           this.spellsUsed[spell.id] = (typeof this.spellsUsed[spell.id] === 'number' ? this.spellsUsed[spell.id] : 0) + 1;
         } else {
           this.spellsUsed[spell.id] = true;
@@ -4198,10 +4496,10 @@ export class GameState {
           this.addLog(`${caster.name} — Fléau du Chevalier Bleu : +1 PM, +2 attaques ce tour`);
         }
       }
-      // Passif Chronos : +50 PO par sort lancé
+      // Passif Chronos : +120 PO par sort lancé (50 avant la 1.6.0)
       if (caster.passive === 'chronos_passive') {
-        this._giveGold(caster, 50);
-        this.addLog(`${caster.name} — Passif : +50 PO`);
+        this._giveGold(caster, 120);
+        this.addLog(`${caster.name} — Passif : +120 PO`);
       }
       // Passive : Larme de Mana / Sceptre / Épée — +manaOnSpell maxMana par sort (plafonné)
       if (caster.manaOnSpell > 0 && caster.manaOnSpellGained < caster.manaOnSpellMax) {
@@ -4408,6 +4706,24 @@ export class GameState {
       }
       case 'zaler_r':
         return { heroes: [], heroesOutOfRange: [], cells: _rangeCells() };
+      case 'nova_q': {
+        const P = hero.novaPortals;
+        if (!P) return { heroes: [], heroesOutOfRange: [], cells: [] };
+        const other = P[this.novaQColor() === 'red' ? 'blue' : 'red'];
+        return { heroes: [], heroesOutOfRange: [], cells: _rangeCells().filter(c =>
+          !this.getHeroAt(c.x, c.y) && !(c.x === other.x && c.y === other.y)) };
+      }
+      case 'nova_wall': {
+        const cells = [];
+        for (const { dx, dy } of [{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}])
+          for (let step = 1; step <= effRange; step++) {
+            const x = hero.position.x + dx * step, y = hero.position.y + dy * step;
+            if (x >= 0 && x < MAP_SIZE && y >= 0 && y < MAP_SIZE && !isWall(x, y)) cells.push({ x, y });
+          }
+        return { heroes: [], heroesOutOfRange: [], cells };
+      }
+      case 'nova_r':
+        return { heroes: [], heroesOutOfRange: [], cells: ['N', 'C', 'S'].flatMap(id => this._novaLaneCells(id)) };
       case 'trap':
         return { heroes: [], heroesOutOfRange: [], cells: _rangeCells().filter(c => !this.getHeroAt(c.x, c.y) && !this.traps.some(t => t.x === c.x && t.y === c.y)) };
       case 'line_zone': {
@@ -4700,8 +5016,8 @@ export class GameState {
       const _aDivIdx = caster.spells.findIndex(s => s.id === spell.id);
       if (_aDivIdx === 2) raw = Math.floor(raw * 1.15);
     }
-    const armorPen    = (caster.items.includes('dague_destructrice') ? 2.8 : 0) + (caster.items.includes('lame_tueuse_boucliers') ? 4.5 : 0) + (caster.items.includes('lame_du_ninja') ? 4.5 : 0) + (caster.items.includes('anneau_divin') ? 4.5 : 0) + (caster.items.includes('revolver_d_or') ? 4.5 : 0) + (caster.items.includes('lame_de_nargoth') ? 4.5 : 0) + (caster.items.includes('bottes_assassin') ? 3 : 0);
-    const mrPen       = (caster.items.includes('sorcerer_boots') ? 3 : 0) + (caster.items.includes('furie_magique') ? 7 : 0);
+    const armorPen    = this._armorPenFlat(caster);
+    const mrPen       = this._mrPenFlat(caster);
     const armorPenPct = (caster.items.includes('arc_perforant_anges') || caster.items.includes('arc_des_morts')) ? 35 : caster.items.includes('arc_percant') ? 20 : 0;
     const _hasBaton   = caster.items.includes('baton_des_abysses');
     const _hasCristal = caster.items.includes('cristal_de_vide');
@@ -4741,9 +5057,10 @@ export class GameState {
   }
 
   // Lame du Diable (patch 1.3) : 0,5 % des HP max de la cible par tour global écoulé,
-  // plafonné à 9 % au corps à corps (atteint au tour 18) et 7 % à distance (tour 14).
+  // plafonné à 6 % au corps à corps (atteint au tour 12) et 4 % à distance (tour 8) depuis la 1.6.0
+  // (avant : 9 % / 7 %).
   _diablePct(melee) {
-    return Math.min(melee ? 0.09 : 0.07, 0.005 * this.globalTurn);
+    return Math.min(melee ? 0.06 : 0.04, 0.005 * this.globalTurn);
   }
 
   // Rune Attaque Rapide (patch 1.3) : 3 AA sur la même cible en 3 tours ou moins → +12 % de
@@ -5065,6 +5382,11 @@ export class GameState {
     // Passif Decigeno : multiplicateur de dégâts
     if (attacker?.decigenoDmgPct) {
       damage = Math.floor(damage * (1 + attacker.decigenoDmgPct / 100));
+    }
+    // Nova R (Éclipse) : +30 % de dégâts magiques subis par les ennemis de Nova dans la zone choisie
+    // (zone à gold + zones de soin de la lane), quelle que soit la source des dégâts
+    if (dmgType === 'magical' && damage > 0 && this._novaMagicAmp(target)) {
+      damage = Math.floor(damage * (1 + NOVA_ULT_MAGIC_AMP));
     }
     // Passif Masque de Larme : +2 % de dégâts par tour passé en combat (max 10 %)
     if ((attacker?.masqueStacks || 0) > 0 && attacker.items.includes('masque_de_larme')
@@ -5470,6 +5792,8 @@ export class GameState {
       if (isWall(x, y)) return false;
       if (blockHeroes && this.getHeroAt(x, y)) return false;
       if (_hateWalls.some(w => w.cells.some(c => c.x === x && c.y === y))) return false;
+      // Mur Astral (Nova) : un mur normal pour l'équipe adverse, transparent pour ses alliés
+      if (_viewer && this._novaWallBlocks(x, y, _viewer.playerIdx)) return false;
     }
   }
 
@@ -5592,6 +5916,10 @@ export class GameState {
     }
     // Glyphe de Douleur : déclenchement à l'entrée (appelé ici pour couvrir tous les déplacements)
     if (hero.isAlive) this._checkGlyph(hero, pathSteps);
+    // Loups de Noyala ennemis : arriver à côté d'un loup (ou sur sa case) le fait exploser
+    if (hero.isAlive) this._checkWolvesNear(hero);
+    // Portails de Nova : arriver sur un portail mène à l'autre (appelé ici pour tous les déplacements)
+    if (hero.isAlive && hero.position) this._novaCheckPortal(hero);
   }
 
   _feninoRCheckAdjacent(hero) {
@@ -5670,24 +5998,43 @@ export class GameState {
     }
 
     // Adjacent à un ennemi → attaque et meurt
-    const _wDirs = [{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}];
-    const adjacentEnemies = this._getEnemies(wolf.playerIdx).filter(e =>
-      e.isAlive && e.position && _wDirs.some(d => e.position.x === wolf.x + d.dx && e.position.y === wolf.y + d.dy)
-    );
-    if (adjacentEnemies.length > 0 && noyala) {
-      adjacentEnemies.forEach(e => {
-        const raw = Math.floor(wolf.baseDamage + noyala.ad * wolf.adRatio);
-        const dmg = this._reduceDmg(raw, 'physical', e);
-        this._applyDamage(e, dmg, noyala, 'physical');
-        this.addLog(`Loup de ${noyala.name} attaque ${e.name} : −${dmg} HP et meurt !`);
-      });
-      const idx = this.noyalaWolves.indexOf(wolf);
-      if (idx !== -1) this.noyalaWolves.splice(idx, 1);
-      this._checkGameOver();
-    }
+    this._wolfBite(wolf);
 
     if (this.ui) this.ui.refresh();
     return true;
+  }
+
+  // Loup adjacent (orthogonalement) à un ou plusieurs ennemis — ou sur la même case qu'un
+  // ennemi : il les attaque tous (50 + 1×AD de Noyala, physiques) et meurt. Renvoie true s'il a
+  // explosé. Appelé quand le loup se déplace, après l'échange de Loup et Moi (2026-12-07) et
+  // quand un ennemi arrive à côté du loup ou sur sa case (_checkTrap → _checkWolvesNear).
+  _wolfBite(wolf) {
+    const noyala = this._findWolfOwner(wolf);
+    if (!noyala || !this.noyalaWolves.includes(wolf)) return false;
+    const adjacentEnemies = this._getEnemies(wolf.playerIdx).filter(e =>
+      e.isAlive && e.position && Math.abs(e.position.x - wolf.x) + Math.abs(e.position.y - wolf.y) <= 1
+    );
+    if (!adjacentEnemies.length) return false;
+    // retiré AVANT les dégâts : une mort en chaîne (fin de tour, nouveau tour) ne le refait pas mordre
+    this.noyalaWolves.splice(this.noyalaWolves.indexOf(wolf), 1);
+    adjacentEnemies.forEach(e => {
+      if (!e.isAlive) return;
+      const raw = Math.floor(wolf.baseDamage + noyala.ad * wolf.adRatio);
+      const dmg = this._reduceDmg(raw, 'physical', e);
+      this._applyDamage(e, dmg, noyala, 'physical');
+      this.addLog(`Loup de ${noyala.name} attaque ${e.name} : −${dmg} HP et meurt !`);
+    });
+    this._checkGameOver();
+    if (this.ui) this.ui.refresh();
+    return true;
+  }
+
+  // Un héros vient d'arriver sur une case : les loups ennemis à côté (ou sur sa case) explosent
+  _checkWolvesNear(hero) {
+    if (!hero?.position || !this.noyalaWolves.length) return;
+    const near = this.noyalaWolves.filter(w => w.playerIdx !== hero.playerIdx &&
+      Math.abs(w.x - hero.position.x) + Math.abs(w.y - hero.position.y) <= 1);
+    for (const w of near) this._wolfBite(w);
   }
 
   // Réécrite en expansion Dijkstra à SOURCE UNIQUE (comme getReachableCells pour un héros),

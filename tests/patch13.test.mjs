@@ -91,13 +91,13 @@ test('Shallah — Glyphe de Douleur : dégâts par PM dépensé dans la glyphe, 
   assert.equal(g.glyphs.filter(gl => gl.type === 'pain').length, 1, 'la glyphe reste en place');
 });
 
-test('Shallah — Glyphe Ultime : ennemi enfermé 2 tours + 20 + 0,4 AP magiques par tour', () => {
+test('Shallah — Glyphe Ultime : ennemi enfermé 2 tours + 35 + 0,4 AP (1.6.0) magiques par tour', () => {
   const { g, H } = setup();
   const shallah = H('mage_3'), foe = H('solo_4');
   const c = openCells(g, [...rowOffsets(-5, 5), ...diamondOffsets(0, 3)]);
   shallah.ap = 100;
   const spell = shallah.spells.find(s => s.id === 'shallah_r');
-  assert.equal(spell.baseDamage, 20);
+  assert.equal(spell.baseDamage, 35);
   assert.equal(spell.apRatio, 0.4);
   // Glyphe posée pendant le tour de Shallah (comme un vrai lancer)
   advanceTo(g, shallah);
@@ -107,7 +107,7 @@ test('Shallah — Glyphe Ultime : ennemi enfermé 2 tours + 20 + 0,4 AP magiques
   const inside = (x, y) => Math.abs(x - c.x) + Math.abs(y - c.y) <= 2;
 
   // Dégâts au début du tour de l'ennemi enfermé, 2 fois, puis la glyphe expire
-  const expected = g._reduceDmg(Math.floor(20 + g._effectiveAP(shallah) * 0.4), 'magical', foe);
+  const expected = g._reduceDmg(Math.floor(35 + g._effectiveAP(shallah) * 0.4), 'magical', foe);
   let hits = 0;
   for (let round = 0; round < 3; round++) {
     g.endHeroTurn();
@@ -169,12 +169,12 @@ test('Gabriel — Parole Divine immobilise tous les ennemis de la zone', () => {
   assert.ok(a.rootTurns > 0 && b.rootTurns > 0);
 });
 
-test('Lame du Diable : 0,5 % par tour, plafonds 9 % (CàC, tour 18) et 7 % (distance, tour 14)', () => {
+test('Lame du Diable : 0,5 % par tour, plafonds 6 % (CàC, tour 12) et 4 % (distance, tour 8) — 1.6.0', () => {
   const { g } = setup();
   g.globalTurn = 4;  assert.equal(g._diablePct(true), 0.02);
-  g.globalTurn = 14; assert.equal(g._diablePct(false), 0.07);
-  g.globalTurn = 18; assert.ok(Math.abs(g._diablePct(true) - 0.09) < 1e-12);
-  g.globalTurn = 40; assert.equal(g._diablePct(true), 0.09); assert.equal(g._diablePct(false), 0.07);
+  g.globalTurn = 8;  assert.equal(g._diablePct(false), 0.04);
+  g.globalTurn = 12; assert.ok(Math.abs(g._diablePct(true) - 0.06) < 1e-12);
+  g.globalTurn = 40; assert.equal(g._diablePct(true), 0.06); assert.equal(g._diablePct(false), 0.04);
 });
 
 test('Lames Navitiennes : −1 CD par AA, au plus 3 fois par tour', () => {

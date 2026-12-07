@@ -13,7 +13,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
 
   Object.assign(ko.exact, {
     // ── Menu principal ──
-    'ver. Alpha 1.5.1 · Patch du 6 Décembre 2026': 'ver. Alpha 1.5.1 · 2026년 12월 6일 패치',
+    'ver. Alpha 1.6.0 · Patch du 7 Décembre 2026': 'ver. Alpha 1.6.0 · 2026년 12월 7일 패치',
     '⚔ Draft (Local)': '⚔ 드래프트 (로컬)',
     '🌐 Jouer en ligne': '🌐 온라인 플레이',
     '📋 Infos Générales': '📋 게임 정보',
@@ -255,7 +255,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'Soif de Sang — Vadro possède 50% de vol de vie (cumule avec les items).': '피의 갈증 — 바드로는 생명력 흡수 50%를 가집니다(아이템과 중첩).',
     "Architecte des Glyphes — Lorsque Shallah marche dans une glyphe qu'il a posée, il gagne +1 PM pour ce tour.": '문양 설계자 — 샬라가 자신이 설치한 문양 안으로 걸어 들어가면 이번 턴 이동력 +1.',
     'Chasseresse — Les attaques de base touchent tous les ennemis à portée (commence à 1 PO ; héros à distance dès 2 PO). Gagne +1 PO toutes les 2 zones marron collectées.': '사냥꾼 — 기본 공격이 사거리 내 모든 적을 맞힙니다(사거리 1에서 시작, 사거리 2부터 원거리 영웅). 전리품 칸 2개를 모을 때마다 사거리 +1.',
-    'Maître du Temps — Chaque sort lancé rapporte 50 PO à Chronos.': '시간의 지배자 — 스킬을 사용할 때마다 크로노스가 50골드를 얻습니다.',
+    'Maître du Temps — Chaque sort lancé rapporte 120 PO à Chronos.': '시간의 지배자 — 스킬을 사용할 때마다 크로노스가 120골드를 얻습니다.',
     "Félin pour l'autre — Quand Shana soigne un allié, elle se soigne aussi du même montant.": '고양이 같은 마음 — 샤나가 아군을 회복시키면 자신도 같은 양만큼 회복합니다.',
     "Soins Intéressés — Chaque fois qu'Anastasia soigne un héros (allié ou elle-même), elle gagne 50 PO. Elle peut soigner des cibles à pleine vie.": '이해타산 치유 — 아나스타샤가 영웅(아군 또는 자신)을 회복시킬 때마다 50골드를 얻습니다. HP가 가득 찬 대상도 회복시킬 수 있습니다.',
     "Impulsion — Lorsque Fenino effectue un dash (Sort 1 ou Sort 2), il gagne +1 PM jusqu'à la fin de son tour.": '추진력 — 페니노가 돌진(스킬 1 또는 스킬 2)하면 턴이 끝날 때까지 이동력 +1.',
@@ -269,7 +269,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'Pas Léger — Au début du tour de chaque allié à moins de 7 cases de Gabriel, cet allié gagne +1 PM.': '가벼운 발걸음 — 가브리엘로부터 7칸 이내의 아군은 자기 턴 시작 시 이동력 +1.',
     "Pierre qui roule — Grolith gagne 70 points de bouclier au début de chaque tour. Ce bouclier n'expire jamais.": '구르는 돌 — 그롤리스는 매 턴 시작 시 보호막 70을 얻습니다. 이 보호막은 사라지지 않습니다.',
     'Chasse — Noyala gagne +1 PM au début de son tour si elle est adjacente à un mur. Ses loups récupèrent leurs PM à chaque début de son tour.': '사냥 — 턴 시작 시 벽에 인접해 있으면 노얄라의 이동력 +1. 노얄라의 턴이 시작될 때마다 늑대들의 이동력이 회복됩니다.',
-    'Lame Magique — Chaque attaque de base de Salena inflige 0,3×AP dégâts magiques supplémentaires à la cible.': '마법 칼날 — 살레나의 기본 공격이 대상에게 0.3×AP 추가 마법 피해를 입힙니다.',
+    'Lame Magique — Chaque attaque de base de Salena inflige 20 + 0,3×AP dégâts magiques supplémentaires à la cible.': '마법 칼날 — 살레나의 기본 공격이 대상에게 20 + 0.3×AP 추가 마법 피해를 입힙니다.',
     'Amour fou — Si un adversaire contre qui vous avez envoyé une attaque de base au dernier tour vous attaque (sorts + AA), vous bloquez 25% des dégâts : vous n\'en recevez que 75% (applique débuffs).': '미친 사랑 — 지난 턴에 내가 기본 공격한 적이 나를 공격하면(스킬 + 기본 공격) 피해의 25%를 막아 75%만 받습니다(약화 효과는 적용됨).',
     "Marque du Chasseur — Chaque attaque de base ajoute une charge à l'ennemi (cumulable). Changer de cible retire les charges de l'ennemi précédent.": '사냥꾼의 표식 — 기본 공격마다 적에게 스택을 하나 쌓습니다(중첩 가능). 대상을 바꾸면 이전 적의 스택이 사라집니다.',
     "Suture — Si Hornet n'utilise aucun PM pendant son tour, elle se soigne de 80 + 1×AD HP, retire son hémorragie et gagne +3 PM au prochain tour.": '봉합 — 호넷이 턴 동안 이동력을 전혀 쓰지 않으면 80 + 1×AD HP를 회복하고, 출혈을 제거하며, 다음 턴 이동력 +3.',
@@ -280,6 +280,10 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'Appel de la forêt — Au début de son tour, Sylvia plante 1 (ou plus) arbre(s) dans un rayon de 20 cases. Marcher sur un arbre le consomme : soigne 8% des HP max (50% si hémorragie) et confère un bonus de +0,4 AP dégâts magiques à sa prochaine attaque de base.': '숲의 부름 — 턴 시작 시 실비아가 반경 20칸 안에 나무를 1그루(이상) 심습니다. 나무 위를 걸으면 나무를 소모하여 최대 HP의 8%를 회복하고(출혈 시 50%), 다음 기본 공격에 +0.4 AP 마법 피해를 부여합니다.',
     'Surcharge — Chaque fois que Laser Beam touche une cible, la recharge restante de Magnetic Zone baisse de 1 (une fois par lancer).': '과부하 — 레이저 빔이 대상을 맞힐 때마다 자기장의 남은 재사용 대기시간이 1 감소합니다(시전당 1회).',
     'Zone 6×6 (portée 6, sans ligne de vue)': '6×6 구역 (사거리 6, 시야 불필요)',
+    "Portails — Deux portails apparaissent au hasard à 10 cases ou moins de Nova en début de partie ; tous les 2 tours, ils échangent leurs couleurs. Au début du tour de chaque héros : portail rouge (losange de 5 cases) → 0,6×AP dégâts magiques aux ennemis, soin du même montant aux alliés ; portail bleu → −2 PM aux ennemis à 3 cases ou moins, +2 PM aux alliés à 5 cases ou moins. Un héros (allié ou ennemi) qui arrive sur un portail est transporté sur l'autre.": '포탈 — 게임 시작 시 노바로부터 10칸 이내에 포탈 2개가 무작위로 나타나며, 2턴마다 서로 색이 바뀝니다. 각 영웅의 턴 시작 시 : 빨간 포탈(마름모 5칸) → 적에게 0.6×AP 마법 피해, 아군은 같은 양만큼 회복 ; 파란 포탈 → 3칸 이내의 적 이동력 −2, 5칸 이내의 아군 이동력 +2. 포탈에 도착한 영웅(아군·적 모두)은 다른 포탈로 이동합니다.',
+    'Case libre (portée 8, sans ligne de vue)': '빈 칸 (사거리 8, 시야 불필요)',
+    'Mur de 3 cases perpendiculaire (ligne droite, portée 3)': '수직 3칸 벽 (직선, 사거리 3)',
+    'Zone à gold ou zone de soin (portée infinie)': '골드 구역 또는 회복 구역 (사거리 무제한)',
 
     // ── Statistiques / historique ──
     'Héros': '영웅',

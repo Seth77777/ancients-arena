@@ -137,6 +137,11 @@
       trap[t.y * N + t.x] = 1;
       if (!(t.x === dest.x && t.y === dest.y)) block[t.y * N + t.x] = 2;
     }
+    // Mur Astral de Nova ennemi : infranchissable (même règle que le moteur, _markNovaWalls)
+    for (const p of g.players) for (const n of p.heroes) {
+      if (!n || !n.isAlive || n.playerIdx === h.playerIdx || !n.novaWalls) continue;
+      for (const w of n.novaWalls) for (const c of w.cells) block[c.y * N + c.x] = 2;
+    }
     // même règle que le moteur (_cornerCut) : pas de diagonale entre deux cases bloquées dont un piège
     const cornerCut = (x, y, dx, dy) => {
       if (!dx || !dy) return false;

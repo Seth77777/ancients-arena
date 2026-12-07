@@ -33,7 +33,7 @@ export const HERO_TARGET_TYPES = new Set(['enemy_hero', 'swap_enemy', 'ally_hero
 export const CELL_TARGET_TYPES = new Set(['cell', 'zone', 'diamond_zone', 'stealth_dash', 'trap',
   'line_zone', 'place_glyph', 'cone_zone', 'bomb_zone', 'hate_wall', 'lame_eau', 'abyss_w',
   'faena_w', 'faena_r', 'pibot_r', 'noyala_q', 'noyala_r', 'egnamita_w', 'velna_q', 'velna_w',
-  'velna_r', 'maahes_q', 'sylvia_q', 'zaler_r']);
+  'velna_r', 'maahes_q', 'sylvia_q', 'zaler_r', 'nova_q', 'nova_wall', 'nova_r']);
 const DASH_TYPES = new Set(['stealth_dash', 'dash_to_enemy', 'dash_to_ally', 'dash_behind_enemy',
   'swap_enemy', 'swap_ally', 'faena_w', 'pibot_w', 'fenino_q', 'fenino_w', 'velna_q', 'maahes_q',
   'maahes_r', 'sylvia_q']);
@@ -86,7 +86,7 @@ export function canBuyItem(g, itemId) {
 function canStartCast(g, hero, spell) {
   if (spell.autoCast) return false;   // sort automatique (Statue magique de Voodoo) : jamais lancé à la main
   const used = typeof g.spellsUsed[spell.id] === 'number' ? g.spellsUsed[spell.id] : (g.spellsUsed[spell.id] ? 999 : 0);
-  if (used >= (spell.maxUsesPerTurn || 1)) return false;
+  if (used >= g.spellMaxUses(hero, spell)) return false;
   const recallReact = spell.id === 'solo_recall' && hero.soloRecallActive;
   if (spell.id === 'hornet_q') {
     const marked = Object.values(hero.hornetHarpoonedTargets || {}).some(exp => exp > g.globalTurn);
@@ -161,6 +161,17 @@ function pushCastActions(g, hero, spell, out) {
     }
     for (const { c, fdx, fdy } of best.values()) {
       if (!directionalHitsEnemy(spell, tt, p, fdx, fdy, enemies)) continue;
+      out.push({ type: 'CAST', spell: spell.id, x: c.x, y: c.y });
+    }
+    return;
+  }
+  // Nova R : seule la lane compte → une action par lane (première case de la lane)
+  if (tt === 'nova_r') {
+    const seen = new Set();
+    for (const c of tg.cells || []) {
+      const lane = g._novaLaneAt(c);
+      if (!lane || seen.has(lane)) continue;
+      seen.add(lane);
       out.push({ type: 'CAST', spell: spell.id, x: c.x, y: c.y });
     }
     return;
