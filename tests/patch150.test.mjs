@@ -137,6 +137,21 @@ test('Cupidon W : dash, attaque renforcée (Lame Bleue) et AA +0,25 AD sans crit
   assert.equal(critBoost.second - critPlain.second, bonus, 'le bonus ne critique pas');
 });
 
+test('Cupidon W : dash sans mur sur le chemin autorisé, jamais dans un mur', async () => {
+  const { isWall } = await import('../engine/index.js');
+  const g = newGame({ seed: 27, setup: { teams: BAL } });
+  const cup = g.players[0].heroes.find(h => h.id === 'dpt_4');
+  const w = cup.spells.find(s => s.id === 'cupidon_w');
+  const a = freeArea(g, isWall, 3, 1);
+  cup.position = { x: a.x, y: a.y };
+  makeCurrent(g, cup); cup.currentMana = 9999; cup.cooldowns = {};
+  const cells = g.getSpellTargets(w).cells;
+  assert.ok(cells.some(c => c.x === a.x + 2 && c.y === a.y), 'case sans mur proposée');
+  assert.ok(cells.every(c => !isWall(c.x, c.y)), 'aucune case mur proposée');
+  assert.ok(g.castSpell(w, { x: a.x + 2, y: a.y }));
+  assert.deepEqual(cup.position, { x: a.x + 2, y: a.y });
+});
+
 test('Sylvia Q : +2 attaques de base', async () => {
   const { isWall } = await import('../engine/index.js');
   const g = newGame({ seed: 25, setup: { teams: BAL.slice().reverse() } });
@@ -147,4 +162,21 @@ test('Sylvia Q : +2 attaques de base', async () => {
   makeCurrent(g, syl); syl.currentMana = 9999; syl.cooldowns = {};
   assert.ok(g.castSpell(syl.spells.find(s => s.id === 'sylvia_q'), { x: a.x + 3, y: a.y }));
   assert.equal(g.autoAttacksAllowed, 3);
+});
+
+test('vol de vie : le soin compte dans les statistiques (écran de fin)', async () => {
+  const { NULL_STATS } = await import('../engine/index.js');
+  const g = newGame({ seed: 26, setup: { teams: [['solo_1', 'roam_6', 'mage_2', 'dpt_4', 'support_4'], BAL[1]] } });
+  const heals = {};
+  g.stats = { ...NULL_STATS, addHeal(id, a) { if (a > 0) heals[id] = (heals[id] || 0) + a; } };
+  const vadro = g.players[0].heroes.find(h => h.id === 'mage_2');
+  const foe = g.players[1].heroes.find(h => h.id === 'solo_7');
+  foe.maxHP = foe.currentHP = 99999; foe.mr = 0; foe.shield = 0;
+  vadro.currentHP = 500; vadro.ap = 100;
+  g._applyDamage(foe, 200, vadro, 'magical');
+  assert.equal(vadro.currentHP, 600, '50 % de vol de vie');
+  assert.equal(heals.mage_2, 100, 'soin compté');
+  vadro.currentHP = vadro.maxHP;
+  g._applyDamage(foe, 200, vadro, 'magical');
+  assert.equal(heals.mage_2, 100, 'à pleine vie : rien de plus');
 });

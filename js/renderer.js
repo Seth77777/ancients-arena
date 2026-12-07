@@ -224,8 +224,8 @@ class Renderer {
   // couleur de leur équipe. Purement visuel : aucune règle ne dépend de ce dessin.
   _terrain() {
     // Les zones de soin perdent en efficacité à chaque tour global (healZonePct) : leur couleur
-    // passe du vert à l'orange, et elles disparaissent du décor à 0 %. Le décor est redessiné
-    // seulement quand ce pourcentage change.
+    // passe du vert à l'orange. À 0 % de soin elles restent visibles (elles rendent toujours du
+    // mana). Le décor est redessiné seulement quand ce pourcentage change.
     const healPct = healZonePct(this.game?.globalTurn ?? 1);
     if (this._terrainCanvas && this._terrainHealPct === healPct) return this._terrainCanvas;
     this._terrainHealPct = healPct;
@@ -242,7 +242,7 @@ class Renderer {
       return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
     };
     const healOwner = new Map();
-    const healZones = healPct > 0 ? HEAL_ZONES : [];
+    const healZones = HEAL_ZONES;
     healZones.forEach(h => h.cells.forEach(p => healOwner.set(`${p.x},${p.y}`, h.playerIdx)));
 
     // 1. Dalles du sol
@@ -343,7 +343,9 @@ class Renderer {
       c.save();
       c.font = `bold ${Math.round(cs * 0.5)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'top';
       c.fillStyle = `hsla(${healHue}, 100%, 78%, ${(0.55 * healF).toFixed(3)})`;
-      c.fillText(`${Math.round(healPct * 100)}%`, 0, R + 3);
+      // (dessin sur canvas : non traduit par js/i18n.js, d'où le test de langue ici)
+      const manaLabel = (typeof localStorage !== 'undefined' && localStorage.getItem('aa_lang') === 'ko') ? '마나' : 'mana';
+      c.fillText(healPct > 0 ? `${Math.round(healPct * 100)}%` : manaLabel, 0, R + 3);
       c.restore();
       const a = R * 0.62, b = R * 0.2;
       c.beginPath();
@@ -570,6 +572,27 @@ class Renderer {
           ctx.font = `bold ${Math.floor(cs * 0.35)}px sans-serif`;
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText(_af.turnsLeft, px + cs / 2, py + cs / 2);
+          ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        }
+      }
+
+      // Zones magnétiques (Zaler - Magnetic Zone) : 6×6 à partir du coin (x0, y0)
+      let _zz = null;
+      for (const p of this.game.players || []) for (const h of p.heroes || []) {
+        const z = h.zalerZone;
+        if (z && h.isAlive && this.game._inZalerZone(z, { x, y })) _zz = z;
+      }
+      if (_zz) {
+        ctx.fillStyle = 'rgba(0,229,255,0.22)';
+        ctx.fillRect(px, py, cs, cs);
+        ctx.strokeStyle = '#00e5ff';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(px + 1, py + 1, cs - 2, cs - 2);
+        if (x === _zz.x0 + ZALER_ZONE_SIZE / 2 - 1 && y === _zz.y0 + ZALER_ZONE_SIZE / 2 - 1) {
+          ctx.fillStyle = '#00e5ff';
+          ctx.font = `bold ${Math.floor(cs * 0.35)}px sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(_zz.turnsLeft, px + cs / 2, py + cs / 2);
           ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
         }
       }
@@ -1866,8 +1889,16 @@ class Renderer {
         const dirX = ldx === 0 ? 0 : (ldx > 0 ? 1 : -1);
         const dirY = ldy === 0 ? 0 : (ldy > 0 ? 1 : -1);
         // Highlight all cells in the line from minRange to maxRange in that direction
+        // (Zaler Q : le rayon s'arrête sur le premier ennemi)
+        let lastStep = maxR;
+        if (sp2.zalerQ) {
+          for (let step = minR; step <= maxR; step++) {
+            const e = g.getHeroAt(hero.position.x + dirX * step, hero.position.y + dirY * step);
+            if (e && e.playerIdx !== hero.playerIdx) { lastStep = step; break; }
+          }
+        }
         let inLine = false;
-        for (let step = minR; step <= maxR; step++) {
+        for (let step = minR; step <= lastStep; step++) {
           if (x === hero.position.x + dirX * step && y === hero.position.y + dirY * step) { inLine = true; break; }
         }
         if (!inLine) return { inZone: false, valid: false };
@@ -1977,6 +2008,13 @@ class Renderer {
           Math.abs(e.position.x - tx) + Math.abs(e.position.y - ty) <= 1
         );
         return { inZone: true, valid: inRange && hit };
+      }
+      case 'zaler_r': {
+        // Zone 6×6 (ZALER_ZONE_SIZE) : la case visée est le coin haut-gauche du carré central 2×2
+        // (même calcul que le moteur)
+        const half = ZALER_ZONE_SIZE / 2 - 1;
+        if (!g._inZalerZone({ x0: tx - half, y0: ty - half }, { x, y })) return { inZone: false, valid: false };
+        return { inZone: true, valid: inRange };
       }
       case 'sylvia_q': {
         if (x !== tx || y !== ty) return { inZone: false, valid: false };

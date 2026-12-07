@@ -84,9 +84,9 @@ Replay : `{ format: "ancients-arena-replay", version: 1, seed, setup, actions, r
   `Stats` réduit aux tables affichées ; purge unique de `arena_stats_v1`. Historique git non réécrit.
   `D:\AncientsArena-Simulations` (313 Mo) conservé à la demande de l'utilisateur.
 - **Tour 100 = match nul** (règle conservée).
-- **Les 18 héros génériques** (sans kit perso : solo_8-10, roam_7-10, mage_8-10, dpt_7-10,
+- **Les 17 héros génériques** (sans kit perso : solo_8-10, roam_7-10, mage_8-10, dpt_8-10,
   support_7-10) restent draftables par les humains, **jamais par l'IA** :
-  `legalActions({ excludeGeneric: true })`, `isGenericHero(id)`. 32 héros jouables par l'IA.
+  `legalActions({ excludeGeneric: true })`, `isGenericHero(id)`. 33 héros jouables par l'IA.
 - **Phase 1 — moteur headless** :
   - Modules ES ; dans le navigateur, `engine/browser.js` en `<script type="module">` puis les
     scripts UI en `defer` (exécutés dans l'ordre du document, après le module).
@@ -287,6 +287,15 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
   équilibrage + zones de soin. Notes : section `patch-150` de patchnotes.html (FR + KO), valeurs
   1.4.0 → 1.5.0 seulement ; la section 1.4.0 = version publiée, ne plus y toucher. Version du menu : index.html `#menu-version` + clé dans ko-ui.js.
   Tests `tests/patch150.test.mjs`.
+  - Vol de vie (`_applyDamage`) : `stats.addHeal(attacker.id, PV réellement rendus)` → compté dans
+    les soins de l'écran de fin. (Les autres soins de soi restent non comptés, sauf Shana / sorts de soin.)
+  - Serveur local entre amis (Hamachi, ZeroTier, Radmin VPN…) : `lancer-serveur.bat` (vérifie Node,
+    `npm install --omit=dev` au 1er lancement, `node server.js`) ; au démarrage, server.js affiche les
+    adresses IPv4 du PC (25.x = Hamachi). Sans DATABASE_URL, la ligue est dans `.data/` chez l'hôte.
+    Option « lien Internet » : le .bat demande O/N, cherche `cloudflared` (PATH, Program Files, WinGet\Links)
+    → `AA_CLOUDFLARED` + `AA_TUNNEL=1` ; server.js appelle alors `server/tunnel.js` (quick tunnel
+    `cloudflared tunnel --url http://localhost:PORT`, lien `*.trycloudflare.com` lu sur sa sortie et affiché,
+    processus arrêté avec le serveur). Rien ne change sur Render (AA_TUNNEL absent).
   - Zones de soin : `healZonePct(globalTurn)` = 20 % des HP manquants au tour 1, −1 point par tour
     global, 0 % dès le tour 21 (`HEAL_HEAL_PCT` 0,20, `HEAL_DECAY_PCT` 0,01), sans recharge, son
     équipe seulement. Rendu : `renderer._terrain()` redessine le décor quand ce % change (teinte
@@ -296,13 +305,39 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
     - Hornet W : sort `self` qui pose `empoweredAttack {…, hornetW: true}` → la prochaine AA (cible
       unique) inflige +30+0,6 AD et déclenche Lame Bleue ; si la cible est marquée par Lance Soyeuse,
       +15+0,8 AD (non réduits, comme avant) et vol de 1 PM après le coup.
-    - Cupidon W (`cupidonW`) : le dash à travers un mur est conservé ; il pose une `empoweredAttack` vide
+    - Cupidon W (`cupidonW`) : dash de 2 cases en ligne, peut traverser un mur mais n'y est plus obligé
+      (`throughWallOnly` retiré ; le moteur refuse aussi tout `stealth_dash` qui atterrit dans un mur) ; il pose une `empoweredAttack` vide
       (Lame Bleue et autres effets « attaque renforcée ») et `cupidonWBoostTurn` → +0,25 AD par AA ce
       tour, ajouté après le jet de critique (ne critique pas). Recharge 4. Passif : dégâts ×0,75 (25 % bloqués).
     - Maahes Q : `bonusAdOnly` → le ratio AD ne compte que `ad − HERO_TYPES[id].ad` (`_calcSpellDmg`,
       infobulle du sort).
     - Sylvia Q : `bonusAA: 2`. Sharagoth : passif 7 % ; W `range: 3`, `wallWidth: 5` (moteur + aperçu
       `renderer`) ; Q 230 + 0,3 AP.
+- **Patch 1.5.1 (2026-12-06, non publiée)** — section `patch-151` de patchnotes.html (FR + KO), menu
+  `ver. Alpha 1.5.1`. Contenu : Zaler (ci-dessous) ; Stank AD 60, mana 320, R 140 + 0,9 AD, splash de
+  Gros Calibre SANS effets d'objets à l'impact (critique gardé) ; Gantelet Refroidissant +100 g
+  (combineCost 0 → 100) et Gelure 3×Armure + 1×**AD de base** ; Trinité Sacrée 2×AD de base ; Faux Bleue
+  du Mal 2×AD de base (« AD de base » = `_baseAD(hero)` = `HERO_TYPES[id].ad`, objets exclus) ;
+  zones de soin 30 % au tour 1 (−1 %/tour, 0 % au tour 31) + `HEAL_MANA_PCT` 20 % du mana manquant
+  constant (après l'Anneau Magique ; **pas pour Sinys**, validé par l'utilisateur), zones toujours dessinées
+  (libellé « mana » à 0 %). Skjer W déclenchait déjà Lame Bleue (vérifié, rien changé).
+  Puis : Frigiel passif 7 % HP max ; Vadro Q 0,65 AP ; critiques d'AA ×3 / ×6 (Lame d'Infini) au lieu
+  de ×3,5 / ×7 (`_aaCritMult`, + bonus Faëna `_faenaCritBonus` = +10 % par 10 AD au lieu de 8 %) ;
+  Faëna R garde ses propres multiplicateurs ×2 / ×3,75 (+ bonus du passif) — non demandé.
+  Zaler : Q 110 + 1,2 AD, W 180 + 0,5 AD, zone 6×6 (`ZALER_ZONE_SIZE`).
+- **Zaler (`dpt_7`, 2026-12-06, kit fourni par l'utilisateur, patch 1.5.1)** —
+  tests `tests/zaler.test.mjs`. Portrait `assets/heroes/zaler.png` (recadré en carré, original
+  `zaler-original.png`). Nom du passif « Surcharge » (validé par l'utilisateur).
+  - Q Laser Beam : `targetType: 'line_zone'` + `zalerQ` (même ciblage/aperçu/actions que les lignes) ;
+    `castSpell` prend le PREMIER ennemi sur 1–7 cases, murs ignorés, alliés traversés. `_zalerBeam` →
+    `_autoAttackCore(cible, beam)` : attaque de base renforcée (Lame Bleue + tous les effets « on hit »
+    / « renforcée » / runes), dégâts de base 110 + 1,2 AD au lieu de 0,25 AD, **jamais critique**, sans
+    portée/LdV de l'AA, sans consommer l'AA, l'action ni une `empoweredAttack` en attente.
+  - R Magnetic Zone : `hero.zalerZone = { x0, y0, turnsLeft: 2 }` (sur le héros → clone/hash/online
+    automatiques), 6×6 de (cible −2) à (cible +3) (`ZALER_ZONE_SIZE`), recharge dès le lancer, une seule par Zaler, −1 au début du tour de Zaler
+    (dure le tour du lancer + le suivant). Q qui touche n'importe où → chaque AUTRE ennemi de la zone
+    reçoit un coup complet. Passif : recharge RESTANTE du R −1 **par Q** (pas par cible).
+  - W : bouclier `shieldTurns: 1` + `shieldTimerMax` (ne raccourcit pas un bouclier plus long).
 - **Patch 1.4.0 (2026-12-04, publiée ; demandé par l'utilisateur ; d'abord appelé 1.3.1)** — un
   premier projet de 1.4 (lanes, creeps, tours) a été annulé (conservé sur la branche `patch-1.4`) ;
   ce 1.4.0-ci part de la 1.3. Tests `tests/patch140.test.mjs`.
@@ -390,7 +425,7 @@ se passe pour le mort.
 - **Portée** : Manhattan ; ligne de vue bloquée par les murs ; certains sorts en ligne seulement.
 - **Dégâts** : base + ratios AD/AP, réduction `1 − rés/100` (rés ≤ 80, négative = amplification),
   pénétrations fixes/% ; dégâts bruts, boucliers, vol de vie, DoT, hémorragie, exécution 5 %.
-- **Aléatoire** : critiques (AA ×3,5 / ×4,5 ; Flèches de douleur), placements (brown spots,
+- **Aléatoire** : critiques (AA ×3, ×6 avec Lame d'Infini depuis la 1.5.1 ; Flèches de douleur), placements (brown spots,
   batteries, arbres), déplacements forcés (amour fou, poussées), ids des loups.
 - **Économie** : 500 g départ ; +200 g/tour global ; +200 g/kill ; zones de gold N / C / S 500 g
   chacune (patch 1.4.0), partage pondéré entre les présents des deux équipes (voir Patch 1.4.0),

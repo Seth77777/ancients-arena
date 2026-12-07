@@ -468,8 +468,8 @@ HERO_TYPES['dpt_2'] = {
   colorFill: '#1d6a39', colorStroke: '#27ae60',
   portrait: 'assets/heroes/stank.png',
   passive: 'gros_calibre',
-  maxHP: 1800, maxMana: 250, hpRegen: 30, manaRegen: 30,
-  ad: 50, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 5,
+  maxHP: 1800, maxMana: 320, hpRegen: 30, manaRegen: 30,
+  ad: 60, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 5,
   spells: [
     {
       id: 'stank_q', name: 'Filet',
@@ -488,9 +488,9 @@ HERO_TYPES['dpt_2'] = {
     },
     {
       id: 'stank_r', name: 'Appel',
-      description: 'Bombarde une zone en losange (1-3-5-3-1) : 140 +0.8 AD dégâts physiques par tour pendant 3 tours',
+      description: 'Bombarde une zone en losange (1-3-5-3-1) : 140 +0.9 AD dégâts physiques par tour pendant 3 tours',
       manaCost: 150, range: 0, cooldown: 11, cdMin: 2,
-      damageType: 'physical', baseDamage: 140, adRatio: 0.8, apRatio: 0,
+      damageType: 'physical', baseDamage: 140, adRatio: 0.9, apRatio: 0,
       targetType: 'bomb_zone', zone: null, effects: []
     }
   ]
@@ -505,9 +505,9 @@ HERO_TYPES['mage_2'] = {
   spells: [
     {
       id: 'vadro_q', name: 'Morsure',
-      description: 'Inflige 60 + 0.75 AP dégâts magiques et applique Hémorragie.',
+      description: 'Inflige 60 + 0.65 AP dégâts magiques et applique Hémorragie.',
       manaCost: 90, range: 6, cooldown: 3,
-      damageType: 'magical', baseDamage: 60, adRatio: 0, apRatio: 0.75,
+      damageType: 'magical', baseDamage: 60, adRatio: 0, apRatio: 0.65,
       targetType: 'enemy_hero', zone: null, effects: [{ type: 'hemorrhage', turns: 1 }]
     },
     {
@@ -835,10 +835,10 @@ HERO_TYPES['dpt_4'] = {
     },
     {
       id: 'cupidon_w', name: 'Dans les nuages',
-      description: 'Dash de 2 cases en avant à travers un mur (et à travers un mur seulement). La prochaine attaque de base est renforcée (déclenche Lame Bleue) et les attaques de base de ce tour infligent +0,25 AD dégâts physiques (ne critiquent pas).',
+      description: 'Dash de 2 cases en ligne droite (peut traverser un mur). La prochaine attaque de base est renforcée (déclenche Lame Bleue) et les attaques de base de ce tour infligent +0,25 AD dégâts physiques (ne critiquent pas).',
       manaCost: 80, range: 2, cooldown: 4, cdMin: 1,
       damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
-      targetType: 'stealth_dash', throughWallOnly: true, cupidonW: true, zone: null, effects: []
+      targetType: 'stealth_dash', cupidonW: true, zone: null, effects: []
     },
     {
       id: 'cupidon_r', name: 'L\'amour fou',
@@ -1265,6 +1265,43 @@ HERO_TYPES['dpt_6'] = {
   ]
 };
 
+// Zaler (2026-12-06, kit fourni par l'utilisateur) — remplace le héros générique « DPT 7 »
+HERO_TYPES['dpt_7'] = {
+  id: 'dpt_7', name: 'Zaler', role: 'DPT', roleId: 'dpt', roleOrder: 4,
+  colorFill: '#1d6a39', colorStroke: '#27ae60',
+  portrait: 'assets/heroes/zaler.png',
+  passive: 'zaler_passive',
+  maxHP: 1700, maxMana: 340, hpRegen: 30, manaRegen: 30,
+  ad: 60, ap: 0, armor: 0, mr: 0, lifeSteal: 0, pm: 4, po: 5,
+  spells: [
+    {
+      // Ciblage « ligne » (une direction), mais seul le PREMIER ennemi est touché, à travers
+      // les murs. Le coup compte comme une attaque de base renforcée (effets d'objets « on hit »,
+      // Lame Bleue) sans utiliser le compteur d'attaques de base. Voir _zalerBeamHit.
+      id: 'zaler_q', name: 'Laser Beam',
+      description: 'Rayon en ligne droite (portée 7, traverse les murs) : touche le premier ennemi sur le chemin et inflige 110 + 1,2 AD dégâts physiques. Compte comme une attaque de base renforcée (applique les effets à l\'impact, Lame Bleue) sans utiliser l\'attaque de base du tour. Ne peut pas être critique.',
+      manaCost: 90, range: 7, minRange: 1, maxRange: 7, cooldown: 3, cdMin: 1,
+      damageType: 'physical', baseDamage: 110, adRatio: 1.2, apRatio: 0,
+      targetType: 'line_zone', zalerQ: true, ignoresLoS: true, zone: null, effects: []
+    },
+    {
+      id: 'zaler_w', name: 'Champ de Force',
+      description: 'Zaler gagne un bouclier de 180 + 0,5 AD jusqu\'à son prochain tour.',
+      manaCost: 80, range: 0, cooldown: 4, cdMin: 1,
+      damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
+      shieldAmount: 180, adShieldRatio: 0.5, shieldTurns: 1, shieldTimerMax: true,
+      targetType: 'self', zone: null, effects: []
+    },
+    {
+      id: 'zaler_r', name: 'Magnetic Zone',
+      description: 'Crée une zone 6×6 (portée 6, sans ligne de vue) pendant 2 tours de Zaler. Quand Laser Beam touche une cible, les autres ennemis dans la zone subissent aussi tous ses dégâts (effets d\'objets compris).',
+      manaCost: 80, range: 6, cooldown: 8, cdMin: 1,
+      damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
+      targetType: 'zaler_r', ignoresLoS: true, zone: null, effects: []
+    }
+  ]
+};
+
 export const ROLE_ORDER = ['solo', 'roam', 'mage', 'dpt', 'support'];
 
 // ============================================================
@@ -1339,6 +1376,9 @@ export function createHeroInstance(typeId, playerIdx, slotIdx, runeId = null) {
     cupidonAttackedLastTurn: new Set(),  // tracks enemies attacked by Cupidon last turn (applies protection this turn)
     cupidonAttackedThisTurn: new Set(),  // tracks enemies attacked by Cupidon this turn (protection next turn)
     cupidonWBoostTurn: false,            // Dans les nuages lancé ce tour : AA +0,25×AD (sans critique)
+
+    // Zaler R — Magnetic Zone : { x0, y0 (coin haut-gauche de la zone 6×6), turnsLeft } ou null
+    zalerZone: null,
 
     // Quackshot passive state
     quackshotCharges: {},  // enemyInstanceId → charge count

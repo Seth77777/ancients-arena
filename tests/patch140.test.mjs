@@ -160,7 +160,7 @@ test('zones (carte 1.4.0) : partage pondéré centre 1,4 / côtés 1,2 / soin 1 
   assert.equal(E.ZONE_SIDE_WEIGHT, 1.2);
 });
 
-test('zones de soin (1.4.0) : 20 % des HP manquants au tour 1, −1 point par tour, son équipe seulement', async () => {
+test('zones de soin : 30 % des HP manquants au tour 1, −1 point par tour, son équipe seulement ; 20 % du mana manquant constant', async () => {
   const E = await import('../engine/index.js');
   const g = newGame({ seed: 6, setup: { teams: TEAMS } });
   const own = E.HEAL_ZONES.find(h => h.zoneId === 'C' && h.playerIdx === 0).cells[0];
@@ -172,16 +172,27 @@ test('zones de soin (1.4.0) : 20 % des HP manquants au tour 1, −1 point par to
     g.currentHero = hero; g.endHeroTurn(); return hero.currentHP;
   };
   g.globalTurn = 1;
-  assert.equal(endTurnAt(own), 2200, '20 % de 1000 au tour 1');
-  assert.equal(endTurnAt(own), 2200, 'sans recharge');
+  assert.equal(endTurnAt(own), 2300, '30 % de 1000 au tour 1');
+  assert.equal(endTurnAt(own), 2300, 'sans recharge');
   assert.equal(endTurnAt(enemyZone), 2000, 'zone adverse : pas de soin');
   g.globalTurn = 6;
-  assert.equal(endTurnAt(own), 2150, '15 % au tour 6');
-  g.globalTurn = 20;
-  assert.equal(endTurnAt(own), 2010, '1 % au tour 20');
-  g.globalTurn = 21;
-  assert.equal(endTurnAt(own), 2000, '0 % à partir du tour 21');
-  assert.deepEqual([1, 2, 11, 21, 40].map(E.healZonePct), [0.2, 0.19, 0.1, 0, 0]);
+  assert.equal(endTurnAt(own), 2250, '25 % au tour 6');
+  g.globalTurn = 30;
+  assert.equal(endTurnAt(own), 2010, '1 % au tour 30');
+  g.globalTurn = 31;
+  assert.equal(endTurnAt(own), 2000, '0 % à partir du tour 31');
+  assert.deepEqual([1, 2, 11, 21, 31, 40].map(E.healZonePct), [0.3, 0.29, 0.2, 0.1, 0, 0]);
+
+  // Mana : 20 % du mana manquant, même quand le soin est à 0 % ; pas en zone adverse
+  const endTurnMana = pos => {
+    hero.maxMana = 1000; hero.currentMana = 500; hero.position = { ...pos };
+    g.currentHero = hero; g.endHeroTurn(); return hero.currentMana;
+  };
+  g.globalTurn = 1;
+  assert.equal(endTurnMana(own), 600, '20 % de 500');
+  g.globalTurn = 60;
+  assert.equal(endTurnMana(own), 600, 'toujours 20 % au tour 60');
+  assert.equal(endTurnMana(enemyZone), 500, 'zone adverse : rien');
 });
 
 test('Faucille Spectrale : 75g une fois par tour sur un coup, devient Faucille Noire à 600g', () => {
@@ -262,7 +273,8 @@ test('objets 1.4.0 : Anneau du Mage Mineur, Anneau Magique, Faux Noire, Voyageur
   h2.position = { ...E.HEAL_ZONES.find(h => h.playerIdx === h2.playerIdx).cells[0] };
   h2.currentMana = h2.maxMana - 200;
   g2.endHeroTurn();
-  assert.equal(h2.currentMana, h2.maxMana - 180);
+  // anneau : 10 % de 200 → manque 180 ; puis la zone elle-même (2026-12-06) : 20 % de 180 → manque 144
+  assert.equal(h2.currentMana, h2.maxMana - 144);
 
   // Faux Noire : +25g au centre d'une zone, rien sur un côté
   const g3 = newGame({ seed: 143, setup: { teams: TEAMS } });

@@ -16,12 +16,12 @@ const PASSIVE_LABELS = {
   shana_passive:    'Félin pour l\'autre — Quand Shana soigne un allié, elle se soigne aussi du même montant.',
   anastasia_passive: 'Soins Intéressés — Chaque fois qu\'Anastasia soigne un héros (allié ou elle-même), elle gagne 50 PO. Elle peut soigner des cibles à pleine vie.',
   fenino_passive:    'Impulsion — Lorsque Fenino effectue un dash (Sort 1 ou Sort 2), il gagne +1 PM jusqu\'à la fin de son tour.',
-  dans_la_chair:      'Dans la chair — Chaque sort de Frigiel inflige 5% des HP max de la cible en dégâts bruts supplémentaires.',
-  gros_calibre:       'Gros Calibre — Les attaques de base de Stank infligent 50% des dégâts physiques (AA et effets à l\'impact) à tous les ennemis dans un rayon de 4 cases autour de la cible.',
+  dans_la_chair:      'Dans la chair — Chaque sort de Frigiel inflige 7% des HP max de la cible en dégâts bruts supplémentaires.',
+  gros_calibre:       'Gros Calibre — Les attaques de base de Stank infligent 50% des dégâts physiques de l\'attaque (critique compris, sans les effets à l\'impact) à tous les ennemis dans un rayon de 4 cases autour de la cible.',
   sharagoth_passive:  'Plus forts ensemble — Au début de son tour, Sharagoth gagne un bouclier de 7% de ses HP max par allié présent à moins de 10 cases (Manhattan), pendant 2 tours.',
   vaillance:          'Vaillance — Le premier débuff appliqué à Ondine chaque tour est automatiquement annulé.',
   abyss_passive:      'Abysses mixtes — Abyss ne peut effectuer qu\'une attaque de base par tour. Elle inflige 0,9×AD dégâts physiques + 0,9×AP dégâts magiques + 0,1×AD + 0,1×AP dégâts bruts.',
-  faena_passive:      'Coups critiques mortels — Chaque tranche de 10 AD donne +8% de dégâts critiques (base 350%). S\'applique aux attaques de base et aux Flèches de douleur.',
+  faena_passive:      'Coups critiques mortels — Chaque tranche de 10 AD donne +10% de dégâts critiques (base 300%). S\'applique aux attaques de base et aux Flèches de douleur.',
   pibot_passive:      'Batterie — Au début de chaque tour de Pibot, une case ⚡ apparaît à 5 cases ou moins. Passer dessus récupère 50% de la mana manquante.',
   gabriel_passive:    'Pas Léger — Au début du tour de chaque allié à moins de 7 cases de Gabriel, cet allié gagne +1 PM.',
   grolith_passive:    'Pierre qui roule — Grolith gagne 70 points de bouclier au début de chaque tour. Ce bouclier n\'expire jamais.',
@@ -34,7 +34,8 @@ const PASSIVE_LABELS = {
   velna_passive:      'Lumière filante — Lorsque Velna effectue un dash, son prochain sort inflige 10% de dégâts magiques supplémentaires.',
   sinys_passive:      'Points de rage — Les sorts de Sinys ne coûtent pas de mana. 35% des dégâts encaissés sont stockés comme Rage (barre de mana). La Rage est dépensée et utilisée comme bonus par ses sorts. Sinys perd 10% de sa rage actuelle à chaque début de tour.',
   maahes_passive:     'Lion divin — Si Maahes a un bouclier, ses sorts infligent 25% de dégâts supplémentaires.',
-  sylvia_passive:     'Appel de la forêt — Au début de son tour, Sylvia plante 1 (ou plus) arbre(s) dans un rayon de 20 cases. Marcher sur un arbre le consomme : soigne 8% des HP max (50% si hémorragie) et confère un bonus de +0,4 AP dégâts magiques à sa prochaine attaque de base.'
+  sylvia_passive:     'Appel de la forêt — Au début de son tour, Sylvia plante 1 (ou plus) arbre(s) dans un rayon de 20 cases. Marcher sur un arbre le consomme : soigne 8% des HP max (50% si hémorragie) et confère un bonus de +0,4 AP dégâts magiques à sa prochaine attaque de base.',
+  zaler_passive:      'Surcharge — Chaque fois que Laser Beam touche une cible, la recharge restante de Magnetic Zone baisse de 1 (une fois par lancer).'
 };
 
 const TARGET_LABELS = {
@@ -45,6 +46,7 @@ const TARGET_LABELS = {
   maahes_q:     'Dash d\'1 case en avant',
   maahes_r:     'Dash en ligne droite (jusqu\'à 4 fois, 3 cases)',
   sylvia_q:     'Dash sur un arbre (portée 5, sans ligne de vue)',
+  zaler_r:      'Zone 6×6 (portée 6, sans ligne de vue)',
   sylvia_w:     'Héros ennemi en ligne droite (poussée de 4 cases)',
   fenino_q:     'Dash à côté d\'un allié (portée 4)',
   fenino_w:     'Dash à côté d\'un ennemi (portée 4)',

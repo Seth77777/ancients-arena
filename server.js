@@ -222,6 +222,23 @@ io.on('connection', socket => {
 });
 
 const PORT = process.env.PORT || 3000;
+server.on('error', e => {
+  if (e.code !== 'EADDRINUSE') throw e;
+  console.error(`\nLe port ${PORT} est déjà utilisé : un serveur Ancients Arena tourne sans doute déjà`
+    + ' (autre fenêtre ouverte ?). Ferme-le puis relance.\n');
+  process.exit(1);
+});
 league.init()
   .catch(e => console.error('[league] initialisation impossible :', e.message))
-  .finally(() => server.listen(PORT, () => console.log(`Ancients Arena en ligne : http://localhost:${PORT}`)));
+  .finally(() => server.listen(PORT, () => {
+    console.log(`Ancients Arena en ligne : http://localhost:${PORT}`);
+    // Partie entre amis sans hébergeur (Hamachi, ZeroTier, Radmin VPN, même box…) : adresses à leur donner
+    const addrs = Object.entries(require('os').networkInterfaces())
+      .flatMap(([name, list]) => (list || []).filter(a => a.family === 'IPv4' && !a.internal).map(a => ({ name, ip: a.address })));
+    if (addrs.length) {
+      console.log('Adresses à donner à tes amis (même réseau ou même réseau Hamachi) :');
+      addrs.forEach(a => console.log(`  http://${a.ip}:${PORT}   (${a.name}${a.ip.startsWith('25.') ? ' — Hamachi' : ''})`));
+    }
+    // Lien Internet Cloudflare (lancer-serveur.bat → AA_TUNNEL=1)
+    if (process.env.AA_TUNNEL === '1') require('./server/tunnel').startTunnel(PORT);
+  }));

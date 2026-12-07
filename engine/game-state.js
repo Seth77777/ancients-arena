@@ -139,10 +139,15 @@ export const SPAWN_CELL_SET = [
 // Zones de soin (patch 1.4.0) : une zone par lane et par camp, dans le prolongement de la zone
 // à gold de la lane, côté de son équipe. Elle ne soigne que son équipe (un ennemi peut y entrer mais
 // n'est pas soigné) ; elle compte comme la zone à gold de sa lane pour le partage de l'or.
-// Efficacité (patch 1.5.0) : 20 % des HP manquants au tour global 1, puis −1 point par tour global (19 % au
-// tour 2…) jusqu'à 0 % (tour 21 et après). Sans recharge.
-export const HEAL_HEAL_PCT = 0.20;        // efficacité de départ
+// Efficacité : 30 % des HP manquants au tour global 1 (20 % en 1.5.0, 30 % depuis le 2026-12-06), puis
+// −1 point par tour global (29 % au tour 2…) jusqu'à 0 % (tour 31 et après). Sans recharge.
+// Mana (2026-12-06) : 20 % du mana manquant par tour, constant (HEAL_MANA_PCT, ne diminue jamais).
+export const HEAL_HEAL_PCT = 0.30;        // efficacité de départ
 export const HEAL_DECAY_PCT = 0.01;       // perte par tour global
+export const HEAL_MANA_PCT = 0.20;        // mana manquant rendu par tour (constant)
+
+// Zaler R — Magnetic Zone : côté du carré (6×6 en 1.5.1)
+export const ZALER_ZONE_SIZE = 6;
 export function healZonePct(globalTurn) {
   return Math.max(0, Math.round((HEAL_HEAL_PCT - HEAL_DECAY_PCT * (Math.max(1, globalTurn) - 1)) * 100) / 100);
 }
@@ -646,6 +651,12 @@ export class GameState {
       }
     }
 
+    // Zaler — Magnetic Zone : décompte au début du tour de Zaler
+    if (hero.zalerZone) {
+      hero.zalerZone.turnsLeft--;
+      if (hero.zalerZone.turnsLeft <= 0) { hero.zalerZone = null; this.addLog(`${hero.name} — Magnetic Zone expirée`); }
+    }
+
     // Glyphe Ultime (patch 1.3) : dure 2 tours de chaque ennemi — elle expire au début du
     // 2e tour suivant de Shallah
     if (hero.passive === 'shallah_passive') {
@@ -1012,7 +1023,7 @@ export class GameState {
     }
 
     // Zone de soin (1.4.0, efficacité décroissante 1.5.0) — si le héros finit son tour dans une zone de soin de SON équipe :
-    // 20 % des HP manquants au tour global 1, −1 point par tour global, jusqu'à 0 % (healZonePct).
+    // 30 % des HP manquants au tour global 1, −1 point par tour global, jusqu'à 0 % (healZonePct).
     const _healZone = hero && hero.isAlive ? healZoneAt(hero.position) : null;
     const _healPct = healZonePct(this.globalTurn);
     if (_healZone && _healZone.playerIdx === hero.playerIdx && _healPct > 0) {
@@ -1063,6 +1074,17 @@ export class GameState {
       if (gain > 0) {
         hero.currentMana = Math.min(hero.maxMana, hero.currentMana + gain);
         this.addLog(`${hero.name} — Anneau Magique : +${gain} mana (zone de soin)`);
+      }
+    }
+
+    // Zone de soin — mana (2026-12-06) : 20 % du mana manquant à chaque fin de tour dans une zone
+    // de soin de son équipe, sans diminution avec les tours (après l'Anneau Magique, qui garde
+    // sa valeur). Pas pour Sinys : sa barre de mana est sa Rage.
+    if (hero && hero.isAlive && _healZone && _healZone.playerIdx === hero.playerIdx && hero.passive !== 'sinys_passive') {
+      const gain = Math.floor((hero.maxMana - hero.currentMana) * HEAL_MANA_PCT);
+      if (gain > 0) {
+        hero.currentMana = Math.min(hero.maxMana, hero.currentMana + gain);
+        this.addLog(`${hero.name} — Zone de soin : +${gain} mana`);
       }
     }
 
@@ -1778,17 +1800,22 @@ export class GameState {
     return ok;
   }
 
-  _autoAttackCore(targetHero) {
+  // `beam` (Zaler Q — Laser Beam, voir _zalerBeam) : { raw, name }. Le coup est traité comme une
+  // attaque de base renforcée sur cible unique : dégâts de base remplacés par `raw`, pas de
+  // critique, tous les effets « on hit » / « attaque renforcée » des objets et des runes, mais
+  // sans vérification de portée/LdV (faite par le sort) et sans consommer l'attaque de base,
+  // l'action ni une éventuelle attaque renforcée en attente (le sort compte lui-même son action).
+  _autoAttackCore(targetHero, beam = null) {
     const attacker = this.currentHero;
     if (!attacker) return false;
-    if (this.autoAttacksUsed >= this.autoAttacksAllowed) { this.addLog('Attaque de base déjà utilisée !'); return false; }
-    if (this.actionsUsed >= MAX_ACTIONS)  { this.addLog('Limite d\'actions atteinte !');    return false; }
+    if (!beam && this.autoAttacksUsed >= this.autoAttacksAllowed) { this.addLog('Attaque de base déjà utilisée !'); return false; }
+    if (!beam && this.actionsUsed >= MAX_ACTIONS)  { this.addLog('Limite d\'actions atteinte !');    return false; }
     if (targetHero.playerIdx === attacker.playerIdx) { this.addLog('Cible alliée !');       return false; }
 
     const effectivePO = attacker.po + (attacker.layiaBonusPOTurn || 0) + (attacker.faenaBonusPOTurn || 0);
-    if (this._manhattan(attacker.position, targetHero.position) > effectivePO)
+    if (!beam && this._manhattan(attacker.position, targetHero.position) > effectivePO)
       { this.addLog('Cible hors de portée !'); return false; }
-    if (attacker.passive !== 'layia_passive' && !this._hasLineOfSight(attacker.position, targetHero.position))
+    if (!beam && attacker.passive !== 'layia_passive' && !this._hasLineOfSight(attacker.position, targetHero.position))
       { this.addLog('Pas de ligne de vue !'); return false; }
     // Capturée avant les dégâts : targetHero.position devient null si cette attaque tue la
     // cible, mais les effets déclenchés après le coup (ex. Hydre de Poséidon) doivent quand
@@ -1796,7 +1823,7 @@ export class GameState {
     const targetHeroDeathPosition = targetHero.position;
 
     // Passif Decigeno : consume PM restants → +15% dégâts par PM
-    if (attacker.passive === 'decigeno_passive' && this.movementLeft > 0) {
+    if (!beam && attacker.passive === 'decigeno_passive' && this.movementLeft > 0) {
       const pmLeft = this.movementLeft;
       const bonus  = 15 * pmLeft;
       attacker.decigenoDmgPct = (attacker.decigenoDmgPct || 0) + bonus;
@@ -1805,7 +1832,7 @@ export class GameState {
     }
 
     // Passif Layia : frappe tous les ennemis à portée effective
-    if (attacker.passive === 'layia_passive') {
+    if (!beam && attacker.passive === 'layia_passive') {
       const targets = this._getEnemies(attacker.playerIdx).filter(e =>
         e.position && this._manhattan(attacker.position, e.position) <= effectivePO
       );
@@ -1819,7 +1846,7 @@ export class GameState {
       const armorPenPct = (attacker.items.includes('arc_perforant_anges') || attacker.items.includes('arc_des_morts')) ? 35 : attacker.items.includes('arc_percant') ? 20 : 0;
       targets.forEach(e => {
         const isCrit = (attacker.critChance || 0) > 0 && this.rng.next() * 100 < attacker.critChance;
-        const _critMult = (attacker.items.includes('lame_d_infini') ? 7 : 3.5) + (attacker.passive === 'faena_passive' ? Math.floor(attacker.ad / 10) * 8 / 100 : 0);
+        const _critMult = this._aaCritMult(attacker);
         const rawBase = Math.floor((attacker.ad * 0.25 + bonusFlat) * (isCrit ? _critMult : 1));
         // Passif Abysses mixtes : 0,9×AD phys + 0,9×AP mag + 0,1×AD bruts + 0,1×AP bruts
         if (attacker.passive === 'abyss_passive') {
@@ -1862,15 +1889,15 @@ export class GameState {
           this._applyDamage(e, empMagicalDmg, attacker, 'magical');
           this.addLog(`${attacker.name} — Rock and Roll : +${empMagicalDmg} dégâts magiques${hasBlade ? ' (Lame Bleue)' : ''}`);
         }
-        // Passif Trinité Sacrée : +1×AD dégâts physiques sur attaque renforcée
+        // Passif Trinité Sacrée : +2×AD de base dégâts physiques sur attaque renforcée
         if (hadSpellBonus && attacker.items.includes('holy_trinity') && e.isAlive) {
-          const _htDmg = this._reduceDmg(attacker.ad, 'physical', e, armorPen, 0, armorPenPct);
+          const _htDmg = this._reduceDmg(Math.floor(this._baseAD(attacker) * 2), 'physical', e, armorPen, 0, armorPenPct);
           if (_htDmg > 0) { this._applyDamage(e, _htDmg, attacker, 'physical'); this.addLog(`${attacker.name} — Trinité Sacrée : +${_htDmg} dégâts physiques`); }
         }
-        // Passif Gantelet Refroidissant : +3×Armure% dégâts magiques sur attaque renforcée
+        // Passif Gantelet Refroidissant : +3×Armure% + 1×AD de base dégâts magiques sur attaque renforcée
         if (hadSpellBonus && attacker.items.includes('gantelet_refroidissant') && e.isAlive) {
           const _ganArmor = attacker.armor;
-          const _ganDmg = this._reduceDmg(_ganArmor * 3, 'magical', e);
+          const _ganDmg = this._reduceDmg(Math.floor(_ganArmor * 3 + this._baseAD(attacker)), 'magical', e);
           if (_ganDmg > 0) { this._applyDamage(e, _ganDmg, attacker, 'magical'); this.addLog(`${attacker.name} — Gantelet Refroidissant : +${_ganDmg} dégâts magiques`); }
         }
         // Passif Vigilance Sombre (Lame de Nargoth) : +10% si armure effective cible < 15
@@ -1906,9 +1933,9 @@ export class GameState {
         }
         const tag = [isCrit ? 'CRITIQUE' : null, wasEmpowered ? 'renforcé' : null, bonusFlat > 0 ? 'Petit Bond' : null, hasBlade ? 'Lame Bleue' : null, hasMagicSword ? 'Épée Magique' : null, armorPen > 0 ? 'Létalité' : null].filter(Boolean).join(', ');
         this.addLog(`${attacker.name} → ${e.name}: −${dmg} HP${tag ? ` (${tag})` : ''}`);
-        // Passif Faux Bleue du Mal : +0,75×AD dégâts physiques sur attaque améliorée (mana : _onHitPerAttack)
+        // Passif Faux Bleue du Mal : +2×AD de base dégâts physiques sur attaque améliorée (mana : _onHitPerAttack)
         if (hadSpellBonus && attacker.items.includes('faux_bleue_du_mal') && e.isAlive) {
-          const _fbBonus = this._reduceDmg(Math.floor(attacker.ad * 0.75), 'physical', e, armorPen, 0, armorPenPct);
+          const _fbBonus = this._reduceDmg(Math.floor(this._baseAD(attacker) * 2), 'physical', e, armorPen, 0, armorPenPct);
           if (_fbBonus > 0) { this._applyDamage(e, _fbBonus, attacker, 'physical'); this.addLog(`${attacker.name} — Faux Bleue : +${_fbBonus} dégâts physiques`); }
         }
         // Passif Marteau Divin : attaque améliorée → dégâts + soin basés sur HP max cible
@@ -2067,17 +2094,17 @@ export class GameState {
     }
 
     // Attaque de base normale (cible unique)
-    const bonusFlat2    = attacker.layiaBonusNextAttack || 0;
-    attacker.layiaBonusNextAttack = 0;
-    const wasEmpowered  = !!attacker.empoweredAttack;
-    const hadSpellBonus = wasEmpowered || bonusFlat2 > 0;
+    const bonusFlat2    = beam ? 0 : (attacker.layiaBonusNextAttack || 0);
+    if (!beam) attacker.layiaBonusNextAttack = 0;
+    const wasEmpowered  = !beam && !!attacker.empoweredAttack;
+    const hadSpellBonus = !!beam || wasEmpowered || bonusFlat2 > 0;
     const armorPen2 = (attacker.items.includes('dague_destructrice') ? 2.8 : 0) + (attacker.items.includes('lame_tueuse_boucliers') ? 4.5 : 0) + (attacker.items.includes('lame_du_ninja') ? 4.5 : 0) + (attacker.items.includes('anneau_divin') ? 4.5 : 0) + (attacker.items.includes('revolver_d_or') ? 4.5 : 0) + (attacker.items.includes('lame_de_nargoth') ? 4.5 : 0) + (attacker.items.includes('bottes_assassin') ? 3 : 0);
     const armorPenPct2 = (attacker.items.includes('arc_perforant_anges') || attacker.items.includes('arc_des_morts')) ? 35 : attacker.items.includes('arc_percant') ? 20 : 0;
-    const isCrit2 = (attacker.critChance || 0) > 0 && this.rng.next() * 100 < attacker.critChance;
-    const _critMult2 = (attacker.items.includes('lame_d_infini') ? 7 : 3.5) + (attacker.passive === 'faena_passive' ? Math.floor(attacker.ad / 10) * 8 / 100 : 0);
-    const rawBase2 = Math.floor((attacker.ad * 0.25 + bonusFlat2) * (isCrit2 ? _critMult2 : 1));
+    const isCrit2 = !beam && (attacker.critChance || 0) > 0 && this.rng.next() * 100 < attacker.critChance;
+    const _critMult2 = this._aaCritMult(attacker);
+    const rawBase2 = beam ? beam.raw : Math.floor((attacker.ad * 0.25 + bonusFlat2) * (isCrit2 ? _critMult2 : 1));
     // Passif Abysses mixtes : 0,9×AD phys + 0,9×AP mag + 0,1×AD bruts + 0,1×AP bruts
-    if (attacker.passive === 'abyss_passive') {
+    if (!beam && attacker.passive === 'abyss_passive') {
       const _abAP2  = this._effectiveAP(attacker);
       const physDmg2 = this._reduceDmg(Math.floor(0.9 * attacker.ad), 'physical', targetHero, armorPen2, 0, armorPenPct2);
       const magDmg2  = this._reduceDmg(Math.floor(0.9 * _abAP2), 'magical', targetHero);
@@ -2124,7 +2151,7 @@ export class GameState {
     const _tdRaw = attacker.items.includes('tueur_de_dieux') ? Math.floor(rawBase2 * 0.30) : 0;
     let dmg = this._reduceDmg(_tdRaw > 0 ? Math.floor(rawBase2 * 0.70) : rawBase2, 'physical', targetHero, armorPen2, 0, armorPenPct2);
     // Cupidon W — Dans les nuages : +0,25×AD sur les attaques de base de ce tour (ne critique pas)
-    if (attacker.cupidonWBoostTurn) {
+    if (!beam && attacker.cupidonWBoostTurn) {
       dmg += this._reduceDmg(Math.floor(attacker.ad * 0.25), 'physical', targetHero, armorPen2, 0, armorPenPct2);
     }
     let empMagicalDmg2 = 0;
@@ -2166,7 +2193,8 @@ export class GameState {
     if (attacker.items.includes('lame_de_nargoth') && Math.floor(targetHero.armor * (1 - 7 / 100)) < 15) dmg = Math.floor(dmg * 1.1);
     const hasMagicSword2 = hadSpellBonus && attacker.items.includes('magic_sword');
     const tag2 = [isCrit2 ? 'CRITIQUE' : null, wasEmpowered ? 'renforcé' : null, bonusFlat2 > 0 ? 'Petit Bond' : null, hasBlade2 ? 'Lame Bleue' : null, hasMagicSword2 ? 'Épée Magique' : null, armorPen2 > 0 ? 'Nargoth' : null].filter(Boolean).join(', ');
-    this.addLog(`${attacker.name} attaque ${targetHero.name} — ${dmg} dégâts physiques${tag2 ? ` (${tag2})` : ''}`);
+    if (beam) this.addLog(`${attacker.name} → ${beam.name} → ${targetHero.name} — ${dmg} dégâts physiques${tag2 ? ` (${tag2})` : ''}`);
+    else this.addLog(`${attacker.name} attaque ${targetHero.name} — ${dmg} dégâts physiques${tag2 ? ` (${tag2})` : ''}`);
     this._applyDamage(targetHero, dmg, attacker, 'physical', _tdRaw > 0 ? Math.floor(rawBase2 * 0.70) : rawBase2);
     if (_hornetWMarked && targetHero.isAlive) {
       const bonusDmg = Math.floor(15 + attacker.ad * 0.8);
@@ -2210,7 +2238,6 @@ export class GameState {
       this._applyLameElectrique(attacker, targetHero);
     }
     // Passif Gros Calibre (Stank) : splash 50% aux ennemis adjacents à la cible
-    const _onHitPassesSplash = attacker.items.includes('epee_double_feu') ? 2 : 1;
     if (attacker.passive === 'gros_calibre' && targetHero.position) {
       this._getEnemies(attacker.playerIdx)
         .filter(e => e !== targetHero && e.isAlive && e.position && this._chebyshev(targetHero.position, e.position) <= 4)
@@ -2218,46 +2245,20 @@ export class GameState {
           const splashDmg = this._reduceDmg(Math.floor(rawBase2 * 0.5), 'physical', e, armorPen2, 0, armorPenPct2);
           this._applyDamage(e, splashDmg, attacker);
           this.addLog(`${attacker.name} — Passif : Gros Calibre → ${e.name}: −${splashDmg} HP (splash 50%)`);
-          if (attacker.items.includes('arc_perforant_anges') && e.isAlive) {
-            const _apaPct = Math.min(30, Math.max(0, (e.maxHP - 1000) / 3000 * 30)) / 100;
-            if (_apaPct > 0) {
-              const _apaDmg = this._reduceDmg(Math.floor(splashDmg * _apaPct), 'physical', e, armorPen2, 0, armorPenPct2);
-              if (_apaDmg > 0) { this._applyDamage(e, _apaDmg, attacker, 'physical'); this.addLog(`${attacker.name} — Arc des Anges : +${_apaDmg} dégâts (splash)`); }
-            }
-          }
-          if (attacker.items.includes('epee_ange') && e.isAlive) {
-            const _manaSplash = this._reduceDmg(Math.floor(attacker.maxMana * 0.05 * 0.5), 'physical', e, armorPen2);
-            if (_manaSplash > 0) { this._applyDamage(e, _manaSplash, attacker, 'physical'); this.addLog(`${attacker.name} — Mana Renforçant : −${_manaSplash} HP (splash)`); }
-          }
-          for (let _h = 0; _h < _onHitPassesSplash; _h++) {
-            if (!attacker.items.includes('lame_du_diable') || !e.isAlive) break;
-            const _diableSplashPct = this._diablePct(attacker.po <= 1);
-            const _diableSplash = this._reduceDmg(Math.floor(e.maxHP * _diableSplashPct * 0.5), 'magical', e);
-            this._applyDamage(e, _diableSplash, attacker, 'magical');
-            this.addLog(`${attacker.name} — Lame du Diable : −${_diableSplash} dégâts magiques (splash)`);
-          }
-          for (let _h = 0; _h < _onHitPassesSplash; _h++) {
-            if (!attacker.items.includes('poignard_de_dieu') || !e.isAlive) break;
-            const _pdgSplash = this._reduceDmg(Math.floor(0.35 * this._effectiveAP(attacker) * 0.5), 'magical', e);
-            if (_pdgSplash > 0) { this._applyDamage(e, _pdgSplash, attacker, 'magical'); this.addLog(`${attacker.name} — Poignard de Dieu : −${_pdgSplash} dégâts magiques (splash)`); }
-          }
-          const _tdRawSplash = attacker.items.includes('tueur_de_dieux') ? Math.floor(rawBase2 * 0.30 * 0.5) : 0;
-          for (let _h = 0; _h < _onHitPassesSplash; _h++) {
-            if (_tdRawSplash <= 0 || !e.isAlive) break;
-            this._applyDamage(e, _tdRawSplash, attacker, 'raw');
-            this.addLog(`${attacker.name} — Tueur de Dieux : −${_tdRawSplash} dégâts bruts (splash)`);
-          }
+          // (2026-12-06, demande utilisateur) le splash n'applique plus les effets d'objets à l'impact
+          // (Arc des Anges, Mana Renforçant, Lame du Diable, Poignard de Dieu, Tueur de Dieux) ;
+          // il garde le critique (inclus dans rawBase2).
         });
     }
-    // Passif Trinité Sacrée : +1×AD dégâts physiques sur attaque renforcée
+    // Passif Trinité Sacrée : +2×AD de base dégâts physiques sur attaque renforcée
     if (hadSpellBonus && attacker.items.includes('holy_trinity') && targetHero.isAlive) {
-      const _htDmg2 = this._reduceDmg(attacker.ad, 'physical', targetHero, armorPen2, 0, armorPenPct2);
+      const _htDmg2 = this._reduceDmg(Math.floor(this._baseAD(attacker) * 2), 'physical', targetHero, armorPen2, 0, armorPenPct2);
       if (_htDmg2 > 0) { this._applyDamage(targetHero, _htDmg2, attacker, 'physical'); this.addLog(`${attacker.name} — Trinité Sacrée : +${_htDmg2} dégâts physiques`); }
     }
-    // Passif Gantelet Refroidissant : +3×Armure% dégâts magiques sur attaque renforcée
+    // Passif Gantelet Refroidissant : +3×Armure% + 1×AD de base dégâts magiques sur attaque renforcée
     if (hadSpellBonus && attacker.items.includes('gantelet_refroidissant') && targetHero.isAlive) {
       const _ganArmor2 = attacker.armor;
-      const _ganDmg2 = this._reduceDmg(_ganArmor2 * 3, 'magical', targetHero);
+      const _ganDmg2 = this._reduceDmg(Math.floor(_ganArmor2 * 3 + this._baseAD(attacker)), 'magical', targetHero);
       if (_ganDmg2 > 0) { this._applyDamage(targetHero, _ganDmg2, attacker, 'magical'); this.addLog(`${attacker.name} — Gantelet Refroidissant : +${_ganDmg2} dégâts magiques`); }
     }
     // Passif Épée Magique : +0,75×AP dégâts magiques sur attaque renforcée
@@ -2265,9 +2266,9 @@ export class GameState {
       const _msDmg2 = this._reduceDmg(Math.floor(this._effectiveAP(attacker) * 0.75), 'magical', targetHero);
       if (_msDmg2 > 0) { this._applyDamage(targetHero, _msDmg2, attacker, 'magical'); this.addLog(`${attacker.name} — Épée Magique : +${_msDmg2} dégâts magiques`); }
     }
-    // Passif Faux Bleue du Mal : +0,75×AD dégâts physiques sur attaque améliorée (mana : _onHitPerAttack)
+    // Passif Faux Bleue du Mal : +2×AD de base dégâts physiques sur attaque améliorée (mana : _onHitPerAttack)
     if (hadSpellBonus && attacker.items.includes('faux_bleue_du_mal') && targetHero.isAlive) {
-      const _fbBonus2 = this._reduceDmg(Math.floor(attacker.ad * 0.75), 'physical', targetHero, armorPen2, 0, armorPenPct2);
+      const _fbBonus2 = this._reduceDmg(Math.floor(this._baseAD(attacker) * 2), 'physical', targetHero, armorPen2, 0, armorPenPct2);
       if (_fbBonus2 > 0) {
         this._applyDamage(targetHero, _fbBonus2, attacker, 'physical');
         this.addLog(`${attacker.name} — Faux Bleue : +${_fbBonus2} dégâts physiques`);
@@ -2413,11 +2414,50 @@ export class GameState {
         }
       }
     }
+    if (beam) return true;   // Laser Beam : compteurs gérés par castSpell
     if (attacker._skjerPassiveFired) { attacker._skjerPassiveFired = undefined; /* (au lieu de delete : garde l'objet héros en mode rapide V8) */ } else { this.autoAttacksUsed++; }
     this.actionsUsed++;
     this.canBuy = false;
     this._checkGameOver();
     return true;
+  }
+
+  // Multiplicateur des coups critiques d'attaque de base (1.5.1) : ×3 (×6 avec Lame d'Infini) ;
+  // avant : ×3,5 / ×7. Le bonus du passif de Faëna s'ajoute par-dessus.
+  _aaCritMult(hero) {
+    return (hero.items.includes('lame_d_infini') ? 6 : 3) + this._faenaCritBonus(hero);
+  }
+
+  // Passif de Faëna : +10 % de dégâts critiques par tranche de 10 AD (8 % avant la 1.5.1)
+  _faenaCritBonus(hero) {
+    return hero.passive === 'faena_passive' ? Math.floor(hero.ad / 10) * 10 / 100 : 0;
+  }
+
+  // AD de base du héros (sa fiche, sans objets ni bonus) — ratios « AD de base » des objets
+  _baseAD(hero) {
+    return HERO_TYPES[hero.id]?.ad ?? hero.ad;
+  }
+
+  // ── Zaler ────────────────────────────────────────────────────
+  // Cases de la zone magnétique : ZALER_ZONE_SIZE × ZALER_ZONE_SIZE (6×6) à partir du coin (x0, y0).
+  _inZalerZone(z, pos) {
+    return !!z && !!pos && pos.x >= z.x0 && pos.x < z.x0 + ZALER_ZONE_SIZE && pos.y >= z.y0 && pos.y < z.y0 + ZALER_ZONE_SIZE;
+  }
+
+  // Zaler Q — Laser Beam : coup sur la première cible, puis sur chaque autre ennemi présent dans
+  // la zone magnétique (où que soit la première cible — choix utilisateur). Passif : la recharge
+  // RESTANTE de Magnetic Zone baisse de 1 par Q qui touche (pas par cible).
+  _zalerBeam(caster, spell, first) {
+    const beam = { raw: Math.floor(spell.baseDamage + caster.ad * spell.adRatio), name: spell.name };
+    const z = caster.zalerZone;
+    const others = z ? this._getEnemies(caster.playerIdx).filter(e => e !== first && this._inZalerZone(z, e.position)) : [];
+    this._autoAttackCore(first, beam);
+    if (others.length) this.addLog(`${caster.name} — Magnetic Zone : le rayon touche aussi ${others.map(e => e.name).join(', ')}`);
+    for (const e of others) if (e.isAlive && e.position) this._autoAttackCore(e, beam);
+    if ((caster.cooldowns.zaler_r || 0) > 0) {
+      caster.cooldowns.zaler_r--;
+      this.addLog(`${caster.name} — Passif : recharge de Magnetic Zone −1 (${caster.cooldowns.zaler_r})`);
+    }
   }
 
   getAttackTargets() {
@@ -2816,6 +2856,17 @@ export class GameState {
         this.addLog(`${caster.name} → ${spell.name} : zone de bombardement en (${bx},${by}) — 3 tours`);
         break;
       }
+      case 'zaler_r': {
+        // Zaler R — Magnetic Zone : zone 6×6 dont la case visée est la case haut-gauche du carré
+        // central 2×2. Une seule zone par Zaler (un nouveau lancer remplace l'ancienne). Dure
+        // 2 tours de Zaler : le tour du lancer et le suivant (décompte au début de son tour).
+        // La recharge démarre au lancer (bloc commun de fin de castSpell).
+        const { x: zx, y: zy } = target;
+        const half = ZALER_ZONE_SIZE / 2 - 1;
+        caster.zalerZone = { x0: zx - half, y0: zy - half, turnsLeft: 2 };
+        this.addLog(`${caster.name} → ${spell.name} : zone magnétique ${ZALER_ZONE_SIZE}×${ZALER_ZONE_SIZE} créée (2 tours)`);
+        break;
+      }
       case 'push_enemy': {
         const pushEnemy = target?.hero;
         if (!pushEnemy || pushEnemy.playerIdx === caster.playerIdx) { success = false; break; }
@@ -2889,6 +2940,19 @@ export class GameState {
         if (ldist < spell.minRange || ldist > spell.maxRange) { this.addLog(`Portée invalide (${spell.minRange}–${spell.maxRange} cases) !`); success = false; break; }
         const udx = ldx === 0 ? 0 : Math.sign(ldx);
         const udy = ldy === 0 ? 0 : Math.sign(ldy);
+        // Zaler Q — Laser Beam : premier ennemi sur la ligne, murs ignorés (les alliés ne bloquent pas)
+        if (spell.zalerQ) {
+          let first = null;
+          for (let step = spell.minRange; step <= spell.maxRange && !first; step++) {
+            const cx = caster.position.x + udx * step, cy = caster.position.y + udy * step;
+            if (cx < 0 || cx >= MAP_SIZE || cy < 0 || cy >= MAP_SIZE) break;
+            const e = this.getHeroAt(cx, cy);
+            if (e && e.playerIdx !== caster.playerIdx) first = e;
+          }
+          if (!first) { this.addLog('Aucune cible sur la ligne !'); success = false; break; }
+          this._zalerBeam(caster, spell, first);
+          break;
+        }
         const hit = [];
         for (let step = spell.minRange; step <= spell.maxRange; step++) {
           const cx = caster.position.x + udx * step, cy = caster.position.y + udy * step;
@@ -2979,7 +3043,8 @@ export class GameState {
           ) + _echoShieldBonus;
           const shield = Math.floor(_shieldBase * (1 + (caster.healEfficiency || 0) / 100));
           caster.shield += shield;
-          if (spell.shieldTurns) caster.shieldTurnsLeft = spell.shieldTurns;
+          // shieldTimerMax (Zaler W) : ne raccourcit pas la durée d'un bouclier déjà présent
+          if (spell.shieldTurns) caster.shieldTurnsLeft = spell.shieldTimerMax ? Math.max(caster.shieldTurnsLeft || 0, spell.shieldTurns) : spell.shieldTurns;
           this.stats.addShield(caster.id, shield);
           this.addLog(`${caster.name} → ${spell.name}: bouclier +${shield}${_echoShieldBonus > 0 ? ` (+${_echoShieldBonus} Écho)` : ''}`);
         }
@@ -2993,7 +3058,8 @@ export class GameState {
           this.addLog('Destination invalide (en ligne droite uniquement) !'); success = false; break;
         }
         if (this.getHeroAt(x, y)) { this.addLog('Case occupée !'); success = false; break; }
-        // Cupidon W — Vérifier qu'il y a un mur sur le chemin
+        if (isWall(x, y)) { this.addLog('Destination invalide (mur) !'); success = false; break; }
+        // Sort « à travers un mur seulement » (throughWallOnly) — Vérifier qu'il y a un mur sur le chemin
         if (spell.throughWallOnly) {
           let hasWallOnPath = false;
           const stepCount = Math.abs(dx) + Math.abs(dy);
@@ -3117,7 +3183,7 @@ export class GameState {
         if (!frHit.length) { this.addLog('Aucune cible dans la zone !'); success = false; break; }
         const frCritChance  = caster.critChance || 0;
         const frIsCrit      = frCritChance > 0 && this.rng.next() * 100 < frCritChance;
-        const frCritMult    = (caster.items.includes('lame_d_infini') ? 3.75 : 2.0) + (caster.passive === 'faena_passive' ? Math.floor(caster.ad / 10) * 8 / 100 : 0);
+        const frCritMult    = (caster.items.includes('lame_d_infini') ? 3.75 : 2.0) + this._faenaCritBonus(caster);
         const armorPenFr    = (caster.items.includes('dague_destructrice') ? 5 : 0) + (caster.items.includes('lame_tueuse_boucliers') ? 7 : 0) + (caster.items.includes('lame_du_ninja') ? 7 : 0) + (caster.items.includes('anneau_divin') ? 7 : 0) + (caster.items.includes('lame_de_nargoth') ? 7 : 0) + (caster.items.includes('bottes_assassin') ? 5 : 0);
         const armorPenPctFr = (caster.items.includes('arc_perforant_anges') || caster.items.includes('arc_des_morts')) ? 35 : caster.items.includes('arc_percant') ? 20 : 0;
         frHit.forEach(e => {
@@ -4295,8 +4361,8 @@ export class GameState {
           for (let step = 1; step <= spell.range; step++) {
             const x = hero.position.x + dx * step, y = hero.position.y + dy * step;
             if (x < 0 || x >= MAP_SIZE || y < 0 || y >= MAP_SIZE) break;
-            if (!this.getHeroAt(x, y)) {
-              // Cupidon W — Vérifier qu'il y a un mur sur le chemin pour throughWallOnly
+            if (!this.getHeroAt(x, y) && !isWall(x, y)) {
+              // throughWallOnly — Vérifier qu'il y a un mur sur le chemin
               if (spell.throughWallOnly) {
                 let hasWallOnPath = false;
                 for (let s = 1; s < step; s++) {
@@ -4340,6 +4406,8 @@ export class GameState {
           cells: _rangeCells()
         };
       }
+      case 'zaler_r':
+        return { heroes: [], heroesOutOfRange: [], cells: _rangeCells() };
       case 'trap':
         return { heroes: [], heroesOutOfRange: [], cells: _rangeCells().filter(c => !this.getHeroAt(c.x, c.y) && !this.traps.some(t => t.x === c.x && t.y === c.y)) };
       case 'line_zone': {
@@ -4784,9 +4852,9 @@ export class GameState {
       const _ceintureDmg = this._reduceDmg(Math.floor(0.1 * this._effectiveAP(caster)), 'magical', target);
       if (_ceintureDmg > 0) { this._applyDamage(target, _ceintureDmg, caster, 'magical'); this.addLog(`${caster.name} — Ceinture Propulsée : +${_ceintureDmg} dégâts magiques`); }
     }
-    // Passif Dans la chair (Frigiel) : +5% HP max cible en dégâts bruts par sort
+    // Passif Dans la chair (Frigiel) : +7% HP max cible en dégâts bruts par sort (5 % avant la 1.5.1)
     if (caster.passive === 'dans_la_chair' && target.isAlive) {
-      const bonusRaw = Math.floor(target.maxHP * 0.05);
+      const bonusRaw = Math.floor(target.maxHP * 0.07);
       this._applyDamage(target, bonusRaw, caster, 'raw');
       this.addLog(`${caster.name} — Passif : Dans la chair −${bonusRaw} HP bruts`);
     }
@@ -5162,7 +5230,10 @@ export class GameState {
     }
     if (attacker?.lifeSteal > 0) {
       const lifeHeal = Math.floor(damage * attacker.lifeSteal / 100 * (attacker.hemorrhageTurns > 0 ? 0.5 : 1));
+      const _hpBefore = attacker.currentHP;
       attacker.currentHP = Math.min(attacker.maxHP, attacker.currentHP + lifeHeal);
+      // Écran de fin / statistiques : soin réellement rendu (rien si le héros est déjà à pleine vie)
+      this.stats.addHeal(attacker.id, attacker.currentHP - _hpBefore);
     }
     // Passif Couronne du Gladiateur : redirige 20% des dégâts (pré-résistances) vers le porteur le plus proche de la cible
     if (!_fromCouronne && damage > 0 && target.position && target.isAlive !== false) {

@@ -87,10 +87,10 @@
 
   function drawHeal(t) {
     // Lueur qui respire sur toute la zone + particules « + » qui montent. La couleur suit
-    // l'efficacité de la zone (vert → orange, voir healZonePct) et tout s'efface à 0 %.
+    // l'efficacité de la zone (vert → orange, voir healZonePct) ; à 0 % la lueur reste au minimum
+    // (la zone rend toujours du mana).
     const pct = healZonePct(window.game?.globalTurn ?? 1);
     const e = pct / HEAL_HEAL_PCT, hue = Math.round(10 + 140 * e), f = 0.35 + 0.65 * e;
-    if (pct <= 0) { motes.length = 0; return; }
     const a = (0.07 + 0.06 * Math.sin(t / 850)) * f;
     ctx.fillStyle = `hsla(${hue}, 75%, 61%, ${a.toFixed(3)})`;
     for (const c of healCells) ctx.fillRect(c.x * cs, c.y * cs, cs, cs);

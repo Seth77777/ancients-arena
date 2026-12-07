@@ -229,7 +229,7 @@ export const EQUIPMENT = {
   lame_d_infini:   { tier: 3, categories: ['dpt'], name: "Lame d'Infini",        icon: 'img/items/lame_d_infini.png',   combineCost: 200,
                      recipe: ['grande_pioche', 'grosse_lame', 'small_crit_cape'],
                      stats: { ad: 70, critChance: 25 },
-                     passive: 'Vos auto-attaques et sorts physiques critiques infligent 700% de dégâts au lieu de 350%.' },
+                     passive: 'Vos auto-attaques et sorts physiques critiques infligent 600% de dégâts au lieu de 300%.' },
 
   lame_electrique: { tier: 3, categories: ['dpt'], name: 'Lame Électrique',       icon: 'img/items/lame_electrique.png', combineCost: 250,
                      recipe: ['epees_croisees', 'petit_arc'],
@@ -525,10 +525,10 @@ export const EQUIPMENT = {
                          recipe: ['small_armor', 'mana_crystal'],
                          stats: { maxMana: 130, manaRegen: 10, armor: 13 } },
 
-  gantelet_refroidissant: { tier: 3, notInUtil: true, categories: ['bruiser'], name: 'Gantelet Refroidissant', icon: 'img/items/gantelet_refroidissant.png', combineCost: 0,
+  gantelet_refroidissant: { tier: 3, notInUtil: true, categories: ['bruiser'], name: 'Gantelet Refroidissant', icon: 'img/items/gantelet_refroidissant.png', combineCost: 100,
                             recipe: ['bouclier_gele', 'blue_blade'],
                             stats: { maxMana: 250, manaRegen: 15, cdReduction: 1, armor: 15 },
-                            passive: 'Gelure — Vos attaques de base renforcées ralentissent la cible (−2 PM au prochain tour). La zone autour de la cible augmente avec votre armure totale (≥20% : 1-3-1 ; ≥30% : 1-3-5-3-1, cappé à 40%). De plus, inflige 3×Armure% dégâts magiques supplémentaires (ex : 35% armure → 105 dégâts).' },
+                            passive: 'Gelure — Vos attaques de base renforcées ralentissent la cible (−2 PM au prochain tour). La zone autour de la cible augmente avec votre armure totale (≥20% : 1-3-1 ; ≥30% : 1-3-5-3-1, cappé à 40%). De plus, inflige 3×Armure% + 1×AD de base dégâts magiques supplémentaires (ex : 35% armure, 60 AD de base → 165 dégâts).' },
 
   couronne_de_la_reine: { tier: 3, categories: ['support', 'mage'], name: 'Couronne de la Reine', icon: 'img/items/couronne_de_la_reine.png', combineCost: 200,
                           recipe: ['coeur_de_courage', 'mana_tear', 'life_crystal'],
@@ -584,7 +584,7 @@ export const EQUIPMENT = {
   holy_trinity:        { tier: 3, notInUtil: true, categories: ['bruiser'], name: 'Trinité Sacrée',            icon: 'img/items/holy_trinity.png',        combineCost: 300,
                          recipe: ['white_walker_hammer', 'blue_blade'],
                          stats: { maxHP: 350, ad: 40, cdReduction: 1, maxMana: 100 },
-                         passive: 'Chaque attaque de base infligée à un ennemi vous octroie 1 PM ce tour (1 fois par tour). Vos attaques renforcées par un sort infligent 1×AD dégâts physiques supplémentaires.' },
+                         passive: 'Chaque attaque de base infligée à un ennemi vous octroie 1 PM ce tour (1 fois par tour). Vos attaques renforcées par un sort infligent 2×AD de base dégâts physiques supplémentaires.' },
 
   echo_du_malin:       { tier: 3, notInUtil: true, categories: ['mage'], name: 'Écho du Malin',              icon: 'img/items/echo_du_malin.png',       combineCost: 300,
                          recipe: ['alternateur_de_puissance', 'grimoire_magique'],
@@ -594,7 +594,7 @@ export const EQUIPMENT = {
   faux_bleue_du_mal:   { tier: 3, notInUtil: true, categories: ['dpt', 'bruiser'], name: 'Faux Bleue du Mal',  icon: 'img/items/faux_bleue_du_mal.png',   combineCost: 300,
                          recipe: ['blue_blade', 'grande_pioche', 'small_crit_cape'],
                          stats: { ad: 50, cdReduction: 1, critChance: 25 },
-                         passive: 'Vos attaques de base renforcées par un sort infligent 0,75×AD dégâts physiques supplémentaires. Chaque attaque de base récupère 7% du mana manquant.' },
+                         passive: 'Vos attaques de base renforcées par un sort infligent 2×AD de base dégâts physiques supplémentaires. Chaque attaque de base récupère 7% du mana manquant.' },
 };
 
 // Assign id to each item

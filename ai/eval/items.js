@@ -26,7 +26,7 @@ export function offenseRate(s, h) {
   const regen = (h.manaRegen || 0) * (1 + (h.manaRegenPct || 0) / 100) + (h.maxMana || 0) / 20;
   const manaFactor = h.passive === 'sinys_passive' || manaNeed <= 0 ? 1 : Math.min(1, regen / manaNeed);
   const crit = Math.min(100, h.critChance || 0) / 100;
-  const critMult = h.items.includes('lame_d_infini') ? 7 : 3.5;
+  const critMult = h.items.includes('lame_d_infini') ? 6 : 3;   // = _aaCritMult (1.5.1), sans Faëna
   let total = 0;
   for (const e of enemies) {
     let d = 0;

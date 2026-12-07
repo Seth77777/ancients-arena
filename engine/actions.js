@@ -33,7 +33,7 @@ export const HERO_TARGET_TYPES = new Set(['enemy_hero', 'swap_enemy', 'ally_hero
 export const CELL_TARGET_TYPES = new Set(['cell', 'zone', 'diamond_zone', 'stealth_dash', 'trap',
   'line_zone', 'place_glyph', 'cone_zone', 'bomb_zone', 'hate_wall', 'lame_eau', 'abyss_w',
   'faena_w', 'faena_r', 'pibot_r', 'noyala_q', 'noyala_r', 'egnamita_w', 'velna_q', 'velna_w',
-  'velna_r', 'maahes_q', 'sylvia_q']);
+  'velna_r', 'maahes_q', 'sylvia_q', 'zaler_r']);
 const DASH_TYPES = new Set(['stealth_dash', 'dash_to_enemy', 'dash_to_ally', 'dash_behind_enemy',
   'swap_enemy', 'swap_ally', 'faena_w', 'pibot_w', 'fenino_q', 'fenino_w', 'velna_q', 'maahes_q',
   'maahes_r', 'sylvia_q']);

@@ -1544,22 +1544,24 @@ body {
   50%      { text-shadow: 0 0 46px rgba(240,192,64,0.65), 0 0 90px rgba(240,192,64,0.18); }
 }
 
+/* Les 8 cartes sur UNE seule ligne : sur un écran étroit, elles rétrécissent avec la largeur de la
+   fenêtre (vw) au lieu de passer à la ligne ; taille d'origine (148 / 176 px) dès ~1600 px. */
 #menu-buttons {
   display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
   align-items: flex-end;
-  gap: 16px;
-  max-width: 1240px;
+  gap: clamp(8px, 1vw, 16px);
   padding: 0 16px;
 }
 
 .menu-card {
   --accent: #58a6ff;
   position: relative;
-  width: 148px;
-  height: 214px;
+  flex: 0 0 auto;
+  width: clamp(96px, 9.2vw, 148px);
+  aspect-ratio: 148 / 214;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -1581,7 +1583,7 @@ body {
   animation: menu-card-in 0.55s cubic-bezier(.2,.8,.2,1) forwards;
   animation-delay: calc(var(--i, 0) * 70ms + 150ms);
 }
-.menu-card--main { width: 176px; height: 250px; }
+.menu-card--main { width: clamp(114px, 10.9vw, 176px); aspect-ratio: 176 / 250; }
 
 /* propriétés translate/scale séparées : l'animation ne bloque pas le `transform` du survol */
 @keyframes menu-card-in {

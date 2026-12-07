@@ -317,7 +317,8 @@
   <div class="patch-version">PATCH NOTES</div>
   <div class="patch-subtitle">Ancients Arena</div>
   <div class="patch-tabs">
-    <button class="patch-tab active" onclick="showPatch('patch-150', this)">Alpha 1.5.0</button>
+    <button class="patch-tab active" onclick="showPatch('patch-151', this)">Alpha 1.5.1</button>
+    <button class="patch-tab" onclick="showPatch('patch-150', this)">Alpha 1.5.0</button>
     <button class="patch-tab" onclick="showPatch('patch-140', this)">Alpha 1.4.0</button>
     <button class="patch-tab" onclick="showPatch('patch-130', this)">Alpha 1.3.0</button>
     <button class="patch-tab" onclick="showPatch('patch-122', this)">Alpha 1.2.2</button>
@@ -336,9 +337,309 @@
 </div>
 
 <!-- ══════════════════════════════════════════════════════ -->
+<!-- PATCH ALPHA 1.5.1                                      -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="patch-151" class="patch-section active">
+<div class="patch-body" data-lang="fr">
+
+  <div class="patch-main">
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">✦</span> NOUVEAU HÉROS</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card new">
+          <img src="assets/heroes/zaler.png" alt="Zaler">
+          <div class="hero-card-name">Zaler</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Zaler — DPT</div>
+            <ul>
+              <li><span class="neu">1700 HP · 340 mana · 60 AD · 4 PM · 5 PO · régénération 30 HP et 30 mana par tour</span></li>
+              <li><span class="neu"><strong>Passif — Surcharge :</strong> chaque fois que Laser Beam touche une cible, la recharge restante de Magnetic Zone baisse de 1 (une fois par lancer).</span></li>
+              <li><span class="neu"><strong>Sort 1 — Laser Beam :</strong> rayon en ligne droite (portée 7, traverse les murs) qui touche le premier ennemi : 110 + 1,2 AD dégâts physiques. Compte comme une attaque de base renforcée (effets à l'impact, Lame Bleue) sans utiliser l'attaque de base du tour ; ne critique pas. 90 mana, CD 3.</span></li>
+              <li><span class="neu"><strong>Sort 2 — Champ de Force :</strong> bouclier de 180 + 0,5 AD jusqu'au prochain tour de Zaler. 80 mana, CD 4.</span></li>
+              <li><span class="neu"><strong>Sort 3 — Magnetic Zone :</strong> zone 6×6 (portée 6, sans ligne de vue) pendant 2 tours de Zaler. Quand Laser Beam touche une cible, les autres ennemis dans la zone subissent aussi tous ses dégâts, effets d'objets compris. 80 mana, CD 8.</span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon adj">↔</span> CHANGEMENTS — HÉROS</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/stank.png" alt="Stank">
+          <div class="hero-card-name">Stank</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Stank — DPT</div>
+            <ul>
+              <li><span class="up">AD de base : <strong>50 → 60</strong></span></li>
+              <li><span class="up">Mana : <strong>250 → 320</strong></span></li>
+              <li><span class="up">Sort 3 — Appel : <strong>140+0,8×AD → 140+0,9×AD</strong> par tour</span></li>
+              <li><span class="down">Passif — Gros Calibre : les ennemis autour de la cible ne subissent plus les <strong>effets d'objets à l'impact</strong> (seulement 50 % des dégâts de l'attaque, critique compris)</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/frigiel.png" alt="Frigiel">
+          <div class="hero-card-name">Frigiel</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Frigiel — Solo</div>
+            <ul>
+              <li><span class="up">Passif — Dans la chair : <strong>5 % → 7 %</strong> des HP max de la cible en dégâts bruts par sort</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/vadro.png" alt="Vadro">
+          <div class="hero-card-name">Vadro</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Vadro — Mage</div>
+            <ul>
+              <li><span class="down">Sort 1 — Morsure : <strong>60+0,75×AP → 60+0,65×AP</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/faena.png" alt="Faëna">
+          <div class="hero-card-name">Faëna</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Faëna — DPT</div>
+            <ul>
+              <li><span class="up">Passif — Coups critiques mortels : <strong>+8 % → +10 %</strong> de dégâts critiques par tranche de 10 AD</span></li>
+              <li><span class="down">Critique de base : <strong>350 % → 300 %</strong> (voir Coups critiques ; le bonus du passif s'ajoute par-dessus)</span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon adj">↔</span> CHANGEMENTS — OBJETS</div>
+      <div class="items-grid">
+
+        <div class="item-card adj">
+          <img src="img/items/gantelet_refroidissant.png" alt="Gantelet Refroidissant">
+          <div class="item-card-name">Gantelet Refroidissant</div>
+          <div class="tooltip"><div class="tooltip-name">Gantelet Refroidissant</div><ul>
+            <li><span class="down">Prix : <strong>+100 g</strong></span></li>
+            <li><span class="up">Gelure — dégâts magiques bonus : <strong>3×Armure% → 3×Armure% + 1×AD de base</strong></span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card adj">
+          <img src="img/items/holy_trinity.png" alt="Trinité Sacrée">
+          <div class="item-card-name">Trinité Sacrée</div>
+          <div class="tooltip"><div class="tooltip-name">Trinité Sacrée</div><ul>
+            <li><span class="neu">Attaque renforcée : <strong>+1×AD → +2×AD de base</strong> dégâts physiques (ne monte plus avec l'AD des objets)</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card adj">
+          <img src="img/items/faux_bleue_du_mal.png" alt="Faux Bleue du Mal">
+          <div class="item-card-name">Faux Bleue du Mal</div>
+          <div class="tooltip"><div class="tooltip-name">Faux Bleue du Mal</div><ul>
+            <li><span class="neu">Attaque renforcée : <strong>+0,75×AD → +2×AD de base</strong> dégâts physiques (ne monte plus avec l'AD des objets)</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card nerf">
+          <img src="img/items/lame_d_infini.png" alt="Lame d'Infini">
+          <div class="item-card-name">Lame d'Infini</div>
+          <div class="tooltip"><div class="tooltip-name">Lame d'Infini</div><ul>
+            <li><span class="down">Coups critiques : <strong>700 % → 600 %</strong> des dégâts</span></li>
+          </ul></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> COMBAT ET CARTE</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">Coups critiques</div>
+          <ul>
+            <li>Un coup critique d'attaque de base inflige <strong>300 %</strong> des dégâts au lieu de 350 %, et <strong>600 %</strong> au lieu de 700 % avec Lame d'Infini. Pour Faëna, le bonus de son passif s'ajoute par-dessus.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Zones de soin — plus de soin, et du mana</div>
+          <ul>
+            <li>Soin : <strong>20 % → 30 %</strong> des HP manquants au tour 1, toujours 1 % de moins à chaque tour (0 % au tour 31 au lieu de 21).</li>
+            <li>Nouveau : <strong>20 % du mana manquant</strong> rendu à chaque fin de tour dans une zone de soin de son équipe. Ce pourcentage <strong>ne diminue jamais</strong> (pas pour Sinys, dont la barre de mana est la Rage).</li>
+            <li>À 0 % de soin, la zone reste affichée sur la carte (indiquée « mana »).</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /patch-main -->
+
+</div><!-- /patch-body fr -->
+<div class="patch-body" data-lang="ko" style="display:none">
+
+  <div class="patch-main">
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">✦</span> 신규 영웅</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card new">
+          <img src="assets/heroes/zaler.png" alt="잘러">
+          <div class="hero-card-name">잘러</div>
+          <div class="tooltip">
+            <div class="tooltip-name">잘러 — 딜러</div>
+            <ul>
+              <li><span class="neu">HP 1700 · 마나 340 · AD 60 · 이동력 4 · 사거리 5 · 턴당 HP 30, 마나 30 재생</span></li>
+              <li><span class="neu"><strong>패시브 — 과부하 :</strong> 레이저 빔이 대상을 맞힐 때마다 자기장의 남은 재사용 대기시간이 1 감소합니다(시전당 1회).</span></li>
+              <li><span class="neu"><strong>스킬 1 — 레이저 빔 :</strong> 직선 광선(사거리 7, 벽 관통)이 첫 번째 적을 맞혀 110 + 1.2 AD 물리 피해를 입힙니다. 강화된 기본 공격으로 취급되어 적중 효과(푸른 칼날 포함)가 적용되지만 이번 턴의 기본 공격은 소모하지 않습니다. 치명타 없음. 마나 90, 재사용 대기시간 3.</span></li>
+              <li><span class="neu"><strong>스킬 2 — 역장 :</strong> 다음 턴까지 180 + 0.5 AD의 보호막. 마나 80, 재사용 대기시간 4.</span></li>
+              <li><span class="neu"><strong>스킬 3 — 자기장 :</strong> 잘러의 턴 2번 동안 6×6 구역 생성(사거리 6, 시야 불필요). 레이저 빔이 대상을 맞히면 구역 안의 다른 적들도 모든 피해(아이템 효과 포함)를 받습니다. 마나 80, 재사용 대기시간 8.</span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon adj">↔</span> 변경 — 영웅</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/stank.png" alt="스탱크">
+          <div class="hero-card-name">스탱크</div>
+          <div class="tooltip">
+            <div class="tooltip-name">스탱크 — 딜러</div>
+            <ul>
+              <li><span class="up">기본 AD : <strong>50 → 60</strong></span></li>
+              <li><span class="up">마나 : <strong>250 → 320</strong></span></li>
+              <li><span class="up">스킬 3 — 포격 요청 : 턴당 <strong>140+0.8×AD → 140+0.9×AD</strong></span></li>
+              <li><span class="down">패시브 — 대구경 : 대상 주변의 적들에게 더 이상 <strong>아이템 적중 효과</strong>가 적용되지 않습니다(공격 피해의 50%만, 치명타 포함)</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/frigiel.png" alt="프리지엘">
+          <div class="hero-card-name">프리지엘</div>
+          <div class="tooltip">
+            <div class="tooltip-name">프리지엘 — 솔로</div>
+            <ul>
+              <li><span class="up">패시브 — 살 속으로 : 스킬당 대상 최대 HP의 <strong>5% → 7%</strong> 고정 피해</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/vadro.png" alt="바드로">
+          <div class="hero-card-name">바드로</div>
+          <div class="tooltip">
+            <div class="tooltip-name">바드로 — 메이지</div>
+            <ul>
+              <li><span class="down">스킬 1 — 물어뜯기 : <strong>60+0.75×AP → 60+0.65×AP</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/faena.png" alt="파에나">
+          <div class="hero-card-name">파에나</div>
+          <div class="tooltip">
+            <div class="tooltip-name">파에나 — 딜러</div>
+            <ul>
+              <li><span class="up">패시브 — 치명적인 일격 : AD 10당 치명타 피해 <strong>+8% → +10%</strong></span></li>
+              <li><span class="down">기본 치명타 : <strong>350% → 300%</strong> (치명타 항목 참고, 패시브 보너스는 그 위에 추가)</span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon adj">↔</span> 변경 — 아이템</div>
+      <div class="items-grid">
+
+        <div class="item-card adj">
+          <img src="img/items/gantelet_refroidissant.png" alt="냉각 건틀릿">
+          <div class="item-card-name">냉각 건틀릿</div>
+          <div class="tooltip"><div class="tooltip-name">냉각 건틀릿</div><ul>
+            <li><span class="down">가격 : <strong>+100g</strong></span></li>
+            <li><span class="up">동상 — 추가 마법 피해 : <strong>3×방어력% → 3×방어력% + 1×기본 AD</strong></span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card adj">
+          <img src="img/items/holy_trinity.png" alt="신성한 삼위일체">
+          <div class="item-card-name">신성한 삼위일체</div>
+          <div class="tooltip"><div class="tooltip-name">신성한 삼위일체</div><ul>
+            <li><span class="neu">강화된 공격 : 물리 피해 <strong>+1×AD → +2×기본 AD</strong> (아이템 AD로는 더 이상 증가하지 않음)</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card adj">
+          <img src="img/items/faux_bleue_du_mal.png" alt="악의 푸른 낫">
+          <div class="item-card-name">악의 푸른 낫</div>
+          <div class="tooltip"><div class="tooltip-name">악의 푸른 낫</div><ul>
+            <li><span class="neu">강화된 공격 : 물리 피해 <strong>+0.75×AD → +2×기본 AD</strong> (아이템 AD로는 더 이상 증가하지 않음)</span></li>
+          </ul></div>
+        </div>
+
+        <div class="item-card nerf">
+          <img src="img/items/lame_d_infini.png" alt="무한의 칼날">
+          <div class="item-card-name">무한의 칼날</div>
+          <div class="tooltip"><div class="tooltip-name">무한의 칼날</div><ul>
+            <li><span class="down">치명타 : 피해 <strong>700% → 600%</strong></span></li>
+          </ul></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> 전투 및 맵</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">치명타</div>
+          <ul>
+            <li>기본 공격 치명타가 350% 대신 <strong>300%</strong>, 무한의 칼날 보유 시 700% 대신 <strong>600%</strong>의 피해를 입힙니다. 파에나는 패시브 보너스가 그 위에 추가됩니다.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">회복 구역 — 회복량 증가, 마나 회복 추가</div>
+          <ul>
+            <li>회복 : 1턴에 잃은 HP의 <strong>20% → 30%</strong>, 여전히 매 턴 1%씩 감소(0%가 되는 시점 21턴 → 31턴).</li>
+            <li>신규 : 자기 팀 회복 구역에서 턴을 마치면 <strong>잃은 마나의 20%</strong>를 회복합니다. 이 비율은 <strong>줄어들지 않습니다</strong>(분노가 마나 바인 시니스는 제외).</li>
+            <li>회복이 0%가 되어도 구역은 맵에 계속 표시됩니다(「마나」로 표시).</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /patch-main -->
+
+</div><!-- /patch-body ko -->
+</div><!-- /patch-151 -->
+
+<!-- ══════════════════════════════════════════════════════ -->
 <!-- PATCH ALPHA 1.5.0                                      -->
 <!-- ══════════════════════════════════════════════════════ -->
-<div id="patch-150" class="patch-section active">
+<div id="patch-150" class="patch-section">
 <div class="patch-body" data-lang="fr">
 
   <div class="patch-main">
@@ -588,6 +889,7 @@
               <li><span class="down">Passif — Amour fou : bloque <strong>25 %</strong> des dégâts au lieu de 50 %</span></li>
               <li><span class="up">Sort 1 — Flèche d'amour : <strong>70+0,8×AD → 80+1×AD</strong></span></li>
               <li><span class="up">Sort 2 — Dans les nuages : en plus du dash, la prochaine attaque de base est <strong>renforcée</strong> (déclenche Lame Bleue) et les attaques de base de ce tour infligent <strong>+0,25×AD</strong> (ce bonus ne critique pas)</span></li>
+              <li><span class="up">Sort 2 — Dans les nuages : le dash n'a plus besoin de <strong>traverser un mur</strong> (il peut toujours le faire)</span></li>
               <li><span class="down">Sort 2 — Dans les nuages : recharge <strong>2 → 4</strong> tours</span></li>
             </ul>
           </div>
@@ -691,6 +993,15 @@
           <div class="sys-card-title">Pièges de Decigeno — passage en diagonale</div>
           <ul>
             <li>Deux pièges ennemis côte à côte en diagonale (ou un piège et un mur) laissaient passer en coupant le coin, sans rien déclencher. Corrigé : on ne peut plus passer en diagonale entre deux pièges ennemis, ni entre un piège ennemi et un mur. Il faut marcher sur le piège ou faire le tour. L'aperçu du déplacement suit la même règle.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Soins du vol de vie et partie entre amis sans serveur en ligne</div>
+          <ul>
+            <li>Les soins rendus par le <strong>vol de vie</strong> comptent maintenant dans les soins de l'écran de fin et des statistiques (seulement les PV réellement rendus).</li>
+            <li><strong>Héberger soi-même</strong> (Hamachi, ZeroTier, Radmin VPN ou même box) : double-cliquer sur <code>lancer-serveur.bat</code> (Node.js requis) ; la fenêtre affiche l'adresse à donner aux amis (par exemple <code>http://25.x.x.x:3000</code> pour Hamachi), qui n'ont qu'à l'ouvrir dans leur navigateur. Profils, classement et historique sont alors enregistrés sur le PC de l'hôte.</li>
+            <li><strong>Lien Internet (Cloudflare)</strong> : au lancement, répondre <strong>O</strong> à « Partager par lien Internet ? » ; la fenêtre affiche un lien <code>https://….trycloudflare.com</code> à envoyer aux amis, sans VPN ni réglage de box (même sur téléphone). Seul l'hôte installe <code>cloudflared</code> (<code>winget install Cloudflare.cloudflared</code>) ; le lien change à chaque lancement.</li>
           </ul>
         </div>
 
@@ -958,6 +1269,7 @@
               <li><span class="down">패시브 — 미친 사랑 : 피해를 50% 대신 <strong>25%</strong>만 막습니다</span></li>
               <li><span class="up">스킬 1 — 사랑의 화살 : <strong>70+0.8×AD → 80+1×AD</strong></span></li>
               <li><span class="up">스킬 2 — 구름 위로 : 돌진에 더해 다음 기본 공격이 <strong>강화</strong>되고(푸른 칼날 발동) 이번 턴 기본 공격이 <strong>+0.25×AD</strong> 피해를 추가로 입힙니다(이 보너스는 치명타 미적용)</span></li>
+              <li><span class="up">스킬 2 — 구름 위로 : 이제 <strong>벽을 넘지 않아도</strong> 돌진할 수 있습니다(벽을 넘는 것도 여전히 가능)</span></li>
               <li><span class="down">스킬 2 — 구름 위로 : 재사용 대기시간 <strong>2 → 4</strong>턴</span></li>
             </ul>
           </div>
@@ -1061,6 +1373,15 @@
           <div class="sys-card-title">데시제노의 함정 — 대각선 통과</div>
           <ul>
             <li>대각선으로 붙어 있는 적 함정 두 개(또는 함정과 벽) 사이를 모서리로 지나가면 함정이 발동하지 않던 문제를 수정했습니다. 이제 두 적 함정 사이나 적 함정과 벽 사이를 대각선으로 지나갈 수 없습니다. 함정을 밟거나 돌아가야 합니다. 이동 미리보기도 같은 규칙을 따릅니다.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">흡혈 회복량과 온라인 서버 없이 친구와 플레이</div>
+          <ul>
+            <li><strong>흡혈</strong>로 회복한 양이 이제 게임 종료 화면과 통계의 회복량에 포함됩니다(실제로 회복된 HP만).</li>
+            <li><strong>직접 호스팅</strong>(Hamachi, ZeroTier, Radmin VPN 또는 같은 공유기) : <code>lancer-serveur.bat</code>를 더블클릭하세요(Node.js 필요). 창에 친구에게 알려 줄 주소가 표시되며(Hamachi라면 예 : <code>http://25.x.x.x:3000</code>), 친구는 브라우저로 열기만 하면 됩니다. 프로필, 순위, 전적은 호스트의 PC에 저장됩니다.</li>
+            <li><strong>인터넷 링크(Cloudflare)</strong> : 실행 시 「Partager par lien Internet ?」에 <strong>O</strong>를 입력하면 창에 <code>https://….trycloudflare.com</code> 링크가 표시됩니다. 이 링크를 친구에게 보내면 VPN이나 공유기 설정 없이 플레이할 수 있습니다(휴대폰도 가능). 호스트만 <code>cloudflared</code>를 설치하면 되며(<code>winget install Cloudflare.cloudflared</code>), 링크는 실행할 때마다 바뀝니다.</li>
           </ul>
         </div>
 

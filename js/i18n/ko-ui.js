@@ -13,7 +13,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
 
   Object.assign(ko.exact, {
     // ── Menu principal ──
-    'ver. Alpha 1.5.0 · Patch du 5 Décembre 2026': 'ver. Alpha 1.5.0 · 2026년 12월 5일 패치',
+    'ver. Alpha 1.5.1 · Patch du 6 Décembre 2026': 'ver. Alpha 1.5.1 · 2026년 12월 6일 패치',
     '⚔ Draft (Local)': '⚔ 드래프트 (로컬)',
     '🌐 Jouer en ligne': '🌐 온라인 플레이',
     '📋 Infos Générales': '📋 게임 정보',
@@ -259,12 +259,12 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     "Félin pour l'autre — Quand Shana soigne un allié, elle se soigne aussi du même montant.": '고양이 같은 마음 — 샤나가 아군을 회복시키면 자신도 같은 양만큼 회복합니다.',
     "Soins Intéressés — Chaque fois qu'Anastasia soigne un héros (allié ou elle-même), elle gagne 50 PO. Elle peut soigner des cibles à pleine vie.": '이해타산 치유 — 아나스타샤가 영웅(아군 또는 자신)을 회복시킬 때마다 50골드를 얻습니다. HP가 가득 찬 대상도 회복시킬 수 있습니다.',
     "Impulsion — Lorsque Fenino effectue un dash (Sort 1 ou Sort 2), il gagne +1 PM jusqu'à la fin de son tour.": '추진력 — 페니노가 돌진(스킬 1 또는 스킬 2)하면 턴이 끝날 때까지 이동력 +1.',
-    'Dans la chair — Chaque sort de Frigiel inflige 5% des HP max de la cible en dégâts bruts supplémentaires.': '살 속으로 — 프리지엘의 스킬이 대상 최대 HP의 5%만큼 추가 고정 피해를 입힙니다.',
-    "Gros Calibre — Les attaques de base de Stank infligent 50% des dégâts physiques (AA et effets à l'impact) à tous les ennemis dans un rayon de 4 cases autour de la cible.": '대구경 — 스탱크의 기본 공격이 대상 주변 4칸 이내의 모든 적에게 물리 피해(기본 공격과 적중 시 효과)의 50%를 입힙니다.',
+    'Dans la chair — Chaque sort de Frigiel inflige 7% des HP max de la cible en dégâts bruts supplémentaires.': '살 속으로 — 프리지엘의 스킬이 대상 최대 HP의 7%만큼 추가 고정 피해를 입힙니다.',
+    "Gros Calibre — Les attaques de base de Stank infligent 50% des dégâts physiques de l'attaque (critique compris, sans les effets à l'impact) à tous les ennemis dans un rayon de 4 cases autour de la cible.": '대구경 — 스탱크의 기본 공격이 대상 주변 4칸 이내의 모든 적에게 기본 공격 물리 피해(치명타 포함, 적중 시 효과 제외)의 50%를 입힙니다.',
     'Plus forts ensemble — Au début de son tour, Sharagoth gagne un bouclier de 7% de ses HP max par allié présent à moins de 10 cases (Manhattan), pendant 2 tours.': '함께라면 더 강하게 — 턴 시작 시 10칸(맨해튼) 이내의 아군 하나당 샤라고스가 2턴 동안 최대 HP 7%의 보호막을 얻습니다.',
     'Vaillance — Le premier débuff appliqué à Ondine chaque tour est automatiquement annulé.': '용맹 — 매 턴 옹딘에게 걸리는 첫 약화 효과가 자동으로 취소됩니다.',
     "Abysses mixtes — Abyss ne peut effectuer qu'une attaque de base par tour. Elle inflige 0,9×AD dégâts physiques + 0,9×AP dégâts magiques + 0,1×AD + 0,1×AP dégâts bruts.": '혼합 심연 — 어비스는 턴당 기본 공격을 한 번만 할 수 있습니다. 기본 공격은 0.9×AD 물리 피해 + 0.9×AP 마법 피해 + 0.1×AD + 0.1×AP 고정 피해를 입힙니다.',
-    "Coups critiques mortels — Chaque tranche de 10 AD donne +8% de dégâts critiques (base 350%). S'applique aux attaques de base et aux Flèches de douleur.": '치명적인 일격 — AD 10당 치명타 피해 +8%(기본 350%). 기본 공격과 고통의 화살에 적용됩니다.',
+    "Coups critiques mortels — Chaque tranche de 10 AD donne +10% de dégâts critiques (base 300%). S'applique aux attaques de base et aux Flèches de douleur.": '치명적인 일격 — AD 10당 치명타 피해 +10%(기본 300%). 기본 공격과 고통의 화살에 적용됩니다.',
     'Batterie — Au début de chaque tour de Pibot, une case ⚡ apparaît à 5 cases ou moins. Passer dessus récupère 50% de la mana manquante.': '배터리 — 피봇의 턴이 시작될 때마다 5칸 이내에 ⚡ 칸이 나타납니다. 그 위를 지나가면 잃은 마나의 50%를 회복합니다.',
     'Pas Léger — Au début du tour de chaque allié à moins de 7 cases de Gabriel, cet allié gagne +1 PM.': '가벼운 발걸음 — 가브리엘로부터 7칸 이내의 아군은 자기 턴 시작 시 이동력 +1.',
     "Pierre qui roule — Grolith gagne 70 points de bouclier au début de chaque tour. Ce bouclier n'expire jamais.": '구르는 돌 — 그롤리스는 매 턴 시작 시 보호막 70을 얻습니다. 이 보호막은 사라지지 않습니다.',
@@ -278,6 +278,8 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'Points de rage — Les sorts de Sinys ne coûtent pas de mana. 35% des dégâts encaissés sont stockés comme Rage (barre de mana). La Rage est dépensée et utilisée comme bonus par ses sorts. Sinys perd 10% de sa rage actuelle à chaque début de tour.': '분노 — 시니스의 스킬은 마나를 소모하지 않습니다. 받은 피해의 35%가 분노(마나 바)로 쌓입니다. 분노는 스킬의 추가 효과로 소모됩니다. 시니스는 매 턴 시작 시 현재 분노의 10%를 잃습니다.',
     'Lion divin — Si Maahes a un bouclier, ses sorts infligent 25% de dégâts supplémentaires.': '신성한 사자 — 마헤스에게 보호막이 있으면 스킬 피해량이 25% 증가합니다.',
     'Appel de la forêt — Au début de son tour, Sylvia plante 1 (ou plus) arbre(s) dans un rayon de 20 cases. Marcher sur un arbre le consomme : soigne 8% des HP max (50% si hémorragie) et confère un bonus de +0,4 AP dégâts magiques à sa prochaine attaque de base.': '숲의 부름 — 턴 시작 시 실비아가 반경 20칸 안에 나무를 1그루(이상) 심습니다. 나무 위를 걸으면 나무를 소모하여 최대 HP의 8%를 회복하고(출혈 시 50%), 다음 기본 공격에 +0.4 AP 마법 피해를 부여합니다.',
+    'Surcharge — Chaque fois que Laser Beam touche une cible, la recharge restante de Magnetic Zone baisse de 1 (une fois par lancer).': '과부하 — 레이저 빔이 대상을 맞힐 때마다 자기장의 남은 재사용 대기시간이 1 감소합니다(시전당 1회).',
+    'Zone 6×6 (portée 6, sans ligne de vue)': '6×6 구역 (사거리 6, 시야 불필요)',
 
     // ── Statistiques / historique ──
     'Héros': '영웅',
@@ -565,7 +567,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
           <ul>
             <li><strong>기본 골드 :</strong> 전체 턴이 끝날 때마다 모든 영웅이 <strong>200g</strong>을 받습니다.</li>
             <li><strong>점령 구역 (북 / 중앙 / 남) :</strong> 턴이 끝날 때 각 구역은 <strong>500g</strong>을 주며, 그 구역이나 그 라인의 회복 구역에서 턴을 마친 영웅들이 나누어 받습니다. 가중치 분배 : <strong>구역 중앙 ×1.4</strong>(더 밝은 칸), 양옆 ×1.2, 회복 구역 ×1. <strong>로머는 자기 몫의 1/3만</strong> 받습니다. <strong>서포터는 분배에 포함되지 않으며</strong> 구역에서 골드를 얻지 못합니다.</li>
-            <li><strong>회복 구역 :</strong> 각 라인 끝, 양쪽에 4×4 구역이 있습니다. <strong>자기 팀</strong> 회복 구역에서 턴을 마친 영웅은 재사용 대기시간 없이 잃은 HP의 일정 비율을 회복합니다 : 1턴에 <strong>20%</strong>, 이후 <strong>매 턴 1%씩 감소</strong>하여 0%(21턴)가 됩니다. 구역의 색은 효율에 따라 바뀌고(초록 → 주황, 중앙에 비율 표시) 0%가 되면 사라집니다. 적은 들어갈 수 있지만 회복되지 않습니다.</li>
+            <li><strong>회복 구역 :</strong> 각 라인 끝, 양쪽에 4×4 구역이 있습니다. <strong>자기 팀</strong> 회복 구역에서 턴을 마친 영웅은 재사용 대기시간 없이 잃은 HP의 일정 비율을 회복합니다 : 1턴에 <strong>30%</strong>, 이후 <strong>매 턴 1%씩 감소</strong>하여 0%(31턴)가 됩니다. 또한 매 턴 <strong>잃은 마나의 20%</strong>를 회복하며, 이 수치는 줄어들지 않습니다. 구역의 색은 회복 효율에 따라 바뀌고(초록 → 주황, 중앙에 비율 표시) 회복이 0%가 되어도 마나 때문에 계속 표시됩니다. 적은 들어갈 수 있지만 회복되지 않습니다.</li>
             <li><strong>전리품 칸 (로머 전용) :</strong> 특별한 칸 8개가 맵의 <strong>양쪽에 4개씩</strong> 있습니다(게임 시작 시 좌우 대칭으로 배치). 로머가 그 위를 밟으면 <strong>250g</strong>을 얻고, 칸은 즉시 <strong>같은 쪽</strong>에서 로머로부터 5칸 이상 떨어진 곳에 다시 나타납니다.</li>
           </ul>
         </div>
