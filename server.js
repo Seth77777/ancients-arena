@@ -16,6 +16,10 @@ app.use(express.json({ limit: '200kb' }));
 const league = createLeague(createStore());
 app.use('/api', league.router);
 
+// Appli de bureau : fichiers du jeu mis à jour fichier par fichier (desktop/content.js), avant les originaux
+let contentMiddleware = null;
+app.use((req, res, next) => contentMiddleware ? contentMiddleware(req, res, next) : next());
+
 // Serve all static game files
 app.use(express.static(path.join(__dirname)));
 
@@ -221,24 +225,65 @@ io.on('connection', socket => {
   });
 });
 
-const PORT = process.env.PORT || 3000;
-server.on('error', e => {
-  if (e.code !== 'EADDRINUSE') throw e;
-  console.error(`\nLe port ${PORT} est déjà utilisé : un serveur Ancients Arena tourne sans doute déjà`
-    + ' (autre fenêtre ouverte ?). Ferme-le puis relance.\n');
-  process.exit(1);
-});
-league.init()
-  .catch(e => console.error('[league] initialisation impossible :', e.message))
-  .finally(() => server.listen(PORT, () => {
-    console.log(`Ancients Arena en ligne : http://localhost:${PORT}`);
-    // Partie entre amis sans hébergeur (Hamachi, ZeroTier, Radmin VPN, même box…) : adresses à leur donner
-    const addrs = Object.entries(require('os').networkInterfaces())
-      .flatMap(([name, list]) => (list || []).filter(a => a.family === 'IPv4' && !a.internal).map(a => ({ name, ip: a.address })));
-    if (addrs.length) {
-      console.log('Adresses à donner à tes amis (même réseau ou même réseau Hamachi) :');
-      addrs.forEach(a => console.log(`  http://${a.ip}:${PORT}   (${a.name}${a.ip.startsWith('25.') ? ' — Hamachi' : ''})`));
-    }
-    // Lien Internet Cloudflare (lancer-serveur.bat → AA_TUNNEL=1)
-    if (process.env.AA_TUNNEL === '1') require('./server/tunnel').startTunnel(PORT);
+// Adresses IPv4 du PC (réseau local, Hamachi, ZeroTier, Radmin VPN…) à donner aux amis
+function lanAddresses() {
+  return Object.entries(require('os').networkInterfaces())
+    .flatMap(([name, list]) => (list || []).filter(a => a.family === 'IPv4' && !a.internal)
+      .map(a => ({ name, ip: a.address, hamachi: a.address.startsWith('25.') })));
+}
+
+// Démarre le serveur. Utilisé par `node server.js` (ci-dessous) et par l'appli de bureau (desktop/main.js).
+//   port       : port voulu ; fallback = true → port libre au hasard s'il est déjà pris (appli de bureau)
+//   host       : '127.0.0.1' pour jouer seul (aucune alerte du pare-feu), undefined = toutes les interfaces
+//   tunnel     : { exe, onUrl, onLog } → lien Internet Cloudflare (server/tunnel.js)
+//   middleware : sert les fichiers du jeu mis à jour (appli de bureau, desktop/content.js)
+// Renvoie { port, addresses, stop() }.
+let _leagueReady = null;
+function startServer({ port = 3000, host, fallback = false, tunnel = null, middleware = null } = {}) {
+  contentMiddleware = middleware;
+  _leagueReady ??= league.init().catch(e => console.error('[league] initialisation impossible :', e.message));
+  return _leagueReady.then(() => new Promise((resolve, reject) => {
+    const onError = e => {
+      if (e.code === 'EADDRINUSE' && fallback && port !== 0) { server.listen(0, host); return; }
+      server.off('listening', onListening);
+      reject(e);
+    };
+    const onListening = () => {
+      server.off('error', onError);
+      const actual = server.address().port;
+      const tun = tunnel ? require('./server/tunnel').startTunnel(actual, tunnel) : null;
+      resolve({
+        port: actual,
+        addresses: host === '127.0.0.1' ? [] : lanAddresses(),
+        stop: () => new Promise(done => {
+          tun?.stop();
+          io.disconnectSockets(true);
+          server.close(() => done());
+        }),
+      });
+    };
+    server.on('error', onError);
+    server.once('listening', onListening);
+    server.listen(port, host);
   }));
+}
+
+module.exports = { startServer, lanAddresses };
+
+if (require.main === module) {
+  const PORT = Number(process.env.PORT) || 3000;
+  const tunnel = process.env.AA_TUNNEL === '1' ? { exe: process.env.AA_CLOUDFLARED } : null;  // lancer-serveur.bat
+  startServer({ port: PORT, tunnel }).then(({ port, addresses }) => {
+    console.log(`Ancients Arena en ligne : http://localhost:${port}`);
+    // Partie entre amis sans hébergeur (Hamachi, ZeroTier, Radmin VPN, même box…) : adresses à leur donner
+    if (addresses.length) {
+      console.log('Adresses à donner à tes amis (même réseau ou même réseau Hamachi) :');
+      addresses.forEach(a => console.log(`  http://${a.ip}:${port}   (${a.name}${a.hamachi ? ' — Hamachi' : ''})`));
+    }
+  }).catch(e => {
+    if (e.code !== 'EADDRINUSE') throw e;
+    console.error(`\nLe port ${PORT} est déjà utilisé : un serveur Ancients Arena tourne sans doute déjà`
+      + ' (autre fenêtre ouverte ?). Ferme-le puis relance.\n');
+    process.exit(1);
+  });
+}

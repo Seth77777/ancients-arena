@@ -13,7 +13,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
 
   Object.assign(ko.exact, {
     // ── Menu principal ──
-    'ver. Alpha 1.6.0 · Patch du 7 Décembre 2026': 'ver. Alpha 1.6.0 · 2026년 12월 7일 패치',
+    'ver. Alpha 1.6.2 · Patch du 8 Décembre 2026': 'ver. Alpha 1.6.2 · 2026년 12월 8일 패치',
     '⚔ Draft (Local)': '⚔ 드래프트 (로컬)',
     '🌐 Jouer en ligne': '🌐 온라인 플레이',
     '📋 Infos Générales': '📋 게임 정보',
@@ -280,7 +280,11 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'Appel de la forêt — Au début de son tour, Sylvia plante 1 (ou plus) arbre(s) dans un rayon de 20 cases. Marcher sur un arbre le consomme : soigne 8% des HP max (50% si hémorragie) et confère un bonus de +0,4 AP dégâts magiques à sa prochaine attaque de base.': '숲의 부름 — 턴 시작 시 실비아가 반경 20칸 안에 나무를 1그루(이상) 심습니다. 나무 위를 걸으면 나무를 소모하여 최대 HP의 8%를 회복하고(출혈 시 50%), 다음 기본 공격에 +0.4 AP 마법 피해를 부여합니다.',
     'Surcharge — Chaque fois que Laser Beam touche une cible, la recharge restante de Magnetic Zone baisse de 1 (une fois par lancer).': '과부하 — 레이저 빔이 대상을 맞힐 때마다 자기장의 남은 재사용 대기시간이 1 감소합니다(시전당 1회).',
     'Zone 6×6 (portée 6, sans ligne de vue)': '6×6 구역 (사거리 6, 시야 불필요)',
-    "Portails — Deux portails apparaissent au hasard à 10 cases ou moins de Nova en début de partie ; tous les 2 tours, ils échangent leurs couleurs. Au début du tour de chaque héros : portail rouge (losange de 5 cases) → 0,6×AP dégâts magiques aux ennemis, soin du même montant aux alliés ; portail bleu → −2 PM aux ennemis à 3 cases ou moins, +2 PM aux alliés à 5 cases ou moins. Un héros (allié ou ennemi) qui arrive sur un portail est transporté sur l'autre.": '포탈 — 게임 시작 시 노바로부터 10칸 이내에 포탈 2개가 무작위로 나타나며, 2턴마다 서로 색이 바뀝니다. 각 영웅의 턴 시작 시 : 빨간 포탈(마름모 5칸) → 적에게 0.6×AP 마법 피해, 아군은 같은 양만큼 회복 ; 파란 포탈 → 3칸 이내의 적 이동력 −2, 5칸 이내의 아군 이동력 +2. 포탈에 도착한 영웅(아군·적 모두)은 다른 포탈로 이동합니다.',
+    "Portails — Deux portails apparaissent au hasard à 10 cases ou moins de Nova en début de partie ; tous les 2 tours, ils échangent leurs couleurs. Au début du tour de chaque héros : portail rouge (losange de 5 cases) → 80 + 0,6×AP dégâts magiques aux ennemis, soin du même montant aux alliés ; portail bleu → −2 PM aux ennemis à 3 cases ou moins, +2 PM aux alliés à 5 cases ou moins. Un héros (allié ou ennemi) qui arrive sur un portail est transporté sur l'autre.": '포탈 — 게임 시작 시 노바로부터 10칸 이내에 포탈 2개가 무작위로 나타나며, 2턴마다 서로 색이 바뀝니다. 각 영웅의 턴 시작 시 : 빨간 포탈(마름모 5칸) → 적에게 80 + 0.6×AP 마법 피해, 아군은 같은 양만큼 회복 ; 파란 포탈 → 3칸 이내의 적 이동력 −2, 5칸 이내의 아군 이동력 +2. 포탈에 도착한 영웅(아군·적 모두)은 다른 포탈로 이동합니다.',
+    "Bouclier primordial — Aegis porte un bouclier tourné vers une direction : il est immunisé aux dégâts de tout ennemi placé dans le cône devant lui (1-3-5-7-9… cases de large, portée illimitée). C'est la position de l'ennemi qui compte, pas la case touchée par le sort. Pivot Fracassant change la direction.": '원초의 방패 — 이지스는 한 방향을 향한 방패를 들고 있습니다 : 앞쪽 원뿔(폭 1-3-5-7-9… 칸, 사거리 무제한) 안에 있는 적의 피해를 모두 막습니다. 스킬이 맞는 칸이 아니라 적의 위치가 기준입니다. 회전 강타로 방향을 바꿉니다.',
+    'Case adjacente (direction du bouclier)': '인접한 칸 (방패 방향)',
+    'Case à 1 ou 2 cases en ligne droite': '직선 1~2칸 거리의 칸',
+    'Bloqué': '막음',
     'Case libre (portée 8, sans ligne de vue)': '빈 칸 (사거리 8, 시야 불필요)',
     'Mur de 3 cases perpendiculaire (ligne droite, portée 3)': '수직 3칸 벽 (직선, 사거리 3)',
     'Zone à gold ou zone de soin (portée infinie)': '골드 구역 또는 회복 구역 (사거리 무제한)',
@@ -417,9 +421,38 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     '🏆 = taux de victoire': '🏆 = 승률',
     'Taux de pick': '선택률',
     'Objets': '아이템',
+    // ── Appli de bureau (js/desktop.js, desktop/main.js) ──
+    'Jouer avec un ami': '친구와 플레이',
+    "Un joueur héberge la partie, l'autre le rejoint avec le lien. Ensuite, l'hôte crée une partie privée et donne le code.":
+      '한 명이 게임을 호스팅하고, 다른 한 명은 링크로 참가합니다. 그다음 호스트가 비공개 게임을 만들고 코드를 알려줍니다.',
+    'Héberger une partie': '게임 호스팅',
+    'Rejoindre un ami': '친구에게 참가',
+    'Lien de ton ami (ex : xxx.trycloudflare.com)': '친구의 링크 (예: xxx.trycloudflare.com)',
+    "Tu héberges. Envoie ce lien à ton ami (dans l'appli : « Rejoindre un ami »), puis crée une partie privée ci-dessous et donne-lui le code. Garde l'appli ouverte.":
+      '호스팅 중입니다. 이 링크를 친구에게 보내고 (앱에서 « 친구에게 참가 »), 아래에서 비공개 게임을 만든 뒤 코드를 알려주세요. 앱을 닫지 마세요.',
+    "Arrêter l'hébergement": '호스팅 중지',
+    'Connecté au serveur de ton ami. Entre le code de sa partie ci-dessous.': '친구의 서버에 연결되었습니다. 아래에 친구의 게임 코드를 입력하세요.',
+    'Quitter ce serveur': '이 서버 나가기',
+    'Copier': '복사',
+    'Copié !': '복사됨 !',
+    'lien Internet': '인터넷 링크',
+    'réseau local': '로컬 네트워크',
+    'Création du lien Internet… (quelques secondes)': '인터넷 링크 생성 중… (몇 초)',
+    'Nouvelle version disponible :': '새 버전 사용 가능 :',
+    'Téléchargement de la mise à jour…': '업데이트 다운로드 중…',
+    'Mise à jour prête :': '업데이트 준비 완료 :',
+    'Télécharger': '다운로드',
+    'Redémarrer et installer': '재시작 후 설치',
+    'Plus tard': '나중에',
+    'Appliquer': '적용',
+    'Adresse invalide.': '잘못된 주소입니다.',
+    "C'est ton propre serveur.": '내 서버입니다.',
   });
 
   ko.patterns.push(
+    // ── Appli de bureau (desktop/main.js) ──
+    ["Impossible de joindre {0}. Vérifie l'adresse et que ton ami héberge toujours.", '{0}에 연결할 수 없습니다. 주소와 친구가 아직 호스팅 중인지 확인하세요.'],
+    ['Connexion impossible au serveur {0} ({1}).', '서버 {0}에 연결할 수 없습니다 ({1}).'],
     // ── Draft ──
     ['Joueur {0:n} — Bannissement {1:n}/{2:n}', '플레이어 {0} — 밴 {1}/{2}'],
     ['Joueur {0:n} — Sélection {1:n}/5', '플레이어 {0} — 선택 {1}/5'],

@@ -1,7 +1,7 @@
 {
   "name": "ancients-arena",
-  "version": "1.0.0",
-  "description": "Ancients Arena — Board MOBA",
+  "version": "1.6.2",
+  "description": "Ancients Arena - Board MOBA",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -9,18 +9,77 @@
     "lint": "eslint engine ai tools tests",
     "bench": "node tools/bench.js",
     "random-game": "node tools/random-game.js",
-    "arena": "node tools/arena.js"
+    "arena": "node tools/arena.js",
+    "app": "electron desktop/main.js",
+    "fetch-cloudflared": "node tools/fetch-cloudflared.mjs",
+    "dist": "node tools/fetch-cloudflared.mjs && node tools/game-manifest.mjs && electron-builder --win --publish never",
+    "release": "node tools/fetch-cloudflared.mjs && node tools/game-manifest.mjs --strict && electron-builder --win --publish never && node tools/publish-release.mjs"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "express": "^4.18.2",
     "onnxruntime-node": "^1.23.0",
     "pg": "^8.23.1",
     "socket.io": "^4.7.2"
   },
   "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "eslint": "^9.17.0",
     "globals": "^15.14.0",
     "pg-mem": "^3.0.14",
     "puppeteer-core": "^23.11.1"
+  },
+  "author": "Seth77777",
+  "build": {
+    "appId": "com.seth77777.ancientsarena",
+    "productName": "Ancients Arena",
+    "extraMetadata": {
+      "main": "desktop/main.js"
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "package.json",
+      "server.js",
+      "server/**",
+      "engine/**",
+      "js/**",
+      "assets/**",
+      "img/**",
+      "*.html",
+      "style.css",
+      "desktop/**",
+      "!desktop/bin/**",
+      "!node_modules/onnxruntime-node/**",
+      "!node_modules/onnxruntime-common/**"
+    ],
+    "extraResources": [
+      {
+        "from": "desktop/bin/cloudflared.exe",
+        "to": "cloudflared.exe"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "desktop/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Ancients Arena",
+      "artifactName": "Ancients-Arena-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Seth77777",
+        "repo": "ancients-arena",
+        "releaseType": "release"
+      }
+    ]
   }
 }

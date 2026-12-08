@@ -597,6 +597,15 @@ class Renderer {
         }
       }
 
+      // Aegis — cône du bouclier (1-3-5-7…, portée illimitée) : teinte légère à la couleur du joueur
+      for (const p of this.game.players || []) for (const h of p.heroes || []) {
+        if (!h.isAlive || !h.position || h.passive !== 'aegis_passive' || !h.aegisDir) continue;
+        if (this.game._aegisCovers(h, { x, y })) {
+          ctx.fillStyle = h.playerIdx === 0 ? 'rgba(0,210,255,0.13)' : 'rgba(255,107,53,0.13)';
+          ctx.fillRect(px, py, cs, cs);
+        }
+      }
+
       // Nova — Éclipse (lane désactivée), Mur Astral, portails
       for (const p of this.game.players || []) for (const h of p.heroes || []) {
         if (!h.isAlive || h.passive !== 'nova_passive') continue;
@@ -834,6 +843,21 @@ class Renderer {
     ctx.fillRect(bx, by, Math.round(bw * hpPct), bh);
     if (shPct > 0) { ctx.fillStyle = 'rgba(200,235,255,0.95)'; ctx.fillRect(bx + Math.round(bw * hpPct), by, Math.round(bw * shPct), bh); }
     ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(bx, by, Math.round(bw * hpPct), 1);
+
+    // Aegis — flèche du bouclier sur le bord du jeton, dans la direction protégée
+    if (hero.passive === 'aegis_passive' && hero.aegisDir) {
+      const { dx, dy } = hero.aegisDir;
+      const tipX = cx + dx * (r + 13), tipY = cy - 1 + dy * (r + 13);
+      const baseX = cx + dx * (r + 3), baseY = cy - 1 + dy * (r + 3);
+      ctx.save();
+      ctx.fillStyle = '#ffd54f'; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.lineTo(baseX + dy * 8, baseY + dx * 8);
+      ctx.lineTo(baseX - dy * 8, baseY - dx * 8);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
 
     // Charges de Quackshot — afficher sur les ennemis
     const allHeroes = this.game?.players?.flatMap(p => p.heroes) || [];
@@ -2043,6 +2067,21 @@ class Renderer {
         const half = ZALER_ZONE_SIZE / 2 - 1;
         if (!g._inZalerZone({ x0: tx - half, y0: ty - half }, { x, y })) return { inZone: false, valid: false };
         return { inZone: true, valid: inRange };
+      }
+      case 'aegis_q': {
+        // Aperçu : la case visée + le cône que couvrira le bouclier dans cette direction
+        const aqOk = (g.getSpellTargets(sp).cells || []).some(c => c.x === tx && c.y === ty);
+        if (x === tx && y === ty) return { inZone: true, valid: aqOk };
+        if (!aqOk) return { inZone: false, valid: false };
+        const inCone = g._aegisCovers({ position: hero.position, aegisDir: { dx: tx - hero.position.x, dy: ty - hero.position.y } }, { x, y });
+        return { inZone: inCone, valid: true };
+      }
+      case 'aegis_r': {
+        const arOk = (g.getSpellTargets(sp).cells || []).some(c => c.x === tx && c.y === ty);
+        if (!arOk) return { inZone: x === tx && y === ty, valid: false };
+        const { center, side } = g._aegisImpactCells(hero, tx, ty, sp.lineBehind ?? 5);
+        const inZ = (center.x === x && center.y === y) || side.some(c => c.x === x && c.y === y);
+        return { inZone: inZ, valid: true };
       }
       case 'nova_q': {
         if (x !== tx || y !== ty) return { inZone: false, valid: false };

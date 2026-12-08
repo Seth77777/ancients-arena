@@ -60,7 +60,7 @@ test('Nova : marcher sur un portail mène à l\'autre (allié comme ennemi)', ()
 test('Nova : portail rouge = dégâts aux ennemis / soin aux alliés, bleu = −2 / +2 PM au début du tour', () => {
   const { g, nova } = setup();
   park(g);
-  nova.ap = 100;                       // 0,6 × 100 = 60
+  nova.ap = 100;                       // 80 + 0,6 × 100 = 140
   const enemy = g.players[1].heroes[0];
   const ally = g.players[0].heroes[0];
   // Ennemi à côté des deux portails
@@ -70,14 +70,14 @@ test('Nova : portail rouge = dégâts aux ennemis / soin aux alliés, bleu = −
   const hp0 = enemy.currentHP;
   g.currentHero = enemy; g.movementLeft = enemy.pm;
   g._novaPortalTurnStart(enemy);
-  assert.equal(enemy.currentHP, hp0 - g._reduceDmg(60, 'magical', enemy));   // RM de base 10 (1.6.0)
+  assert.equal(enemy.currentHP, hp0 - g._reduceDmg(140, 'magical', enemy));   // RM de base 10 (1.6.0)
   assert.equal(g.movementLeft, enemy.pm - 2);
   enemy.position = { x: 2, y: 27 };
   ally.position = freeCell(g, { x: 10, y: 11 }, 0);
   ally.currentHP = ally.maxHP - 500;
   g.currentHero = ally; g.movementLeft = ally.pm;
   g._novaPortalTurnStart(ally);
-  assert.equal(ally.currentHP, ally.maxHP - 440);
+  assert.equal(ally.currentHP, ally.maxHP - 360);
   assert.equal(g.movementLeft, ally.pm + 2);
 });
 

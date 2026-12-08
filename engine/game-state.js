@@ -162,6 +162,7 @@ export const BLUE_BLADE_FAMILY = new Set(['blue_blade', 'faux_bleue_du_mal', 'ma
 // Nova (2026-12-07) — portails, mur, ultime (voir la section « Nova » de GameState)
 export const NOVA_PORTAL_RANGE      = 5;    // portail rouge (dégâts/soin) et +PM du bleu : losange ≤ 5 cases
 export const NOVA_BLUE_SLOW_RANGE   = 3;    // ralentissement du portail bleu : losange ≤ 3 cases (choix laissé à Claude)
+export const NOVA_PORTAL_BASE       = 80;   // portail rouge : 80 + 0,6 AP (base ajoutée en 1.6.0 : Nova commence à 0 AP)
 export const NOVA_PORTAL_AP_RATIO   = 0.6;  // dégâts magiques / soin du portail rouge
 export const NOVA_PORTAL_PM         = 2;    // −2 PM aux ennemis / +2 PM aux alliés (portail bleu)
 export const NOVA_PORTAL_SPAWN_DIST = 10;   // placement aléatoire au départ : ≤ 10 cases du spawn de Nova
@@ -284,6 +285,10 @@ export class GameState {
 
     // Nova : garde contre l'enchaînement des portails (transitoire, toujours false entre deux actions)
     this._novaTeleporting = false;
+    // Passif d'Aegis : source des dégâts quand ce n'est pas l'attaquant (loup) — transitoire
+    this._dmgSourcePos = null;
+    // Passif d'Aegis : coups mis de côté pendant un sort (null hors sort) — transitoire
+    this._aegisDeferred = null;
 
     // Gold total gagné par équipe depuis le début
     this.teamGoldEarned = [0, 0];
@@ -432,6 +437,8 @@ export class GameState {
     // Nova : portails posés au hasard (tirés APRÈS les cases de butin : les parties sans Nova
     // gardent exactement les mêmes tirages qu'avant)
     this.players.forEach(p => p.heroes.forEach(h => { if (h.passive === 'nova_passive') this._novaPlacePortals(h); }));
+    // Aegis : bouclier tourné vers le camp adverse au départ (J1 à gauche → droite, J2 → gauche)
+    this.players.forEach(p => p.heroes.forEach(h => { if (h.passive === 'aegis_passive') h.aegisDir = { dx: h.playerIdx === 0 ? 1 : -1, dy: 0 }; }));
     this.phase = 'playing';
     this.heroTurnIndex = 0;
     this._startHeroTurn();
@@ -2686,7 +2693,7 @@ export class GameState {
     }
   }
 
-  // Début du tour de chaque héros : portail rouge (≤ 5 cases) → 0,6 AP de Nova en dégâts magiques
+  // Début du tour de chaque héros : portail rouge (≤ 5 cases) → 80 + 0,6 AP de Nova en dégâts magiques
   // à un ennemi / en soin à un allié ; portail bleu → −2 PM à un ennemi à ≤ 3 cases, +2 PM à un
   // allié à ≤ 5 cases, pour ce tour.
   _novaPortalTurnStart(hero) {
@@ -2696,7 +2703,7 @@ export class GameState {
       if (!P || !hero.isAlive) continue;
       const ally = n.playerIdx === hero.playerIdx;
       if (this._manhattan(hero.position, P.red) <= NOVA_PORTAL_RANGE) {
-        const amount = Math.floor(this._effectiveAP(n) * NOVA_PORTAL_AP_RATIO);
+        const amount = Math.floor(NOVA_PORTAL_BASE + this._effectiveAP(n) * NOVA_PORTAL_AP_RATIO);
         if (ally) {
           const healFactor = hero.hemorrhageTurns > 0 ? 0.5 : 1;
           const heal = Math.min(hero.maxHP - hero.currentHP, Math.floor(amount * healFactor * (1 + (hero.healEfficiency || 0) / 100)));
@@ -2721,6 +2728,47 @@ export class GameState {
         this.addLog(`${hero.name} — portail bleu de ${n.name} : ralenti (−${NOVA_PORTAL_PM} PM ce tour)`);
       }
     }
+  }
+
+  // ── Aegis ────────────────────────────────────────────────────
+  // Cône du bouclier : à d cases devant Aegis (dans la direction aegisDir), 2d − 1 cases de large
+  // (1-3-5-7-9…), portée illimitée. La case d'Aegis et les cases à côté de lui n'en font pas partie.
+  _aegisCovers(aegis, src) {
+    const d = aegis.aegisDir;
+    if (!d || !aegis.position) return false;
+    const rx = src.x - aegis.position.x, ry = src.y - aegis.position.y;
+    const fwd = rx * d.dx + ry * d.dy;          // distance devant
+    const lat = rx * d.dy - ry * d.dx;          // décalage sur le côté
+    return fwd >= 1 && Math.abs(lat) <= fwd - 1;
+  }
+
+  // Impact : un mur (vrai mur ou Mur Astral ennemi) sur la case visée ou entre Aegis et elle ?
+  // Les héros ne bloquent pas.
+  _aegisImpactBlocked(caster, tx, ty) {
+    const dx = Math.sign(tx - caster.position.x), dy = Math.sign(ty - caster.position.y);
+    const n = Math.abs(tx - caster.position.x) + Math.abs(ty - caster.position.y);
+    for (let k = 1; k <= n; k++) {
+      const x = caster.position.x + dx * k, y = caster.position.y + dy * k;
+      if (isWall(x, y) || this._novaWallBlocks(x, y, caster.playerIdx)) return true;
+    }
+    return false;
+  }
+
+  // Impact : case visée (étourdie) + les 8 cases autour + `lineBehind` cases en ligne derrière ce
+  // carré (dans la direction du lancer, arrêtée par un mur). Murs exclus.
+  _aegisImpactCells(caster, tx, ty, lineBehind = 5) {
+    const dx = Math.sign(tx - caster.position.x), dy = Math.sign(ty - caster.position.y);
+    const side = [];
+    const ok = (x, y) => x >= 0 && x < MAP_SIZE && y >= 0 && y < MAP_SIZE && !isWall(x, y);
+    for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+      if ((ox || oy) && ok(tx + ox, ty + oy)) side.push({ x: tx + ox, y: ty + oy });
+    }
+    for (let k = 2; k <= lineBehind + 1; k++) {
+      const x = tx + dx * k, y = ty + dy * k;
+      if (!ok(x, y)) break;
+      side.push({ x, y });
+    }
+    return { center: { x: tx, y: ty }, side };
   }
 
   getAttackTargets() {
@@ -2853,6 +2901,11 @@ export class GameState {
 
     let success = true;
     this._spellDmgContext = true;
+    // Passif d'Aegis : les coups portés à un Aegis pendant le sort sont mis de côté et appliqués à
+    // la fin du sort, une fois les déplacements faits (dash, échange, poussée…) — c'est la position
+    // d'arrivée du lanceur (et d'Aegis) qui décide si le bouclier bloque (demande de l'utilisateur)
+    const _aegisPrevQueue = this._aegisDeferred;
+    const _aegisQueue = this._aegisDeferred = [];
 
     switch (spell.targetType) {
       case 'enemy_hero': {
@@ -3128,6 +3181,58 @@ export class GameState {
         const half = ZALER_ZONE_SIZE / 2 - 1;
         caster.zalerZone = { x0: zx - half, y0: zy - half, turnsLeft: 2 };
         this.addLog(`${caster.name} → ${spell.name} : zone magnétique ${ZALER_ZONE_SIZE}×${ZALER_ZONE_SIZE} créée (2 tours)`);
+        break;
+      }
+      case 'aegis_q': {
+        // Aegis Q — Pivot Fracassant : oriente le bouclier vers la case adjacente visée (même vide
+        // ou mur) ; un ennemi sur la case subit une attaque de base renforcée de 50 + 0,4 AD
+        // (effets à l'impact, Lame Bleue, sans critique, sans consommer l'AA) — comme Laser Beam
+        const { x: ax, y: ay } = target || {};
+        if (ax === undefined || this._manhattan(caster.position, { x: ax, y: ay }) !== 1) {
+          this.addLog('Choisis une case adjacente (haut, bas, gauche ou droite) !'); success = false; break;
+        }
+        caster.aegisDir = { dx: ax - caster.position.x, dy: ay - caster.position.y };
+        this.addLog(`${caster.name} → ${spell.name} : bouclier orienté vers (${ax},${ay})`);
+        const foe = this.getHeroAt(ax, ay);
+        if (foe && foe.isAlive && foe.playerIdx !== caster.playerIdx) {
+          this._autoAttackCore(foe, { raw: Math.floor(spell.baseDamage + caster.ad * spell.adRatio), name: spell.name });
+        }
+        break;
+      }
+      case 'aegis_r': {
+        // Aegis R — Impact : case à 1 ou 2 cases en ligne droite ; centre 150 + 0,8 AD + étourdi,
+        // 8 cases autour + 5 en ligne derrière : 60 + 0,6 AD et −2 PM au prochain tour
+        const { x: rx, y: ry } = target || {};
+        const rdx = rx - caster.position.x, rdy = ry - caster.position.y;
+        if (rx === undefined || (rdx !== 0 && rdy !== 0) || (rdx === 0 && rdy === 0)) {
+          this.addLog('Ce sort ne peut être lancé qu\'en ligne droite !'); success = false; break;
+        }
+        // Pas de mur sur la case ni entre Aegis et elle (un héros devant ne bloque pas : la case
+        // juste devant fait partie de la zone quand on vise à 2 cases)
+        if (this._aegisImpactBlocked(caster, rx, ry)) {
+          this.addLog('Pas de ligne de vue !'); success = false; break;
+        }
+        const { center, side } = this._aegisImpactCells(caster, rx, ry, spell.lineBehind ?? 5);
+        const sideSpell = { ...spell, baseDamage: spell.sideBaseDamage, adRatio: spell.sideAdRatio };
+        const centerFoe = this.getHeroAt(center.x, center.y);
+        const sideFoes = side.map(c => this.getHeroAt(c.x, c.y));
+        this.addLog(`${caster.name} → ${spell.name} en (${rx},${ry})`);
+        if (centerFoe && centerFoe.isAlive && centerFoe.playerIdx !== caster.playerIdx) {
+          const dmg = this._calcSpellDmg(caster, spell, centerFoe);
+          this._applySpellDamage(caster, spell, centerFoe, dmg);
+          this.addLog(`${caster.name} → ${spell.name} → ${centerFoe.name}: −${dmg} HP`);
+          this._applySpellEffects({ effects: [{ type: 'stun', turns: 1 }] }, [centerFoe]);
+        }
+        const hit = [];
+        for (const e of sideFoes) {
+          if (!e || !e.isAlive || e.playerIdx === caster.playerIdx || hit.includes(e)) continue;
+          hit.push(e);
+          const dmg = this._calcSpellDmg(caster, sideSpell, e);
+          this._applySpellDamage(caster, sideSpell, e, dmg);
+          this.addLog(`${caster.name} → ${spell.name} → ${e.name}: −${dmg} HP`);
+        }
+        this._applySpellEffects({ effects: [{ type: 'slow', pmReduction: 2, turns: 1 }] }, hit.filter(e => e.isAlive));
+        this._checkGameOver();
         break;
       }
       case 'nova_q': {
@@ -3583,6 +3688,37 @@ export class GameState {
         break;
       }
       case 'no_target': {
+        // Aegis W — Repoussement blindé : 8 cases autour (diagonales comprises) ; dégâts, puis
+        // chaque ennemi touché est repoussé d'une case (en diagonale s'il est en diagonale) et
+        // donne 50 + 5 % des HP max d'Aegis en bouclier (3 tours)
+        if (spell.aegisW) {
+          const foes = this._getEnemies(caster.playerIdx).filter(e =>
+            e.isAlive && e.position && this._chebyshev(caster.position, e.position) === 1);
+          this.addLog(`${caster.name} → ${spell.name}`);
+          for (const e of foes) {
+            const dmg = this._calcSpellDmg(caster, spell, e);
+            this._applySpellDamage(caster, spell, e, dmg);
+            this.addLog(`${caster.name} → ${spell.name} → ${e.name}: −${dmg} HP`);
+          }
+          if (foes.length) {
+            const per = Math.floor((spell.shieldBase + caster.maxHP * spell.shieldMaxHpPct) * (1 + (caster.healEfficiency || 0) / 100));
+            caster.shield = (caster.shield || 0) + per * foes.length;
+            caster.shieldTurnsLeft = Math.max(caster.shieldTurnsLeft || 0, spell.shieldTurns);
+            this.addLog(`${caster.name} → ${spell.name} : bouclier +${per * foes.length} (${spell.shieldTurns} tours)`);
+          }
+          for (const e of foes) {
+            if (!e.isAlive || !e.position) continue;
+            const nx = e.position.x + Math.sign(e.position.x - caster.position.x);
+            const ny = e.position.y + Math.sign(e.position.y - caster.position.y);
+            if (nx < 0 || nx >= MAP_SIZE || ny < 0 || ny >= MAP_SIZE || isWall(nx, ny) || this.getHeroAt(nx, ny)) continue;
+            e.position = { x: nx, y: ny };
+            this.addLog(`${e.name} repoussé vers (${nx},${ny})`);
+            this._checkTrap(e);
+            if (e.isAlive && e.roleId === 'roam') this._checkBrownCollection(e);
+          }
+          this._checkGameOver();
+          break;
+        }
         // Sylvia — Appel de la forêt : +1 arbre par tour
         if (spell.sylviaR) {
           caster.sylviaTreesPerTurn = (caster.sylviaTreesPerTurn || 1) + 1;
@@ -4405,6 +4541,12 @@ export class GameState {
       default: success = false;
     }
     this._spellDmgContext = false;
+    // Passif d'Aegis : coups mis de côté pendant le sort, jugés sur les positions finales
+    this._aegisDeferred = _aegisPrevQueue;
+    for (const args of _aegisQueue) {
+      if (args[0].isAlive) this._applyDamage(...args);
+    }
+    if (_aegisQueue.length) this._checkGameOver();
 
     if (success) {
       // Passif Decigeno (déjà appliqué avant le sort, voir plus haut) : message seulement
@@ -4706,6 +4848,24 @@ export class GameState {
       }
       case 'zaler_r':
         return { heroes: [], heroesOutOfRange: [], cells: _rangeCells() };
+      case 'aegis_q': {
+        // Les 4 cases adjacentes (même vides ou murs : seule la direction compte, sauf ennemi dessus)
+        const cells = [{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}]
+          .map(({ dx, dy }) => ({ x: hero.position.x + dx, y: hero.position.y + dy }))
+          .filter(c => c.x >= 0 && c.x < MAP_SIZE && c.y >= 0 && c.y < MAP_SIZE);
+        return { heroes: [], heroesOutOfRange: [], cells };
+      }
+      case 'aegis_r': {
+        // 1 à 2 cases en ligne droite, sans mur sur la case ni entre (ligne de vue)
+        const cells = [];
+        for (const { dx, dy } of [{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}])
+          for (let step = 1; step <= effRange; step++) {
+            const x = hero.position.x + dx * step, y = hero.position.y + dy * step;
+            if (x < 0 || x >= MAP_SIZE || y < 0 || y >= MAP_SIZE || this._aegisImpactBlocked(hero, x, y)) break;
+            cells.push({ x, y });
+          }
+        return { heroes: [], heroesOutOfRange: [], cells };
+      }
       case 'nova_q': {
         const P = hero.novaPortals;
         if (!P) return { heroes: [], heroesOutOfRange: [], cells: [] };
@@ -5348,6 +5508,23 @@ export class GameState {
     if ((target.invincibleTurnsLeft || 0) > 0) {
       this.addLog(`${target.name} est invincible — dégâts annulés !`);
       return;
+    }
+    // Passif d'Aegis (Bouclier primordial) : immunité aux dégâts d'un ennemi placé dans le cône
+    // du bouclier — c'est la position de l'ennemi qui compte (ou celle de son loup), pas la case
+    // touchée par le sort
+    if (target.passive === 'aegis_passive' && attacker && attacker.playerIdx !== target.playerIdx) {
+      // Pendant un sort : décision reportée à la fin du sort (positions après déplacement), sauf
+      // source fixe (loup de Noyala)
+      if (this._aegisDeferred && !this._dmgSourcePos) {
+        this._aegisDeferred.push([target, damage, attacker, dmgType, rawDamage, _fromCouronne]);
+        return;
+      }
+      const src = this._dmgSourcePos || attacker.position;
+      if (src && this._aegisCovers(target, src)) {
+        target.aegisBlocks = (target.aegisBlocks || 0) + 1;
+        this.addLog(`${target.name} — Bouclier primordial : dégâts de ${attacker.name} bloqués`);
+        return;
+      }
     }
     // Passif Anneau du Mage Mineur (1.4.0) : +5 AP par dégât magique sur un ennemi en zone de soin (max 10 cumuls)
     if (dmgType === 'magical' && attacker && target.playerIdx !== attacker.playerIdx
@@ -6021,7 +6198,9 @@ export class GameState {
       if (!e.isAlive) return;
       const raw = Math.floor(wolf.baseDamage + noyala.ad * wolf.adRatio);
       const dmg = this._reduceDmg(raw, 'physical', e);
-      this._applyDamage(e, dmg, noyala, 'physical');
+      // Passif d'Aegis : la source des dégâts est le loup, pas Noyala
+      this._dmgSourcePos = { x: wolf.x, y: wolf.y };
+      try { this._applyDamage(e, dmg, noyala, 'physical'); } finally { this._dmgSourcePos = null; }
       this.addLog(`Loup de ${noyala.name} attaque ${e.name} : −${dmg} HP et meurt !`);
     });
     this._checkGameOver();

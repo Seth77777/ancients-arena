@@ -263,6 +263,7 @@
 
   // ── Chiffres flottants : dégâts en rouge, soins en vert (d'après les PV d'une image à l'autre) ──
   const floats = [], lastHp = new Map();
+  const tr = s => (window.I18N && I18N.t ? I18N.t(s) : s);
   function sampleHp(t) {
     const g = window.game;
     for (const p of g.players) for (const h of p.heroes) {
@@ -270,6 +271,9 @@
       const id = h.instanceId || h.id, hp = Math.round(h.currentHP || 0), max = h.maxHP || 0;
       const pos = h.position ? { x: h.position.x, y: h.position.y } : null;
       const prev = lastHp.get(id);
+      // Aegis : un coup bloqué par le bouclier → marqueur « Bloqué » (compteur aegisBlocks du moteur)
+      const blocks = h.aegisBlocks || 0;
+      if (prev && pos && blocks > (prev.blocks || 0)) addFloat(pos, '🛡 ' + tr('Bloqué'), '#9fd8ff', t, id);
       if (prev) {
         const at = pos || prev.pos;
         const dmg  = prev.hp - hp - Math.max(0, prev.max - max);
@@ -277,7 +281,7 @@
         if (at && dmg >= 1)  addFloat(at, `−${dmg}`, '#ff5a5a', t, id);
         else if (at && heal >= 1) addFloat(at, `+${heal}`, '#5dfa9a', t, id);
       }
-      lastHp.set(id, { hp, max, pos: pos || (prev && prev.pos) });
+      lastHp.set(id, { hp, max, pos: pos || (prev && prev.pos), blocks });
     }
   }
   function addFloat(pos, text, color, t, id) {

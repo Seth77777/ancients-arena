@@ -36,7 +36,8 @@ const PASSIVE_LABELS = {
   maahes_passive:     'Lion divin — Si Maahes a un bouclier, ses sorts infligent 25% de dégâts supplémentaires.',
   sylvia_passive:     'Appel de la forêt — Au début de son tour, Sylvia plante 1 (ou plus) arbre(s) dans un rayon de 20 cases. Marcher sur un arbre le consomme : soigne 8% des HP max (50% si hémorragie) et confère un bonus de +0,4 AP dégâts magiques à sa prochaine attaque de base.',
   zaler_passive:      'Surcharge — Chaque fois que Laser Beam touche une cible, la recharge restante de Magnetic Zone baisse de 1 (une fois par lancer).',
-  nova_passive:       'Portails — Deux portails apparaissent au hasard à 10 cases ou moins de Nova en début de partie ; tous les 2 tours, ils échangent leurs couleurs. Au début du tour de chaque héros : portail rouge (losange de 5 cases) → 0,6×AP dégâts magiques aux ennemis, soin du même montant aux alliés ; portail bleu → −2 PM aux ennemis à 3 cases ou moins, +2 PM aux alliés à 5 cases ou moins. Un héros (allié ou ennemi) qui arrive sur un portail est transporté sur l\'autre.'
+  aegis_passive:      'Bouclier primordial — Aegis porte un bouclier tourné vers une direction : il est immunisé aux dégâts de tout ennemi placé dans le cône devant lui (1-3-5-7-9… cases de large, portée illimitée). C\'est la position de l\'ennemi qui compte, pas la case touchée par le sort. Pivot Fracassant change la direction.',
+  nova_passive:       'Portails — Deux portails apparaissent au hasard à 10 cases ou moins de Nova en début de partie ; tous les 2 tours, ils échangent leurs couleurs. Au début du tour de chaque héros : portail rouge (losange de 5 cases) → 80 + 0,6×AP dégâts magiques aux ennemis, soin du même montant aux alliés ; portail bleu → −2 PM aux ennemis à 3 cases ou moins, +2 PM aux alliés à 5 cases ou moins. Un héros (allié ou ennemi) qui arrive sur un portail est transporté sur l\'autre.'
 };
 
 const TARGET_LABELS = {
@@ -48,6 +49,8 @@ const TARGET_LABELS = {
   maahes_r:     'Dash en ligne droite (jusqu\'à 4 fois, 3 cases)',
   sylvia_q:     'Dash sur un arbre (portée 5, sans ligne de vue)',
   zaler_r:      'Zone 6×6 (portée 6, sans ligne de vue)',
+  aegis_q:      'Case adjacente (direction du bouclier)',
+  aegis_r:      'Case à 1 ou 2 cases en ligne droite',
   nova_q:       'Case libre (portée 8, sans ligne de vue)',
   nova_wall:    'Mur de 3 cases perpendiculaire (ligne droite, portée 3)',
   nova_r:       'Zone à gold ou zone de soin (portée infinie)',

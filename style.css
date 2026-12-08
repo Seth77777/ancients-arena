@@ -4338,6 +4338,30 @@ body {
 .online-sep { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.78rem; margin: 0 0 14px; }
 .online-sep::before, .online-sep::after { content: ''; flex: 1; height: 1px; background: #30363d; }
 
+/* Appli de bureau (js/desktop.js) : « Jouer avec un ami » + bandeau de mise à jour */
+#desktop-friends { margin-bottom: 18px; }
+#desktop-friends .dsk-hint { color: var(--muted); font-size: 0.85rem; line-height: 1.45; margin: 0 0 10px; }
+#desktop-friends .dsk-row { display: flex; gap: 8px; margin-bottom: 8px; }
+#desktop-friends .dsk-row .menu-btn { flex: 1; margin: 0; }
+#desktop-friends input { flex: 1; min-width: 0; padding: 10px 14px; background: #0d1117; border: 1px solid #30363d;
+  border-radius: 8px; color: #f0f6fc; font-size: 0.95rem; }
+#desktop-friends .dsk-secondary { background: #21262d; margin-top: 4px; }
+.dsk-addr { display: flex; align-items: center; gap: 8px; background: #0d1117; border: 1px solid #30363d; border-radius: 8px;
+  padding: 8px 10px; margin-bottom: 8px; text-align: left; }
+.dsk-addr span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 0.85rem; }
+.dsk-addr small { color: var(--muted); }
+.dsk-addr.dsk-main { border-color: #2ea043; }
+.dsk-addr button { background: #21262d; color: #f0f6fc; border: 1px solid #30363d; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.dsk-addr button:hover { border-color: #58a6ff; }
+.dsk-logs { white-space: pre-wrap; color: #d29922; font-size: 0.75rem; font-family: Consolas, monospace; text-align: left; }
+.dsk-error { color: #e74c3c; font-size: 0.85rem; margin: 8px 0 0; }
+#desktop-update { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10000; display: flex;
+  align-items: center; gap: 10px; background: #12301f; border: 1px solid #2ea043; border-radius: 10px; padding: 8px 12px;
+  color: #f0f6fc; font-size: 0.9rem; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+#desktop-update.hidden { display: none; }
+#desktop-update button { background: #238636; color: #fff; border: 0; border-radius: 6px; padding: 5px 12px; cursor: pointer; font-weight: 600; }
+#desktop-update #dsk-upd-close { background: transparent; color: var(--muted); padding: 2px 6px; }
+
 /* Onglets Historique / sources des statistiques */
 #history-tabs, #stats-sources { display: flex; gap: 6px; }
 #stats-sources { margin-left: auto; }

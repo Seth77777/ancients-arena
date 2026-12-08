@@ -84,9 +84,9 @@ Replay : `{ format: "ancients-arena-replay", version: 1, seed, setup, actions, r
   `Stats` réduit aux tables affichées ; purge unique de `arena_stats_v1`. Historique git non réécrit.
   `D:\AncientsArena-Simulations` (313 Mo) conservé à la demande de l'utilisateur.
 - **Tour 100 = match nul** (règle conservée).
-- **Les 16 héros génériques** (sans kit perso : solo_8-10, roam_7-10, mage_8-10, dpt_8-10,
+- **Les 15 héros génériques** (sans kit perso : solo_9-10, roam_7-10, mage_8-10, dpt_8-10,
   support_8-10) restent draftables par les humains, **jamais par l'IA** :
-  `legalActions({ excludeGeneric: true })`, `isGenericHero(id)`. 33 héros jouables par l'IA.
+  `legalActions({ excludeGeneric: true })`, `isGenericHero(id)`. 35 héros jouables par l'IA.
 - **Phase 1 — moteur headless** :
   - Modules ES ; dans le navigateur, `engine/browser.js` en `<script type="module">` puis les
     scripts UI en `defer` (exécutés dans l'ordre du document, après le module).
@@ -313,7 +313,7 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
       infobulle du sort).
     - Sylvia Q : `bonusAA: 2`. Sharagoth : passif 7 % ; W `range: 3`, `wallWidth: 5` (moteur + aperçu
       `renderer`) ; Q 230 + 0,3 AP.
-- **Patch 1.6.0 (2026-12-07, non publiée ; l'utilisateur a écrit « 1.16.0 » puis choisi 1.6.0)** — section
+- **Patch 1.6.0 (2026-12-07, commit 610bac9, poussée ; l'utilisateur a écrit « 1.16.0 » puis choisi 1.6.0)** — section
   `patch-160` de patchnotes.html (FR + KO), menu `ver. Alpha 1.6.0`. Contient Nova et le correctif des loups
   (sortis de la section 1.5.1). Tests `tests/patch160.test.mjs`.
   - Tous les héros nommés : `armor: 10, mr: 10` (les génériques gardent `ROLE_BASES`).
@@ -364,6 +364,22 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
   `_wolfMove`, après l'échange de `noyala_r` et par `_checkTrap` → `_checkWolvesNear` (un ennemi qui arrive à côté
   d'un loup ou sur sa case, quel que soit le déplacement). Une invocation (Q) à côté d'un ennemi ne déclenche
   rien (non demandé). Tests `tests/noyala-wolf.test.mjs`.
+- **Aegis (`solo_8`, 2026-12-08, kit fourni par l'utilisateur, patch 1.6.0)** — tests `tests/aegis.test.mjs`.
+  Stats de Sinys + 400 mana / 30 regen (choix de l'utilisateur). Portrait `assets/heroes/aegis.png` (fourni).
+  - Passif : `hero.aegisDir {dx, dy}` (vers le camp adverse au départ, posé dans `startGame`). `_aegisCovers` :
+    cône devant Aegis, à d cases → |décalage| ≤ d − 1 (1-3-5-7…), portée illimitée. `_applyDamage` annule tout
+    dégât d'un ennemi dont la POSITION est dans le cône (`_dmgSourcePos` = position du loup pour `_wolfBite`),
+    `aegisBlocks++` → `js/map-fx.js` affiche « 🛡 Bloqué ». Les effets (étourdissement…) passent quand même.
+    Pendant un sort (`_castSpellCore`), les coups sur un Aegis vont dans `_aegisDeferred` et sont jugés à la fin du
+    sort, sur les positions d'arrivée (dash, échange, poussée : demande de l'utilisateur ; ex. Distortion de Chronos).
+    Rendu : cône teinté à la couleur du joueur + flèche jaune sur le jeton.
+  - Q `aegis_q` : une des 4 cases adjacentes (même vide ou mur) → `aegisDir` ; ennemi dessus →
+    `_autoAttackCore(foe, beam)` comme Laser Beam (renforcée, Lame Bleue, sans critique ni AA consommée).
+  - W (`no_target` + `aegisW`) : 8 cases (Chebyshev 1), dégâts puis recul d'1 case (diagonale comprise, bloqué
+    par mur/héros), bouclier (50 + 5 % HP max) × ennemis touchés, `shieldTurnsLeft` ≥ 3.
+  - R `aegis_r` : ligne droite 1–2 cases, seul un mur bloque (pas les héros : `_aegisImpactBlocked`).
+    `_aegisImpactCells` : centre (150 + 0,8 AD + étourdi) ; 3×3 autour + 5 cases en ligne derrière (arrêtées
+    par un mur) : 60 + 0,6 AD + ralenti 2. Quand on vise à 2, la case devant Aegis est dans le 3×3 (validé).
 - **Nova (`support_7`, 2026-12-07, kit fourni par l'utilisateur, patch 1.6.0)** — tests
   `tests/nova.test.mjs`. Stats d'Anastasia. Portrait `assets/heroes/nova.png` (fourni par l'utilisateur, carré ;
   sans portrait, un héros n'apparaît pas dans la page d'infos : `js/main.js`, filtre `h.portrait`).
@@ -371,7 +387,7 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
   tout disparaît/s'arrête si Nova meurt (seuls les Nova vivants comptent). Constantes `NOVA_*` (game-state.js).
   - Passif : portails tirés au hasard à ≤ 10 cases du spawn (APRÈS les cases de butin : tirages inchangés sans
     Nova). Échange des couleurs au début des tours globaux impairs (3, 5…). Effets au **début du tour de chaque
-    héros** (`_novaPortalTurnStart`) : rouge ≤ 5 → 0,6 AP magiques aux ennemis / soin égal aux alliés ; bleu →
+    héros** (`_novaPortalTurnStart`) : rouge ≤ 5 → 80 + 0,6 AP magiques aux ennemis (base 80 ajoutée à la demande de l'utilisateur) / soin égal aux alliés ; bleu →
     −2 PM ennemis à ≤ **3** (taille choisie par Claude, l'utilisateur a laissé le choix) / +2 PM alliés à ≤ 5.
     Arriver sur un portail (fin de déplacement, dash, poussée : `_checkTrap` → `_novaCheckPortal`) → sortie par
     l'autre s'il est libre ; pas d'enchaînement ; traverser un portail en cours de chemin ne fait rien.
@@ -521,3 +537,42 @@ demanderait une représentation de l'état en tableaux typés, donc de réécrir
   `legalActions` = END_TURN seul.
 - [ ] Phase 5 — self-play AlphaZero — pipeline en place (voir « Phase 5 »).
 - [ ] Phase 6 — Labo IA
+
+## Appli de bureau (Electron) — `desktop/`
+- Patch Alpha 1.6.1 (2026-12-08) = sortie de l'appli (note de patch : seulement l'appli). Releases
+  GitHub v1.6.0 (ancien lanceur séparé) puis v1.6.1 publiées ; aucun changement de règles.
+- `npm run app` : lance l'appli en développement. `desktop/main.js` démarre le serveur DANS l'appli
+  (`startServer()` exporté par server.js ; `node server.js` marche comme avant ; toutes les interfaces,
+  port 3000 sinon port libre au hasard) puis ouvre directement le menu principal du jeu
+  (http://localhost:PORT). Pas de lanceur séparé ni de bouton vers Render (retirés à la demande).
+  `js/desktop.js` (chargé par index.html, inactif dans un navigateur : pas de `window.aaDesktop`)
+  ajoute dans « Jouer en ligne » l'encart « Jouer avec un ami » : Héberger une partie (lien Cloudflare
+  via `cloudflared.exe` fourni dans l'installeur, `server/tunnel.js` → `onUrl`, + adresses réseau
+  local / Hamachi, boutons Copier) ou Rejoindre un ami (lien → la fenêtre charge
+  `<serveur de l'ami>/?desktopOnline=1` ; là, encart « Quitter ce serveur »). Ctrl+M = menu principal
+  de son serveur. Serveur d'un ami injoignable → retour avec `?desktopError=`. `preload.js` : API
+  complète pour les pages de son serveur, seulement infos / quitter / mises à jour pour celles d'un ami
+  (main.js revérifie l'origine). Textes FR traduits via `js/i18n/ko-ui.js`. Classement local :
+  `%APPDATA%\Ancients Arena\league.json` (DATABASE_URL ignoré) : chaque hôte a son propre classement.
+- Mises à jour, en deux niveaux (bandeau en haut du jeu : Télécharger → Appliquer / Redémarrer) :
+  1. Fichier par fichier (`desktop/content.js`) : l'installeur embarque `desktop/game-manifest.json`
+     (`tools/game-manifest.mjs` : SHA git de chaque fichier du CONTENU — *.html, style.css, js/, engine/,
+     assets/, img/ — au commit HEAD, + empreinte « shell »). Au lancement, lecture de
+     `game-manifest.json` de la dernière release : seuls les fichiers modifiés/ajoutés sont
+     téléchargés depuis raw.githubusercontent.com/<dépôt>/<commit>/… (SHA vérifié) dans
+     `%APPDATA%\Ancients Arena\game\objects\<sha>.<ext>` ; le middleware du serveur (hook
+     `contentMiddleware` de server.js) sert la version active, 404 pour les fichiers supprimés.
+     « Appliquer » recharge la page. Tests : `tests/desktop-content.test.mjs`.
+  2. Complète (electron-updater, installeur NSIS) : seulement si l'empreinte « shell » change
+     (server.js, server/, desktop/, dépendances / build de package.json) ou release sans manifeste.
+  Essai en développement : `AA_CONTENT_TEST=1` (+ `AA_MANIFEST_URL`, `AA_RAW_BASE` vers un faux serveur).
+- Publier une version : monter `version` dans package.json (= numéro du patch), `GH_TOKEN` (jeton
+  GitHub, droit « repo ») dans l'environnement, puis `npm run release` (`tools/publish-release.mjs` crée la release et son tag ; télécharge cloudflared dans
+  `desktop/bin/` si absent, construit `dist/Ancients-Arena-Setup-X.Y.Z.exe` et le publie avec
+  `latest.yml` et `game-manifest.json`). `npm run release` EXIGE que tout soit commité ET poussé
+  (l'appli télécharge les fichiers sur GitHub au commit du manifeste) → demander l'OK de commit à
+  l'utilisateur avant. `npm run dist` = même chose sans publier (manifeste du dernier commit). Exe non signé → avertissement SmartScreen
+  (« Informations complémentaires » → « Exécuter quand même »).
+- Fichiers embarqués : liste `build.files` (server, engine, js, assets, img, *.html, style.css,
+  desktop) ; onnxruntime exclu. Si le jeu charge un nouveau dossier, l'ajouter à cette liste ET à
+  `isContent` de `tools/game-manifest.mjs`.

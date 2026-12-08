@@ -1338,6 +1338,48 @@ HERO_TYPES['support_7'] = {
   ]
 };
 
+// Aegis (2026-12-08, kit fourni par l'utilisateur, patch 1.6.0) — remplace le héros générique
+// « Solo 8 ». Statistiques de Sinys, mais avec du mana (400, +30/tour : choix de l'utilisateur,
+// Sinys n'a que la Rage). Bouclier orienté (hero.aegisDir) : voir la section « Aegis » de
+// engine/game-state.js.
+HERO_TYPES['solo_8'] = {
+  id: 'solo_8', name: 'Aegis', role: 'Solo', roleId: 'solo', roleOrder: 1,
+  colorFill: '#922b21', colorStroke: '#e74c3c',
+  portrait: 'assets/heroes/aegis.png',
+  passive: 'aegis_passive',
+  maxHP: 2400, maxMana: 400, hpRegen: 35, manaRegen: 30,
+  ad: 58, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 3, po: 1,
+  spells: [
+    {
+      // Case orthogonale adjacente (même vide ou mur) : oriente le bouclier ; un ennemi sur la
+      // case subit une attaque de base renforcée (effets à l'impact, Lame Bleue), comme Laser Beam
+      id: 'aegis_q', name: 'Pivot Fracassant',
+      description: 'Oriente le bouclier vers une case adjacente (haut, bas, gauche ou droite, même vide). Si un ennemi s\'y trouve, il subit 50 + 0,4 AD dégâts physiques : compte comme une attaque de base renforcée (effets à l\'impact, Lame Bleue) sans utiliser l\'attaque de base du tour. Ne peut pas être critique.',
+      manaCost: 80, range: 1, cooldown: 1, cdMin: 1,
+      damageType: 'physical', baseDamage: 50, adRatio: 0.4, apRatio: 0,
+      targetType: 'aegis_q', ignoresLoS: true, zone: null, effects: []
+    },
+    {
+      id: 'aegis_w', name: 'Repoussement blindé',
+      description: 'Frappe les 8 cases autour d\'Aegis (diagonales comprises) : 60 + 0,7 AD dégâts physiques aux ennemis, repoussés d\'une case (en diagonale pour ceux en diagonale). Par ennemi touché, Aegis gagne un bouclier de 50 + 5 % de ses HP max pendant 3 tours.',
+      manaCost: 90, range: 0, cooldown: 4, cdMin: 1,
+      damageType: 'physical', baseDamage: 60, adRatio: 0.7, apRatio: 0,
+      shieldBase: 50, shieldMaxHpPct: 0.05, shieldTurns: 3,
+      targetType: 'no_target', aegisW: true, zone: null, effects: []
+    },
+    {
+      // Case à 1 ou 2 cases en ligne droite. Zone : la case visée (étourdie), les 8 cases autour
+      // et 5 cases en ligne derrière ce carré (ralenties de 2 PM)
+      id: 'aegis_r', name: 'Impact',
+      description: 'Vise une case à 1 ou 2 cases en ligne droite. L\'ennemi sur la case visée subit 150 + 0,8 AD dégâts physiques et est étourdi. Les ennemis sur les 8 cases autour et sur les 5 cases en ligne derrière subissent 60 + 0,6 AD dégâts physiques et perdent 2 PM à leur prochain tour.',
+      manaCost: 110, range: 2, minRange: 1, cooldown: 10, cdMin: 2,
+      damageType: 'physical', baseDamage: 150, adRatio: 0.8, apRatio: 0,
+      sideBaseDamage: 60, sideAdRatio: 0.6, lineBehind: 5,
+      targetType: 'aegis_r', zone: null, effects: []
+    }
+  ]
+};
+
 export const ROLE_ORDER = ['solo', 'roam', 'mage', 'dpt', 'support'];
 
 // ============================================================
@@ -1421,6 +1463,11 @@ export function createHeroInstance(typeId, playerIdx, slotIdx, runeId = null) {
     novaPortals: null,
     novaWalls: [],
     novaUlt: null,
+
+    // Aegis — direction du bouclier { dx, dy } (orthogonale, posée au début de la partie) et
+    // nombre de coups bloqués (lu par l'interface pour afficher le marqueur « bloqué »)
+    aegisDir: null,
+    aegisBlocks: 0,
 
     // Quackshot passive state
     quackshotCharges: {},  // enemyInstanceId → charge count
