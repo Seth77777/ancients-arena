@@ -6,6 +6,7 @@
 //   { type: 'PICK',      hero, rune }                draft — choisir un héros + sa rune
 //   { type: 'BUY',       item }                      shop (uniquement avant toute action du tour)
 //   { type: 'SELL',      item }                      shop
+//   { type: 'UNDO_BUY' }                             annule le dernier achat (rien fait depuis ; pas dans legalActions)
 //   { type: 'MOVE_TO',   x, y }                      déplacement complet (chemin calculé par Dijkstra)
 //   { type: 'ATTACK',    target }                    attaque de base (target = instanceId)
 //   { type: 'CAST',      spell, target?, x?, y?, dx?, dy? }  sort (cible héros, case, ou rien)
@@ -343,6 +344,8 @@ export function applyAction(g, a, opts) {
     case 'SELL':
       if (!g.canBuy || g.actionsUsed >= MAX_ACTIONS) return false;
       return g.sellItem(a.item);
+    case 'UNDO_BUY':
+      return g.undoBuy();
     case 'MOVE_TO':
       return g.moveHero(a.x, a.y);
     case 'ATTACK': {
@@ -390,6 +393,7 @@ export function actionToString(a) {
     case 'PICK': return `PICK ${a.hero} [${a.rune}]`;
     case 'BUY': return `BUY ${a.item}`;
     case 'SELL': return `SELL ${a.item}`;
+    case 'UNDO_BUY': return 'UNDO_BUY';
     case 'MOVE_TO': return `MOVE_TO (${a.x},${a.y})`;
     case 'ATTACK': return `ATTACK ${a.target}`;
     case 'WOLF_MOVE': return `WOLF_MOVE ${a.wolf} → (${a.x},${a.y})`;

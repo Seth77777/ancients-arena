@@ -319,7 +319,8 @@
   <div class="patch-version">PATCH NOTES</div>
   <div class="patch-subtitle">Ancients Arena</div>
   <div class="patch-tabs">
-    <button class="patch-tab active" onclick="showPatch('patch-162', this)">Alpha 1.6.2</button>
+    <button class="patch-tab active" onclick="showPatch('patch-163', this)">Alpha 1.6.3</button>
+    <button class="patch-tab" onclick="showPatch('patch-162', this)">Alpha 1.6.2</button>
     <button class="patch-tab" onclick="showPatch('patch-161', this)">Alpha 1.6.1</button>
     <button class="patch-tab" onclick="showPatch('patch-160', this)">Alpha 1.6.0</button>
     <button class="patch-tab" onclick="showPatch('patch-151', this)">Alpha 1.5.1</button>
@@ -342,9 +343,285 @@
 </div>
 
 <!-- ══════════════════════════════════════════════════════ -->
+<!-- PATCH ALPHA 1.6.3 — Murs de Nova, Shallah, annuler achat -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="patch-163" class="patch-section active">
+<div class="patch-body" data-lang="fr">
+
+  <div class="patch-main">
+
+    <div>
+      <div class="section-title"><span class="section-icon buff">⇅</span> ÉQUILIBRAGE — HÉROS</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/sinys.png" alt="Sinys">
+          <div class="hero-card-name">Sinys</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Sinys — Solo</div>
+            <ul>
+              <li><span class="up">Passif — Points de rage : <strong>35 % → 55 %</strong> des dégâts encaissés stockés en Rage</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/layia.png" alt="Layia">
+          <div class="hero-card-name">Layia</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Layia — Roam</div>
+            <ul>
+              <li><span class="up">PV : <strong>1320 → 1600</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/egnamita.png" alt="Egnamita">
+          <div class="hero-card-name">Egnamita</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Egnamita — Mage</div>
+            <ul>
+              <li><span class="up">Q — Souillure : <strong>60 + 0,4×AP → 60 + 0,55×AP</strong></span></li>
+              <li><span class="up">R — Activation Insensée : <strong>80 + 0,6×AP → 100 + 0,75×AP</strong></span></li>
+              <li><span class="down">R — Recharge : <strong>9 → 11</strong> tours</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/shallah.png" alt="Shallah">
+          <div class="hero-card-name">Shallah</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Shallah — Mage</div>
+            <ul>
+              <li><span class="down">Q — Glyphe de Douleur : <strong>70 + 0,8×AP → 40 + 0,7×AP</strong> par PM</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/cupidon.png" alt="Cupidon">
+          <div class="hero-card-name">Cupidon</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Cupidon — DPT</div>
+            <ul>
+              <li><span class="up">Passif — Amour fou : dégâts bloqués <strong>25 % → 35 %</strong></span></li>
+              <li><span class="up">W — Dans les nuages : la prochaine attaque de base inflige <strong>+0,75×AD</strong> (déclenche toujours Lame Bleue, ne critique pas)</span></li>
+              <li><span class="down">W — Dans les nuages : plus de +0,25×AD sur les autres attaques du tour</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/nova.png" alt="Nova">
+          <div class="hero-card-name">Nova</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Nova — Support</div>
+            <ul>
+              <li><span class="up">R — Éclipse : <strong>ne coupe plus l'or</strong> de la zone (seulement le soin, et toujours +30 % de dégâts magiques subis par les ennemis dedans)</span></li>
+              <li><span class="down">Passif — Portails : sens unique, <strong>bleu → rouge</strong> seulement</span></li>
+              <li><span class="down">Passif — Portail rouge : portée <strong>5 → 3</strong> cases</span></li>
+              <li><span class="down">PV : <strong>2100 → 1900</strong></span></li>
+              <li><span class="up">Mana : <strong>220 → 280</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> CORRECTIONS DE BUGS</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">Mur Astral de Nova</div>
+          <ul>
+            <li>Les dashs ennemis ne peuvent plus atterrir sur un Mur Astral : Fenino (Q et W), Velna, Faena, Maahes, les téléportations sur case, le placement des loups de Noyala, etc.</li>
+            <li>Les sorts qui poussent ou attirent un ennemi (poussées, attractions, Aegis W, glyphe ultime de Shallah…) ne peuvent plus le faire finir sur un Mur Astral.</li>
+            <li>Les sorts qui avancent en ligne (dont Abyss W) s'arrêtent sur un Mur Astral ennemi au lieu de le traverser. Les loups de Noyala ne le traversent plus non plus.</li>
+            <li>Les alliés de Nova ne sont pas concernés.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Shallah</div>
+          <ul>
+            <li>Passif : le +1 PM en marchant dans sa glyphe n'est plus donné à chaque pas, mais <strong>une seule fois par glyphe et par tour</strong>.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> INTERFACE</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">Annuler un achat</div>
+          <ul>
+            <li>Nouveau bouton <strong>« ↶ Annuler l'achat »</strong> (ou <strong>Ctrl+Z</strong>) : rend l'or, les composants utilisés et les stats d'avant l'achat. On peut annuler plusieurs achats à la suite, du plus récent au plus ancien.</li>
+            <li>Possible seulement tant qu'aucune action (déplacement, attaque, sort, vente…) n'a été faite depuis l'achat, et pendant ce tour uniquement.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Lisibilité</div>
+          <ul>
+            <li>Les charges de Quackshot s'affichent désormais avec les autres effets (ralentissements, roots, dots…) : 🦆 ×N, orange dès 8 charges, rouge clignotant dès 16.</li>
+            <li>Un héros muet voit ses sorts barrés d'une icône 🔇 et ne peut plus cliquer dessus.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /patch-main -->
+
+</div><!-- /patch-body fr -->
+<div class="patch-body" data-lang="ko" style="display:none">
+
+  <div class="patch-main">
+
+    <div>
+      <div class="section-title"><span class="section-icon buff">⇅</span> 밸런스 — 영웅</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/sinys.png" alt="Sinys">
+          <div class="hero-card-name">시니스</div>
+          <div class="tooltip">
+            <div class="tooltip-name">시니스 — 솔로</div>
+            <ul>
+              <li><span class="up">패시브 — 분노 : 받은 피해의 <strong>35 % → 55 %</strong>가 분노로 저장</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/layia.png" alt="Layia">
+          <div class="hero-card-name">라이아</div>
+          <div class="tooltip">
+            <div class="tooltip-name">라이아 — 로머</div>
+            <ul>
+              <li><span class="up">체력 : <strong>1320 → 1600</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/egnamita.png" alt="Egnamita">
+          <div class="hero-card-name">에그나미타</div>
+          <div class="tooltip">
+            <div class="tooltip-name">에그나미타 — 메이지</div>
+            <ul>
+              <li><span class="up">Q — 더럽힘 : <strong>60 + 0.4×AP → 60 + 0.55×AP</strong></span></li>
+              <li><span class="up">R — 광기의 활성화 : <strong>80 + 0.6×AP → 100 + 0.75×AP</strong></span></li>
+              <li><span class="down">R — 재사용 대기시간 : <strong>9 → 11</strong>턴</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/shallah.png" alt="Shallah">
+          <div class="hero-card-name">샬라</div>
+          <div class="tooltip">
+            <div class="tooltip-name">샬라 — 메이지</div>
+            <ul>
+              <li><span class="down">Q — 고통의 문양 : 이동력당 <strong>70 + 0.8×AP → 40 + 0.7×AP</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/cupidon.png" alt="Cupidon">
+          <div class="hero-card-name">큐피드</div>
+          <div class="tooltip">
+            <div class="tooltip-name">큐피드 — 딜러</div>
+            <ul>
+              <li><span class="up">패시브 — 미친 사랑 : 막는 피해 <strong>25 % → 35 %</strong></span></li>
+              <li><span class="up">W — 구름 위로 : 다음 기본 공격이 <strong>+0.75×AD</strong> 추가 피해 (푸른 칼날 발동, 치명타 미적용)</span></li>
+              <li><span class="down">W — 구름 위로 : 이번 턴 다른 기본 공격의 +0.25×AD 삭제</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card adj">
+          <img src="assets/heroes/nova.png" alt="Nova">
+          <div class="hero-card-name">노바</div>
+          <div class="tooltip">
+            <div class="tooltip-name">노바 — 서포터</div>
+            <ul>
+              <li><span class="up">R — 일식 : 골드 구역을 <strong>더 이상 비활성화하지 않음</strong> (회복만 차단, 구역 안 적의 마법 피해 +30 %는 유지)</span></li>
+              <li><span class="down">패시브 — 포탈 : 일방통행, <strong>파랑 → 빨강</strong>만 가능</span></li>
+              <li><span class="down">패시브 — 빨간 포탈 : 범위 <strong>5 → 3</strong>칸</span></li>
+              <li><span class="down">체력 : <strong>2100 → 1900</strong></span></li>
+              <li><span class="up">마나 : <strong>220 → 280</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> 버그 수정</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">노바의 별의 벽</div>
+          <ul>
+            <li>적의 돌진은 더 이상 별의 벽 위에 착지할 수 없습니다 : 페니노(Q, W), 벨나, 파에나, 마헤스, 칸 순간이동, 노얄라 늑대 배치 등.</li>
+            <li>적을 밀거나 끌어당기는 스킬(밀치기, 끌어당기기, 이지스 W, 샬라의 궁극기 문양…)로 적을 별의 벽 위에 놓을 수 없습니다.</li>
+            <li>직선으로 나아가는 스킬(어비스 W 포함)은 적의 별의 벽을 통과하지 않고 그 앞에서 멈춥니다. 노얄라의 늑대도 더 이상 통과하지 못합니다.</li>
+            <li>노바의 아군에게는 해당되지 않습니다.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">샬라</div>
+          <ul>
+            <li>패시브 : 문양 안을 걸을 때의 이동력 +1이 한 걸음마다가 아니라 <strong>문양마다 턴당 한 번</strong>만 주어집니다.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> 인터페이스</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">구매 취소</div>
+          <ul>
+            <li>새 버튼 <strong>« ↶ 구매 취소 »</strong> (또는 <strong>Ctrl+Z</strong>) : 골드, 재료로 쓴 아이템, 구매 전 능력치를 되돌립니다. 여러 구매를 최근 것부터 차례로 취소할 수 있습니다.</li>
+            <li>구매 후 아무 행동(이동, 공격, 스킬, 판매…)도 하지 않았을 때, 그리고 이번 턴에만 가능합니다.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">가독성</div>
+          <ul>
+            <li>꽥샷 스택이 이제 다른 효과(둔화, 속박, 도트…)와 함께 표시됩니다 : 🦆 ×N, 8 이상 주황, 16 이상 빨간색 깜빡임.</li>
+            <li>침묵 상태의 영웅은 스킬에 🔇 아이콘이 표시되고 클릭할 수 없습니다.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /patch-main -->
+
+</div><!-- /patch-body ko -->
+</div><!-- /patch-163 -->
+
+<!-- ══════════════════════════════════════════════════════ -->
 <!-- PATCH ALPHA 1.6.2 — mises à jour fichier par fichier   -->
 <!-- ══════════════════════════════════════════════════════ -->
-<div id="patch-162" class="patch-section active">
+<div id="patch-162" class="patch-section">
 <div class="patch-body" data-lang="fr">
 
   <div class="patch-main">

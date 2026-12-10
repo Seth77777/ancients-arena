@@ -61,6 +61,16 @@ class InputHandler {
     // Boutique — open
     document.getElementById('btn-shop').addEventListener('click', () => this._openShop());
 
+    // Annuler le dernier achat (1.6.3) : bouton ou Ctrl+Z, tant qu'aucune action n'a suivi l'achat
+    document.getElementById('btn-undo-buy').addEventListener('click', () => this._undoBuy());
+    document.addEventListener('keydown', e => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
+      if (/^(input|textarea|select)$/i.test(e.target?.tagName || '')) return;
+      if (this.game.phase !== 'playing' || !this.game.canUndoBuy()) return;
+      e.preventDefault();
+      this._undoBuy();
+    });
+
     // Boutique — close
     document.getElementById('shop-close-btn').addEventListener('click', () => this._closeShop());
 
@@ -683,6 +693,23 @@ class InputHandler {
     this.renderer._refreshShopHero();
     this.renderer._refreshShopGrid(this.renderer._shopCurrentTier);
     this.renderer._clearShopDetail();
+  }
+
+  _undoBuy() {
+    const online = window.OnlineMode?.active;
+    if (online && !this._isMyTurn()) return;
+    if (online && !window.OnlineMode.isHost) {
+      window.OnlineMode.sendGuestAction({ type: 'undoBuy' });
+      return;
+    }
+    if (!this.game.undoBuy()) return;
+    this._onlineSync();
+    this.renderer.render();
+    this.renderer.updateUI();
+    if (document.getElementById('shop-overlay')?.style.display === 'flex') {
+      this.renderer._refreshShopHero();
+      this.renderer._refreshShopGrid(this.renderer._shopCurrentCategory);
+    }
   }
 
   _shopSell(itemId) {

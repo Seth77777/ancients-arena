@@ -1232,6 +1232,8 @@ body {
 .action-btn.end-turn { border-color: #e74c3c; color: #e74c3c; }
 .action-btn.end-turn:hover { background: #2a1c1c; }
 .action-btn.forfeit-btn { border-color: #6e4040; color: #8b6060; font-size: 0.8rem; }
+.action-btn.undo-buy-btn { border-color: #b08a2e; color: #f0c040; }
+.action-btn.undo-buy-btn:hover { background: #2a2414; border-color: #f0c040; }
 .action-btn.forfeit-btn:hover { background: #2a1c1c; color: #e74c3c; border-color: #e74c3c; }
 
 .spell-btn {
@@ -3328,6 +3330,10 @@ body {
 .hli-badge--shield       { --bc: 90,169,236; }
 .hli-badge--magic-shield { --bc: 180,110,255; }
 .hli-badge--cd           { --bc: 149,165,166; }
+/* Charges de Quackshot (1.6.3) : jaune, plus marqué dès 8 (ralentit) et 16 (immobilise) */
+.hli-badge--quack        { --bc: 255,215,0; }
+.hli-badge--quack.quack-8  { --bc: 255,160,0; }
+.hli-badge--quack.quack-16 { --bc: 255,90,0; animation: hli-cc 1.6s ease-in-out infinite; }
 .hli-badge-ico { font-size: 0.66rem; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.7)); }
 .hli-badge-n {
   font-size: 0.6rem; font-weight: bold; line-height: 1;
@@ -3667,6 +3673,12 @@ body {
   background: rgba(0,0,0,0.75);
   line-height: 1.35;
   filter: none;
+}
+/* Muet (1.6.3) : logo 🔇 au centre du sort, bouton désactivé */
+.spell-btn.spell-muted { border-color: #c0392b !important; }
+.spell-btn .spell-mute-icon {
+  position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;
+  font-size: 1.35rem; text-shadow: 0 1px 4px #000; pointer-events: none;
 }
 
 /* Compteurs (actions, PM) */

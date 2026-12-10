@@ -160,7 +160,8 @@ export const MR_PEN_FLAT = Object.freeze({ sorcerer_boots: 4.5, furie_magique: 1
 export const BLUE_BLADE_FAMILY = new Set(['blue_blade', 'faux_bleue_du_mal', 'marteau_divin', 'holy_trinity', 'gantelet_refroidissant']);
 
 // Nova (2026-12-07) — portails, mur, ultime (voir la section « Nova » de GameState)
-export const NOVA_PORTAL_RANGE      = 5;    // portail rouge (dégâts/soin) et +PM du bleu : losange ≤ 5 cases
+export const NOVA_PORTAL_RANGE      = 5;    // +PM du portail bleu aux alliés : losange ≤ 5 cases
+export const NOVA_RED_RANGE         = 3;    // portail rouge (dégâts/soin) : losange ≤ 3 cases (1.6.3, avant 5)
 export const NOVA_BLUE_SLOW_RANGE   = 3;    // ralentissement du portail bleu : losange ≤ 3 cases (choix laissé à Claude)
 export const NOVA_PORTAL_BASE       = 80;   // portail rouge : 80 + 0,6 AP (base ajoutée en 1.6.0 : Nova commence à 0 AP)
 export const NOVA_PORTAL_AP_RATIO   = 0.6;  // dégâts magiques / soin du portail rouge
@@ -312,6 +313,7 @@ export class GameState {
     this.autoAttacksAllowed = 1;
     this.spellsUsed        = {};
     this.canBuy         = true;
+    this._buyUndo       = [];   // achats annulables du tour (undoBuy)
 
     // Timer
     this.timeLeft      = TURN_TIME;
@@ -622,6 +624,7 @@ export class GameState {
     if (hero.passive !== 'velna_passive') hero.velnaLumiereActive = false;
     if ((hero._echoCooldown || 0) > 0) hero._echoCooldown--;
     this.canBuy             = true;
+    this._buyUndo           = [];
     this.actionMode         = null;
     this.selectedSpell      = null;
     this.selectedWolf       = null;
@@ -759,7 +762,7 @@ export class GameState {
             const dir = directions[Math.floor(this.rng.next() * directions.length)];
             const nx = hero.position.x + dir.dx;
             const ny = hero.position.y + dir.dy;
-            if (!isWall(nx, ny) && !this.getHeroAt(nx, ny)) {
+            if (!this._wallFor(nx, ny, hero) && !this.getHeroAt(nx, ny)) {
               hero.position = { x: nx, y: ny };
               this.addLog(`${hero.name} — L'amour fou : déplacé aléatoirement à (${nx}, ${ny})`);
               moved = true;
@@ -1071,8 +1074,7 @@ export class GameState {
     } else if (hero) {
       hero.zoneAtEndOfTurn = null;
     }
-    // Nova R (Éclipse) : zone à gold de la lane désactivée → aucun or pour ce tour
-    if (hero && hero.zoneAtEndOfTurn && this._novaLaneDisabled(hero.zoneAtEndOfTurn.id)) hero.zoneAtEndOfTurn = null;
+    // Nova R (Éclipse) : depuis 1.6.3, la zone à gold n'est plus désactivée (seulement le soin, plus bas)
 
     // Zone de soin (1.4.0, efficacité décroissante 1.5.0) — si le héros finit son tour dans une zone de soin de SON équipe :
     // 30 % des HP manquants au tour global 1, −1 point par tour global, jusqu'à 0 % (healZonePct).
@@ -1589,6 +1591,14 @@ export class GameState {
     const cost = this.getBuyCost(hero, itemId);
     if (hero.gold < cost) { this.addLog('Pas assez d\'or !'); return false; }
 
+    // Annulation (1.6.3) : état du héros juste avant l'achat (valeurs simples + inventaire)
+    const _undo = {
+      hero, itemId, cost,
+      snap: Object.fromEntries(Object.entries(hero).filter(([, v]) => v === null || typeof v !== 'object')),
+      items: [...hero.items],
+      movementLeft: this.movementLeft, autoAttacksAllowed: this.autoAttacksAllowed, actionsUsed: this.actionsUsed,
+    };
+
     // Consommer récursivement tous les composants (y compris les sous-composants d'items intermédiaires manquants)
     this._consumeComponents(hero, item.recipe);
 
@@ -1618,7 +1628,37 @@ export class GameState {
     this.addLog(`${hero.name} ${verb} ${item.name} (−${cost}g) → reste ${hero.gold}g`);
     this._recalcEnchanteurAura();
     if (itemId === 'bouclier_protecteur_divin') this._recalcBPDShield();
+    _undo.actionsAfter = this.actionsUsed;
+    (this._buyUndo ||= []).push(_undo);
     if (this.ui) this.ui.closeShop();
+    return true;
+  }
+
+  // ── Annuler un achat (1.6.3) ──────────────────────────────
+  // Possible tant que le héros n'a rien fait d'autre depuis : ni déplacement, attaque, sort
+  // (compteur d'actions inchangé, boutique encore ouverte), ni vente, ni loup (pile vidée).
+  // Plusieurs achats du tour s'annulent un par un, du plus récent au plus ancien.
+  canUndoBuy() {
+    const u = this._buyUndo?.[this._buyUndo.length - 1];
+    if (!u) return !!this._remoteCanUndoBuy;   // invité en ligne : valeur envoyée par l'hôte
+    return this.phase === 'playing' && this.canBuy && u.hero === this.currentHero && u.actionsAfter === this.actionsUsed;
+  }
+
+  undoBuy() {
+    if (!this._buyUndo?.length || !this.canUndoBuy()) { this.addLog('Rien à annuler !'); return false; }
+    const u = this._buyUndo.pop();
+    const hero = u.hero;
+    // valeurs simples remises comme avant l'achat (or, stats, PV, mana, compteurs d'objets…)
+    for (const [k, v] of Object.entries(hero)) if ((v === null || typeof v !== 'object') && !(k in u.snap)) delete hero[k];
+    Object.assign(hero, u.snap);
+    hero.items = u.items;
+    this.movementLeft = u.movementLeft;
+    this.autoAttacksAllowed = u.autoAttacksAllowed;
+    this.actionsUsed = u.actionsUsed;
+    if (!hero.items.includes(u.itemId)) this.stats?.unrecordItemBought?.(hero.id, u.itemId);
+    this._recalcEnchanteurAura();
+    if (u.itemId === 'bouclier_protecteur_divin') this._recalcBPDShield();
+    this.addLog(`${hero.name} annule l'achat de ${EQUIPMENT[u.itemId].name} (+${u.cost}g) → ${hero.gold}g`);
     return true;
   }
 
@@ -1628,6 +1668,7 @@ export class GameState {
     if (!item) return false;
     const idx = hero.items.indexOf(itemId);
     if (idx === -1) return false;
+    this._buyUndo = [];   // une vente empêche d'annuler les achats précédents
     // Retirer les bonus dynamiques avant de vendre
     if (itemId === 'coeur_du_monde' && hero._coeurMondeStacks > 0) {
       hero.ap            -= hero._coeurMondeStacks * 10;
@@ -1684,7 +1725,7 @@ export class GameState {
         const dir = directions[Math.floor(this.rng.next() * directions.length)];
         const nx = hero.position.x + dir.dx;
         const ny = hero.position.y + dir.dy;
-        if (!isWall(nx, ny) && !this.getHeroAt(nx, ny)) {
+        if (!this._wallFor(nx, ny, hero) && !this.getHeroAt(nx, ny)) {
           hero.position = { x: nx, y: ny };
           this.movementLeft = Math.max(0, this.movementLeft - 1);
           this.actionsUsed++;
@@ -2216,10 +2257,6 @@ export class GameState {
     }
     const _tdRaw = attacker.items.includes('tueur_de_dieux') ? Math.floor(rawBase2 * 0.30) : 0;
     let dmg = this._reduceDmg(_tdRaw > 0 ? Math.floor(rawBase2 * 0.70) : rawBase2, 'physical', targetHero, armorPen2, 0, armorPenPct2);
-    // Cupidon W — Dans les nuages : +0,25×AD sur les attaques de base de ce tour (ne critique pas)
-    if (!beam && attacker.cupidonWBoostTurn) {
-      dmg += this._reduceDmg(Math.floor(attacker.ad * 0.25), 'physical', targetHero, armorPen2, 0, armorPenPct2);
-    }
     let empMagicalDmg2 = 0;
     let _hornetWMarked = false;
     if (wasEmpowered) {
@@ -2635,6 +2672,14 @@ export class GameState {
     return false;
   }
 
+  // Case infranchissable pour `who` (héros, loup… : tout objet avec playerIdx) : hors carte, vrai
+  // mur, ou Mur Astral d'un Nova adverse. Sert aux sorts qui déplacent, font atterrir, ou
+  // avancent en ligne jusqu'au premier mur. Sans `who` : vrais murs seulement.
+  _wallFor(x, y, who) {
+    if (x < 0 || x >= MAP_SIZE || y < 0 || y >= MAP_SIZE || isWall(x, y)) return true;
+    return !!who && this._novaWallBlocks(x, y, who.playerIdx);
+  }
+
   // Recherche de chemin : les Murs Astraux ennemis de `hero` deviennent infranchissables
   _markNovaWalls(hero) {
     if (!hero) return;
@@ -2670,13 +2715,13 @@ export class GameState {
     return null;
   }
 
-  // Un héros (allié comme ennemi) qui arrive sur un portail est transporté sur l'autre, s'il est
-  // libre. Pas d'enchaînement : l'arrivée sur l'autre portail ne renvoie pas au premier.
+  // Un héros (allié comme ennemi) qui arrive sur le portail BLEU est transporté sur le rouge, s'il
+  // est libre. Sens unique depuis 1.6.3 : arriver sur le rouge ne fait rien.
   _novaCheckPortal(hero) {
     if (this._novaTeleporting) return;
     const at = this._novaPortalAt(hero.position.x, hero.position.y);
-    if (!at) return;
-    const dest = at.nova.novaPortals[at.color === 'red' ? 'blue' : 'red'];
+    if (!at || at.color !== 'blue') return;
+    const dest = at.nova.novaPortals.red;
     const occupant = this.getHeroAt(dest.x, dest.y);
     if (occupant) { this.addLog(`${hero.name} — portail de ${at.nova.name} : sortie occupée`); return; }
     hero.position = { x: dest.x, y: dest.y };
@@ -2693,7 +2738,7 @@ export class GameState {
     }
   }
 
-  // Début du tour de chaque héros : portail rouge (≤ 5 cases) → 80 + 0,6 AP de Nova en dégâts magiques
+  // Début du tour de chaque héros : portail rouge (≤ 3 cases) → 80 + 0,6 AP de Nova en dégâts magiques
   // à un ennemi / en soin à un allié ; portail bleu → −2 PM à un ennemi à ≤ 3 cases, +2 PM à un
   // allié à ≤ 5 cases, pour ce tour.
   _novaPortalTurnStart(hero) {
@@ -2702,7 +2747,7 @@ export class GameState {
       const P = n.novaPortals;
       if (!P || !hero.isAlive) continue;
       const ally = n.playerIdx === hero.playerIdx;
-      if (this._manhattan(hero.position, P.red) <= NOVA_PORTAL_RANGE) {
+      if (this._manhattan(hero.position, P.red) <= NOVA_RED_RANGE) {
         const amount = Math.floor(NOVA_PORTAL_BASE + this._effectiveAP(n) * NOVA_PORTAL_AP_RATIO);
         if (ally) {
           const healFactor = hero.hemorrhageTurns > 0 ? 0.5 : 1;
@@ -3068,8 +3113,7 @@ export class GameState {
               }
             }
             const validCells = adjacentCells.filter(cell =>
-              cell.x >= 0 && cell.x < MAP_SIZE && cell.y >= 0 && cell.y < MAP_SIZE &&
-              !isWall(cell.x, cell.y) &&
+              !this._wallFor(cell.x, cell.y, caster) &&
               !allHeroPositions.has(`${cell.x},${cell.y}`)
             );
 
@@ -3092,8 +3136,7 @@ export class GameState {
           const pdy = Math.sign(caster.position.y - enemy.position.y);
           for (let step = 0; step < spell.pullCells; step++) {
             const nx = enemy.position.x + pdx, ny = enemy.position.y + pdy;
-            if (nx < 0 || nx >= MAP_SIZE || ny < 0 || ny >= MAP_SIZE) break;
-            if (isWall(nx, ny) || this.getHeroAt(nx, ny)) break;
+            if (this._wallFor(nx, ny, enemy) || this.getHeroAt(nx, ny)) break;
             enemy.position = { x: nx, y: ny };
           }
           this.addLog(`${enemy.name} attiré de ${spell.pullCells} case(s) vers ${caster.name}`);
@@ -3278,8 +3321,7 @@ export class GameState {
         let _px = pushEnemy.position.x, _py = pushEnemy.position.y;
         for (let step = 1; step <= 3; step++) {
           const nx2 = _px + pdx, ny2 = _py + pdy;
-          if (nx2 < 0 || nx2 >= MAP_SIZE || ny2 < 0 || ny2 >= MAP_SIZE) break;
-          if (isWall(nx2, ny2) || this.getHeroAt(nx2, ny2)) break;
+          if (this._wallFor(nx2, ny2, pushEnemy) || this.getHeroAt(nx2, ny2)) break;
           _px = nx2; _py = ny2;
         }
         pushEnemy.position = { x: _px, y: _py };
@@ -3459,7 +3501,7 @@ export class GameState {
           this.addLog('Destination invalide (en ligne droite uniquement) !'); success = false; break;
         }
         if (this.getHeroAt(x, y)) { this.addLog('Case occupée !'); success = false; break; }
-        if (isWall(x, y)) { this.addLog('Destination invalide (mur) !'); success = false; break; }
+        if (this._wallFor(x, y, caster)) { this.addLog('Destination invalide (mur) !'); success = false; break; }
         // Sort « à travers un mur seulement » (throughWallOnly) — Vérifier qu'il y a un mur sur le chemin
         if (spell.throughWallOnly) {
           let hasWallOnPath = false;
@@ -3469,7 +3511,7 @@ export class GameState {
           for (let step = 1; step < stepCount; step++) {
             const checkX = caster.position.x + stepDx * step;
             const checkY = caster.position.y + stepDy * step;
-            if (isWall(checkX, checkY)) {
+            if (this._wallFor(checkX, checkY, caster)) {
               hasWallOnPath = true;
               break;
             }
@@ -3477,11 +3519,12 @@ export class GameState {
           if (!hasWallOnPath) { this.addLog('Pas de mur sur le chemin !'); success = false; break; }
         }
         caster.position = { x, y };
-        // Cupidon W — Dans les nuages : prochaine attaque renforcée (Lame Bleue) + AA +0,25×AD ce tour
+        // Cupidon W — Dans les nuages (1.6.3) : la prochaine attaque de base est renforcée (Lame
+        // Bleue) et inflige +0,75×AD dégâts physiques (bonus hors critique). Remplace l'ancien
+        // +0,25×AD sur toutes les attaques du tour.
         if (spell.cupidonW) {
-          caster.empoweredAttack = { damageType: 'physical', baseDamage: 0, adRatio: 0, apRatio: 0 };
-          caster.cupidonWBoostTurn = true;
-          this.addLog(`${caster.name} → ${spell.name} : prochaine attaque renforcée, attaques de base +${Math.floor(caster.ad * 0.25)} ce tour`);
+          caster.empoweredAttack = { damageType: 'physical', baseDamage: 0, adRatio: 0.75, apRatio: 0 };
+          this.addLog(`${caster.name} → ${spell.name} : prochaine attaque renforcée (+${Math.floor(caster.ad * 0.75)})`);
         }
         // Bonus next attack (Layia Petit Bond)
         if (spell.bonusNextAttackAP) {
@@ -3518,6 +3561,12 @@ export class GameState {
           this.addLog('Nuisance noire : destination en ligne droite uniquement !'); success = false; break;
         }
         if (this.getHeroAt(wx, wy)) { this.addLog('Case occupée !'); success = false; break; }
+        // pas à travers un mur (ni un Mur Astral adverse) : on avance case par case jusqu'à la destination
+        { let _awBlocked = false;
+          for (let k = 1; k <= Math.abs(wdx) + Math.abs(wdy); k++) {
+            if (this._wallFor(caster.position.x + Math.sign(wdx) * k, caster.position.y + Math.sign(wdy) * k, caster)) { _awBlocked = true; break; }
+          }
+          if (_awBlocked) { this.addLog('Chemin bloqué par un mur !'); success = false; break; } }
         caster.position = { x: wx, y: wy };
         this._checkBrownCollection(caster);
         this._checkTrap(caster);
@@ -3564,7 +3613,7 @@ export class GameState {
         if (this._manhattan(caster.position, { x: fwx, y: fwy }) !== 1) {
           this.addLog('Boost : case adjacente requise !'); success = false; break;
         }
-        if (isWall(fwx, fwy)) { this.addLog('Case invalide !'); success = false; break; }
+        if (this._wallFor(fwx, fwy, caster)) { this.addLog('Case invalide !'); success = false; break; }
         if (this.getHeroAt(fwx, fwy)) { this.addLog('Case occupée !'); success = false; break; }
         caster.position = { x: fwx, y: fwy };
         caster.faenaBonusPOTurn = (caster.faenaBonusPOTurn || 0) + 1;
@@ -3646,7 +3695,7 @@ export class GameState {
       }
       case 'cell': {
         const { x, y } = target;
-        if (isWall(x, y))         { this.addLog('Destination invalide !'); success = false; break; }
+        if (this._wallFor(x, y, caster)) { this.addLog('Destination invalide !'); success = false; break; }
         if (this.getHeroAt(x, y)) { this.addLog('Case occupée !');         success = false; break; }
         caster.position = { x, y };
         this.addLog(`${caster.name} → ${spell.name}`);
@@ -3710,7 +3759,7 @@ export class GameState {
             if (!e.isAlive || !e.position) continue;
             const nx = e.position.x + Math.sign(e.position.x - caster.position.x);
             const ny = e.position.y + Math.sign(e.position.y - caster.position.y);
-            if (nx < 0 || nx >= MAP_SIZE || ny < 0 || ny >= MAP_SIZE || isWall(nx, ny) || this.getHeroAt(nx, ny)) continue;
+            if (this._wallFor(nx, ny, e) || this.getHeroAt(nx, ny)) continue;
             e.position = { x: nx, y: ny };
             this.addLog(`${e.name} repoussé vers (${nx},${ny})`);
             this._checkTrap(e);
@@ -3979,8 +4028,12 @@ export class GameState {
         }
         const vqstep = Math.abs(vqdx) + Math.abs(vqdy);
         if (vqstep < 1 || vqstep > 2) { this.addLog('Portée 1–2 cases !'); success = false; break; }
-        if (isWall(vqx, vqy) || this.getHeroAt(vqx, vqy)) { this.addLog('Case bloquée !'); success = false; break; }
+        if (this._wallFor(vqx, vqy, caster) || this.getHeroAt(vqx, vqy)) { this.addLog('Case bloquée !'); success = false; break; }
         const udx = Math.sign(vqdx), udy = Math.sign(vqdy);
+        if (vqstep === 2 && (this._wallFor(caster.position.x + udx, caster.position.y + udy, caster)
+            || this.getHeroAt(caster.position.x + udx, caster.position.y + udy))) {
+          this.addLog('Case bloquée !'); success = false; break;
+        }
         caster.position = { x: vqx, y: vqy };
         this._checkTrap(caster);
         this._feninoRCheckAdjacent(caster);
@@ -4149,7 +4202,7 @@ export class GameState {
         const ddx = Math.sign(rdx), ddy = Math.sign(rdy);
         const bx = enemy.position.x + ddx, by = enemy.position.y + ddy;
         let dest;
-        if (bx >= 0 && bx < MAP_SIZE && by >= 0 && by < MAP_SIZE && !isWall(bx, by) && !this.getHeroAt(bx, by)) {
+        if (!this._wallFor(bx, by, caster) && !this.getHeroAt(bx, by)) {
           dest = { x: bx, y: by };
         } else {
           const freeAdj = this._getAdjacentFreeCells(enemy.position, caster);
@@ -4309,7 +4362,7 @@ export class GameState {
               const mdx = Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx) : 0;
               const mdy = mdx === 0 ? Math.sign(dy) : 0;
               const nx = e.position.x + mdx, ny = e.position.y + mdy;
-              if (nx < 0 || nx >= MAP_SIZE || ny < 0 || ny >= MAP_SIZE || isWall(nx, ny) || this.getHeroAt(nx, ny)) break;
+              if (this._wallFor(nx, ny, e) || this.getHeroAt(nx, ny)) break;
               e.position = { x: nx, y: ny };
               if (_ultInGlyph(e)) {
                 this.addLog(`${e.name} — Glyphe Ultime : attiré en (${nx},${ny})`);
@@ -4350,7 +4403,7 @@ export class GameState {
             pushDir = dirs[Math.floor(this.rng.next() * 4)];
           }
           const nx = enemy.position.x + pushDir.dx, ny = enemy.position.y + pushDir.dy;
-          if (nx >= 0 && nx < MAP_SIZE && ny >= 0 && ny < MAP_SIZE && !isWall(nx, ny) && !this.getHeroAt(nx, ny)) {
+          if (!this._wallFor(nx, ny, enemy) && !this.getHeroAt(nx, ny)) {
             enemy.position = { x: nx, y: ny };
             this.addLog(`${enemy.name} repoussé vers (${nx},${ny})`);
             this._checkTrap(enemy);
@@ -4362,7 +4415,7 @@ export class GameState {
       }
       case 'noyala_q': {
         const { x: qx, y: qy } = target;
-        if (isWall(qx, qy)) { this.addLog('Case invalide !'); success = false; break; }
+        if (this._wallFor(qx, qy, caster)) { this.addLog('Case invalide !'); success = false; break; }
         if (this.getHeroAt(qx, qy)) { this.addLog('Case occupée !'); success = false; break; }
         if (this.noyalaWolves.some(w => w.x === qx && w.y === qy)) { this.addLog('Un loup est déjà là !'); success = false; break; }
         // Patch 1.4.0 : nombre de loups limité (par Noyala)
@@ -4425,8 +4478,7 @@ export class GameState {
         let swPx = swEnemy.position.x, swPy = swEnemy.position.y;
         for (let step = 1; step <= 4; step++) {
           const nx = swPx + swPushDx, ny = swPy + swPushDy;
-          if (nx < 0 || nx >= MAP_SIZE || ny < 0 || ny >= MAP_SIZE) break;
-          if (isWall(nx, ny) || this.getHeroAt(nx, ny)) break;
+          if (this._wallFor(nx, ny, swEnemy) || this.getHeroAt(nx, ny)) break;
           swPx = nx; swPy = ny;
         }
         swEnemy.position = { x: swPx, y: swPy };
@@ -4447,7 +4499,7 @@ export class GameState {
           this.addLog('Tranchée du Nil : case adjacente orthogonale requise !'); success = false; break;
         }
         const mqOccupant = this.getHeroAt(mqx, mqy);
-        if (isWall(mqx, mqy) || (mqOccupant && mqOccupant !== caster)) {
+        if (this._wallFor(mqx, mqy, caster) || (mqOccupant && mqOccupant !== caster)) {
           this.addLog('Case bloquée !'); success = false; break;
         }
         caster.position = { x: mqx, y: mqy };
@@ -4748,8 +4800,7 @@ export class GameState {
         dirs.forEach(({dx, dy}) => {
           for (let step = 1; step <= 2; step++) {
             const x = hero.position.x + dx * step, y = hero.position.y + dy * step;
-            if (x < 0 || x >= MAP_SIZE || y < 0 || y >= MAP_SIZE) break;
-            if (isWall(x, y) || this.getHeroAt(x, y)) break;
+            if (this._wallFor(x, y, hero) || this.getHeroAt(x, y)) break;
             cells.push({ x, y });
           }
         });
@@ -4801,14 +4852,14 @@ export class GameState {
           for (let step = 1; step <= spell.range; step++) {
             const x = hero.position.x + dx * step, y = hero.position.y + dy * step;
             if (x < 0 || x >= MAP_SIZE || y < 0 || y >= MAP_SIZE) break;
-            if (!this.getHeroAt(x, y) && !isWall(x, y)) {
+            if (!this.getHeroAt(x, y) && !this._wallFor(x, y, hero)) {
               // throughWallOnly — Vérifier qu'il y a un mur sur le chemin
               if (spell.throughWallOnly) {
                 let hasWallOnPath = false;
                 for (let s = 1; s < step; s++) {
                   const checkX = hero.position.x + dx * s;
                   const checkY = hero.position.y + dy * s;
-                  if (isWall(checkX, checkY)) {
+                  if (this._wallFor(checkX, checkY, hero)) {
                     hasWallOnPath = true;
                     break;
                   }
@@ -4942,8 +4993,7 @@ export class GameState {
         dirs.forEach(({dx, dy}) => {
           for (let step = 1; step <= effRange; step++) {
             const x = hero.position.x + dx * step, y = hero.position.y + dy * step;
-            if (x < 0 || x >= MAP_SIZE || y < 0 || y >= MAP_SIZE) break;
-            if (isWall(x, y)) break;
+            if (this._wallFor(x, y, hero)) break;
             cells.push({ x, y });
           }
         });
@@ -5015,8 +5065,7 @@ export class GameState {
         _awDirs.forEach(({dx, dy}) => {
           for (let step = 1; step <= effRange; step++) {
             const cx = hero.position.x + dx * step, cy = hero.position.y + dy * step;
-            if (cx < 0 || cx >= MAP_SIZE || cy < 0 || cy >= MAP_SIZE) break;
-            if (isWall(cx, cy)) break;
+            if (this._wallFor(cx, cy, hero)) break;
             if (!this.getHeroAt(cx, cy)) _awCells.push({ x: cx, y: cy });
           }
         });
@@ -5054,8 +5103,7 @@ export class GameState {
         prDirs.forEach(({dx, dy}) => {
           for (let step = 1; step <= spell.range; step++) {
             const cx = hero.position.x + dx * step, cy = hero.position.y + dy * step;
-            if (cx < 0 || cx >= MAP_SIZE || cy < 0 || cy >= MAP_SIZE) break;
-            if (isWall(cx, cy)) break;
+            if (this._wallFor(cx, cy, hero)) break;
             prCells.push({ x: cx, y: cy });
           }
         });
@@ -5067,7 +5115,7 @@ export class GameState {
         const fwDirs = [{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}];
         fwDirs.forEach(({dx, dy}) => {
           const cx = hero.position.x + dx, cy = hero.position.y + dy;
-          if (cx >= 0 && cx < MAP_SIZE && cy >= 0 && cy < MAP_SIZE && !isWall(cx, cy) && !this.getHeroAt(cx, cy))
+          if (!this._wallFor(cx, cy, hero) && !this.getHeroAt(cx, cy))
             fwCells.push({ x: cx, y: cy });
         });
         return { heroes: [], heroesOutOfRange: [], cells: fwCells };
@@ -5082,8 +5130,7 @@ export class GameState {
           return { heroes: [], heroesOutOfRange: [], cells: [] };
         [{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}].forEach(({dx, dy}) => {
           const cx = hero.position.x + dx, cy = hero.position.y + dy;
-          if (cx >= 0 && cx < MAP_SIZE && cy >= 0 && cy < MAP_SIZE &&
-              !isWall(cx, cy) && !this.getHeroAt(cx, cy) &&
+          if (!this._wallFor(cx, cy, hero) && !this.getHeroAt(cx, cy) &&
               !this.noyalaWolves.some(w => w.x === cx && w.y === cy))
             nqCells.push({ x: cx, y: cy });
         });
@@ -5120,8 +5167,7 @@ export class GameState {
         const mqDirs = [{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}];
         mqDirs.forEach(({dx, dy}) => {
           const nx = hero.position.x + dx, ny = hero.position.y + dy;
-          if (nx < 0 || nx >= MAP_SIZE || ny < 0 || ny >= MAP_SIZE) return;
-          if (isWall(nx, ny) || this.getHeroAt(nx, ny)) return;
+          if (this._wallFor(nx, ny, hero) || this.getHeroAt(nx, ny)) return;
           mqTargetCells.push({ x: nx, y: ny });
         });
         return { heroes: [], heroesOutOfRange: [], cells: mqTargetCells };
@@ -5551,10 +5597,10 @@ export class GameState {
     if (attacker?.feninoDebuffActive) {
       damage = Math.floor(damage * 0.7);
     }
-    // Passif Cupidon : Amour fou — réduit les dégâts de 50% si on a attaqué le caster au tour dernier
+    // Passif Cupidon : Amour fou — réduit les dégâts de 35% (1.6.3, avant 25%) si on a attaqué le caster au tour dernier
     if (target.passive === 'cupidon_passive' && attacker && target.cupidonAttackedLastTurn.has(attacker.instanceId)) {
-      damage = Math.floor(damage * 0.75);
-      this.addLog(`${target.name} — Amour fou : dégâts réduits de 25%`);
+      damage = Math.floor(damage * 0.65);
+      this.addLog(`${target.name} — Amour fou : dégâts réduits de 35%`);
     }
     // Passif Decigeno : multiplicateur de dégâts
     if (attacker?.decigenoDmgPct) {
@@ -5756,9 +5802,9 @@ export class GameState {
     }
     if (damage > 0) target.tookDmgThisGlobalTurn = true;
     target.currentHP -= damage;
-    // Passif Points de rage (Sinys) : 35% des dégâts encaissés alimentent la rage (sans cap)
+    // Passif Points de rage (Sinys) : 55% (1.6.3, avant 35%) des dégâts encaissés alimentent la rage (sans cap)
     if (damage > 0 && target.passive === 'sinys_passive')
-      target.currentMana = (target.currentMana || 0) + Math.floor(damage * 0.35);
+      target.currentMana = (target.currentMana || 0) + Math.floor(damage * 0.55);
     // Passif Antimagie (Egnamita) : 35% des dégâts magiques infligés → bouclier antimagie
     if (dmgType === 'magical' && damage > 0 && attacker?.passive === 'egnamita_passive' && attacker?.playerIdx !== target?.playerIdx) {
       const _msGain = Math.floor(damage * 0.35);
@@ -6150,8 +6196,9 @@ export class GameState {
   }
 
   _wolfMove(wolf, tx, ty) {
+    this._buyUndo = [];   // une action de loup empêche d'annuler les achats précédents
     if (!wolf || wolf.pmLeft <= 0) { this.addLog('Plus de PM pour ce loup !'); return false; }
-    if (isWall(tx, ty)) { this.addLog('Case invalide !'); return false; }
+    if (this._wallFor(tx, ty, wolf)) { this.addLog('Case invalide !'); return false; }
     if (this.getHeroAt(tx, ty)) { this.addLog('Case occupée par un héros !'); return false; }
     if (this.noyalaWolves.some(w => w !== wolf && w.x === tx && w.y === ty)) {
       this.addLog('Case occupée par un autre loup !'); return false;
@@ -6248,14 +6295,14 @@ export class GameState {
         if (!dx && !dy) continue;
         const nx = pos.x + dx, ny = pos.y + dy;
         if (nx < 0 || nx >= MAP_SIZE || ny < 0 || ny >= MAP_SIZE) continue;
-        if (!ghost && isWall(nx, ny)) continue;
+        if (!ghost && this._wallFor(nx, ny, wolf)) continue;
         const key = `${nx},${ny}`;
         if (!ghost && heroBlocked.has(key)) continue;
         const moveCost = (dx !== 0 && dy !== 0) ? 2 : 1;
         const newCost = c + moveCost;
         if (newCost <= wolf.pmLeft && newCost < (cost.get(key) ?? Infinity)) {
           cost.set(key, newCost);
-          if (!isWall(nx, ny) && !this.getHeroAt(nx, ny) && !otherWolfBlocked.has(key)) {
+          if (!this._wallFor(nx, ny, wolf) && !this.getHeroAt(nx, ny) && !otherWolfBlocked.has(key)) {
             cells.push({ x: nx, y: ny });
           }
           pq.push({ c: newCost, pos: { x: nx, y: ny } });
@@ -6426,8 +6473,11 @@ export class GameState {
         continue;
       }
       if (!hero.position || !g.cells.some(c => c.x === hero.position.x && c.y === hero.position.y)) continue;
-      // Shallah passive: +1 PM quand il marche dans sa propre glyphe pendant son tour
-      if (hero === g.ownerHero && hero.passive === 'shallah_passive' && this.currentHero === hero) {
+      // Shallah passive: +1 PM quand il marche dans sa propre glyphe pendant son tour — une seule
+      // fois par glyphe et par tour (1.6.3 : avant, chaque pas dans la glyphe redonnait 1 PM)
+      if (hero === g.ownerHero && hero.passive === 'shallah_passive' && this.currentHero === hero
+          && g.shallahPmTurn !== this.globalTurn) {
+        g.shallahPmTurn = this.globalTurn;
         this.movementLeft++;
         this.addLog(`${hero.name} — Passif : +1 PM (glyphe)`);
       }
@@ -6536,13 +6586,14 @@ export class GameState {
     }
   }
 
-  _getAdjacentFreeCells(pos, exclude) {
+  // Cases libres autour de pos (pour faire atterrir `who`, par défaut le héros exclu = le lanceur) :
+  // ni mur, ni Mur Astral adverse de `who`, ni héros (sauf exclude)
+  _getAdjacentFreeCells(pos, exclude, who = exclude) {
     const cells = [];
     const dirs = [{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}];
     for (const {dx, dy} of dirs) {
       const nx = pos.x + dx, ny = pos.y + dy;
-      if (nx < 0 || nx >= MAP_SIZE || ny < 0 || ny >= MAP_SIZE) continue;
-      if (isWall(nx, ny)) continue;
+      if (this._wallFor(nx, ny, who)) continue;
       const occupant = this.getHeroAt(nx, ny);
       if (occupant && occupant !== exclude) continue;
       cells.push({ x: nx, y: ny });
@@ -6659,6 +6710,7 @@ export class GameState {
       autoAttacksAllowed: this.autoAttacksAllowed,
       spellsUsed:         this.spellsUsed,
       canBuy:             this.canBuy,
+      canUndoBuy:         this.canUndoBuy(),
       timeLeft:           this.timeLeft,
       timerPaused:        this.timerPaused,
     }, _setAwareReplacer);
@@ -6713,6 +6765,7 @@ export class GameState {
     this.autoAttacksAllowed = s.autoAttacksAllowed;
     this.spellsUsed         = s.spellsUsed;
     this.canBuy             = s.canBuy;
+    this._remoteCanUndoBuy  = !!s.canUndoBuy;
     this.timeLeft           = s.timeLeft;
     this.timerPaused        = s.timerPaused || false;
 

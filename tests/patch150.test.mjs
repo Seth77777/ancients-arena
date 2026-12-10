@@ -98,7 +98,7 @@ test('Hornet W : attaque de base renforcée (Lame Bleue), bonus et vol de PM sur
   assert.deepEqual([marked.pmGain, marked.foePm], [1, 2], 'vol de 1 PM');
 });
 
-test('Cupidon W : dash, attaque renforcée (Lame Bleue) et AA +0,25 AD sans critique ce tour', async () => {
+test('Cupidon W (1.6.3) : dash, prochaine AA renforcée (Lame Bleue) +0,75 AD sans critique, pas les suivantes', async () => {
   const { isWall, MAP_SIZE } = await import('../engine/index.js');
   // case libre – mur – case libre – case libre (pour l'ennemi), en ligne
   const g0 = newGame({ seed: 24, setup: { teams: BAL } });
@@ -127,14 +127,14 @@ test('Cupidon W : dash, attaque renforcée (Lame Bleue) et AA +0,25 AD sans crit
     return { first, second: hp1 - foe.currentHP, ad: cup.ad, baseAD: g._baseAD(cup) };
   };
   const plain = run({ castW: false }), boosted = run({ castW: true });
-  const bonus = Math.floor(plain.ad * 0.25);
-  assert.equal(boosted.first - plain.first, bonus, '1re AA : +0,25 AD');
-  assert.equal(boosted.second - plain.second, bonus, '2e AA du tour : +0,25 AD aussi');
+  const bonus = Math.floor(plain.ad * 0.75);
+  assert.equal(boosted.first - plain.first, bonus, '1re AA : +0,75 AD');
+  assert.equal(boosted.second, plain.second, '2e AA du tour : plus de bonus');
   const bladed = run({ castW: true, blade: true });
   assert.equal(bladed.first - boosted.first, Math.floor(1.5 * plain.baseAD), 'Lame Bleue sur la 1re AA');
   assert.equal(bladed.second, boosted.second, 'Lame Bleue une seule fois');
   const critPlain = run({ castW: false, crit: true }), critBoost = run({ castW: true, crit: true });
-  assert.equal(critBoost.second - critPlain.second, bonus, 'le bonus ne critique pas');
+  assert.equal(critBoost.first - critPlain.first, bonus, 'le bonus ne critique pas');
 });
 
 test('Cupidon W : dash sans mur sur le chemin autorisé, jamais dans un mur', async () => {

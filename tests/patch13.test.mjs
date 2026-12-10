@@ -68,12 +68,12 @@ test('Shallah — Glyphe de Douleur : dégâts par PM dépensé dans la glyphe, 
   const c = openCells(g, [...rowOffsets(-5, 5), ...diamondOffsets(0, 2)]);
   shallah.ap = 100;
   const spell = shallah.spells.find(s => s.id === 'shallah_q');
-  assert.equal(spell.baseDamage, 70);
-  assert.equal(spell.apRatio, 0.8);
+  assert.equal(spell.baseDamage, 40);   // 1.6.3 (avant 70 + 0,8 AP)
+  assert.equal(spell.apRatio, 0.7);
   g.glyphs.push({ type: 'pain', centerX: c.x, centerY: c.y, cells: g._diamondCells(c.x, c.y, 2),
     turnsLeft: 3, playerIdx: shallah.playerIdx, ownerHero: shallah,
     baseDamage: spell.baseDamage, apRatio: spell.apRatio, damageType: spell.damageType });
-  const perPM = g._reduceDmg(Math.floor(70 + 100 * 0.8), spell.damageType, foe);
+  const perPM = g._reduceDmg(Math.floor(40 + 100 * 0.7), spell.damageType, foe);
 
   const run = (from, to) => {
     foe.maxHP = foe.currentHP = 99999;

@@ -10,7 +10,7 @@ const PASSIVE_LABELS = {
   decigeno_passive: 'Predator Mode — Lorsque Decigeno utilise une action (attaque ou sort), il consomme tous ses PM restants et gagne +15% dégâts par PM consommé jusqu\'à la fin du tour.',
   voodoo_passive:   'Hémorragie — Chaque sort de Voodoo qui touche un ennemi lui inflige Hémorragie : réduit les soins reçus de 50% (vol de vie inclus) pendant 1 tour.',
   vadro_passive:    'Soif de Sang — Vadro possède 50% de vol de vie (cumule avec les items).',
-  shallah_passive:  'Architecte des Glyphes — Lorsque Shallah marche dans une glyphe qu\'il a posée, il gagne +1 PM pour ce tour.',
+  shallah_passive:  'Architecte des Glyphes — Lorsque Shallah marche dans une glyphe qu\'il a posée, il gagne +1 PM pour ce tour (une fois par glyphe et par tour).',
   layia_passive:    'Chasseresse — Les attaques de base touchent tous les ennemis à portée (commence à 1 PO ; héros à distance dès 2 PO). Gagne +1 PO toutes les 2 zones marron collectées.',
   chronos_passive:  'Maître du Temps — Chaque sort lancé rapporte 120 PO à Chronos.',
   shana_passive:    'Félin pour l\'autre — Quand Shana soigne un allié, elle se soigne aussi du même montant.',
@@ -27,17 +27,17 @@ const PASSIVE_LABELS = {
   grolith_passive:    'Pierre qui roule — Grolith gagne 70 points de bouclier au début de chaque tour. Ce bouclier n\'expire jamais.',
   noyala_passive:     'Chasse — Noyala gagne +1 PM au début de son tour si elle est adjacente à un mur. Ses loups récupèrent leurs PM à chaque début de son tour.',
   salena_passive:     'Lame Magique — Chaque attaque de base de Salena inflige 20 + 0,3×AP dégâts magiques supplémentaires à la cible.',
-  cupidon_passive:    'Amour fou — Si un adversaire contre qui vous avez envoyé une attaque de base au dernier tour vous attaque (sorts + AA), vous bloquez 25% des dégâts : vous n\'en recevez que 75% (applique débuffs).',
+  cupidon_passive:    'Amour fou — Si un adversaire contre qui vous avez envoyé une attaque de base au dernier tour vous attaque (sorts + AA), vous bloquez 35% des dégâts : vous n\'en recevez que 65% (applique débuffs).',
   quackshot_passive:  'Marque du Chasseur — Chaque attaque de base ajoute une charge à l\'ennemi (cumulable). Changer de cible retire les charges de l\'ennemi précédent.',
   hornet_passive:     'Suture — Si Hornet n\'utilise aucun PM pendant son tour, elle se soigne de 80 + 1×AD HP, retire son hémorragie et gagne +3 PM au prochain tour.',
   egnamita_passive:   'Antimagie — 35% des dégâts magiques qu\'Egnamita inflige sont convertis en bouclier antimagie permanent (absorbe uniquement les dégâts magiques).',
   velna_passive:      'Lumière filante — Lorsque Velna effectue un dash, son prochain sort inflige 10% de dégâts magiques supplémentaires.',
-  sinys_passive:      'Points de rage — Les sorts de Sinys ne coûtent pas de mana. 35% des dégâts encaissés sont stockés comme Rage (barre de mana). La Rage est dépensée et utilisée comme bonus par ses sorts. Sinys perd 10% de sa rage actuelle à chaque début de tour.',
+  sinys_passive:      'Points de rage — Les sorts de Sinys ne coûtent pas de mana. 55% des dégâts encaissés sont stockés comme Rage (barre de mana). La Rage est dépensée et utilisée comme bonus par ses sorts. Sinys perd 10% de sa rage actuelle à chaque début de tour.',
   maahes_passive:     'Lion divin — Si Maahes a un bouclier, ses sorts infligent 25% de dégâts supplémentaires.',
   sylvia_passive:     'Appel de la forêt — Au début de son tour, Sylvia plante 1 (ou plus) arbre(s) dans un rayon de 20 cases. Marcher sur un arbre le consomme : soigne 8% des HP max (50% si hémorragie) et confère un bonus de +0,4 AP dégâts magiques à sa prochaine attaque de base.',
   zaler_passive:      'Surcharge — Chaque fois que Laser Beam touche une cible, la recharge restante de Magnetic Zone baisse de 1 (une fois par lancer).',
   aegis_passive:      'Bouclier primordial — Aegis porte un bouclier tourné vers une direction : il est immunisé aux dégâts de tout ennemi placé dans le cône devant lui (1-3-5-7-9… cases de large, portée illimitée). C\'est la position de l\'ennemi qui compte, pas la case touchée par le sort. Pivot Fracassant change la direction.',
-  nova_passive:       'Portails — Deux portails apparaissent au hasard à 10 cases ou moins de Nova en début de partie ; tous les 2 tours, ils échangent leurs couleurs. Au début du tour de chaque héros : portail rouge (losange de 5 cases) → 80 + 0,6×AP dégâts magiques aux ennemis, soin du même montant aux alliés ; portail bleu → −2 PM aux ennemis à 3 cases ou moins, +2 PM aux alliés à 5 cases ou moins. Un héros (allié ou ennemi) qui arrive sur un portail est transporté sur l\'autre.'
+  nova_passive:       'Portails — Deux portails apparaissent au hasard à 10 cases ou moins de Nova en début de partie ; tous les 2 tours, ils échangent leurs couleurs. Au début du tour de chaque héros : portail rouge (losange de 3 cases) → 80 + 0,6×AP dégâts magiques aux ennemis, soin du même montant aux alliés ; portail bleu → −2 PM aux ennemis à 3 cases ou moins, +2 PM aux alliés à 5 cases ou moins. Un héros (allié ou ennemi) qui arrive sur le portail bleu est transporté sur le rouge (pas dans l\'autre sens).'
 };
 
 const TARGET_LABELS = {
@@ -1187,6 +1187,9 @@ window.addEventListener('DOMContentLoaded', () => {
         break;
       case 'sell':
         g.sellItem(action.itemId);
+        break;
+      case 'undoBuy':
+        if (g.currentHero?.playerIdx === 1) g.undoBuy();
         break;
       case 'wolf_move': {
         const wolf = (g.noyalaWolves || []).find(w => w.id === action.wolfId);

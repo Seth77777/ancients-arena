@@ -455,6 +455,30 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
     - Le Voyageur : goldPerTurn 50 → 30 ; alliés ≤ 6 cases +30g/tour, sans condition de zone.
     - Les Supports ne gagnent plus d'or en zone.
   - Interface : bouton Pause retiré ; héros root → 0 PM affiché, bouton Déplacement désactivé.
+- **Patch 1.6.3 (2026-12-10, liste de l'utilisateur ; tests `tests/patch163.test.mjs`)** :
+  - Murs Astraux de Nova : `_wallFor(x, y, who)` = hors carte / vrai mur / Mur Astral adverse de `who`
+    (tout objet avec playerIdx, loups compris). Utilisé pour les cases d'atterrissage (dashs,
+    `_getAdjacentFreeCells(pos, exclude, who)`, téléportations, loups), les héros déplacés de force
+    (poussées / attractions) et les sorts qui avancent en ligne (abyss_w vérifie chaque case). Les
+    cases de zone d'effet (AoE) restent sur `isWall` seul, exprès.
+  - Shallah : +1 PM une fois par glyphe et par tour (`glyph.shallahPmTurn`).
+  - Annuler un achat (bouton `#btn-undo-buy` / Ctrl+Z, action `UNDO_BUY`, hors `legalActions`) :
+    `buyItem` empile `_buyUndo` (valeurs simples du héros + items + PM/AA/actions) ; annulable tant que
+    `actionsUsed` n'a pas bougé, même héros, phase playing ; pile vidée par vente, déplacement de loup
+    et début de tour. En ligne : `serialize().canUndoBuy` → `_remoteCanUndoBuy` chez l'invité, action
+    invité `undoBuy`.
+  - UI : charges de Quackshot en pastille (🦆 ×N, `.hli-badge--quack`) ; sorts d'un héros muet
+    désactivés avec 🔇.
+  - Nova R « ne marche pas sur les sorts alliés » : vérifié, les 21 sorts magiques alliés sont bien
+    amplifiés ×1,3 ; seule limite : l'Éclipse cesse si Nova meurt (`_novaHeroes()` = Novas vivantes).
+    Rien changé, en attente du scénario de l'utilisateur.
+  - Équilibrage 1.6.3 (demandé par l'utilisateur) : Sinys rage 35 → 55 % des dégâts subis ; Layia
+    1600 PV ; Egnamita Q 60 + 0,55 AP, R 100 + 0,75 AP CD 11 ; Shallah Q 40 + 0,7 AP ; Cupidon
+    Amour fou 25 → 35 % bloqués, W = prochaine AA renforcée `empoweredAttack.adRatio 0,75` (bonus
+    hors critique, Lame Bleue ; plus de +0,25 AD sur les AA du tour, `cupidonWBoostTurn` inutilisé) ;
+    Nova 1900 PV / 280 mana, Éclipse ne coupe plus l'or (seulement le soin + amplification),
+    portails à sens unique bleu → rouge, portail rouge `NOVA_RED_RANGE` = 3 (le +2 PM allié du bleu
+    reste à 5). L'utilisateur a écrit « Passif ne désactive plus l'or » : c'est l'Éclipse (R).
 
 ## Correctifs de plantages (Phase 2, trouvés par l'arène — à confirmer par l'utilisateur)
 

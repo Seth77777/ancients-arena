@@ -401,7 +401,7 @@ HERO_TYPES['roam_3'] = {
   id: 'roam_3', name: 'Layia', role: 'ROAM', roleId: 'roam', roleOrder: 2,
   colorFill: '#5b2c6f', colorStroke: '#9b59b6',
   portrait: 'assets/heroes/layia.png', passive: 'layia_passive',
-  maxHP: 1320, maxMana: 240, hpRegen: 40, manaRegen: 25,
+  maxHP: 1600, maxMana: 240, hpRegen: 40, manaRegen: 25,
   ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 5, po: 1,
   spells: [
     {
@@ -536,9 +536,9 @@ HERO_TYPES['mage_3'] = {
   spells: [
     {
       id: 'shallah_q', name: 'Glyphe de Douleur',
-      description: 'Pose une glyphe (zone 1-3-5-3-1, dure 3 tours) n\'importe où à portée. Chaque PM qu\'un ennemi dépense pour se déplacer dans la glyphe lui inflige 70 + 0.8 AP dégâts magiques (cumulable). Être poussé ou dasher dans la glyphe compte pour 1 PM.',
+      description: 'Pose une glyphe (zone 1-3-5-3-1, dure 3 tours) n\'importe où à portée. Chaque PM qu\'un ennemi dépense pour se déplacer dans la glyphe lui inflige 40 + 0.7 AP dégâts magiques (cumulable). Être poussé ou dasher dans la glyphe compte pour 1 PM.',
       manaCost: 100, range: 5, cooldown: 3,
-      damageType: 'magical', baseDamage: 70, adRatio: 0, apRatio: 0.8,
+      damageType: 'magical', baseDamage: 40, adRatio: 0, apRatio: 0.7,
       targetType: 'place_glyph', glyphType: 'pain', glyphZoneSize: 2,
       zone: null, effects: []
     },
@@ -835,7 +835,7 @@ HERO_TYPES['dpt_4'] = {
     },
     {
       id: 'cupidon_w', name: 'Dans les nuages',
-      description: 'Dash de 2 cases en ligne droite (peut traverser un mur). La prochaine attaque de base est renforcée (déclenche Lame Bleue) et les attaques de base de ce tour infligent +0,25 AD dégâts physiques (ne critiquent pas).',
+      description: 'Dash de 2 cases en ligne droite (peut traverser un mur). La prochaine attaque de base est renforcée (déclenche Lame Bleue) et inflige +0,75 AD dégâts physiques (ne critique pas).',
       manaCost: 80, range: 2, cooldown: 4, cdMin: 1,
       damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
       targetType: 'stealth_dash', cupidonW: true, zone: null, effects: []
@@ -1104,9 +1104,9 @@ HERO_TYPES['mage_6'] = {
   spells: [
     {
       id: 'egnamita_q', name: 'Souillure',
-      description: 'Zone carrée 3×3 en ligne droite (portée 6). Inflige 60 + 0,4 AP dégâts magiques aux ennemis touchés.',
+      description: 'Zone carrée 3×3 en ligne droite (portée 6). Inflige 60 + 0,55 AP dégâts magiques aux ennemis touchés.',
       manaCost: 130, range: 6, cooldown: 4, cdMin: 1,
-      damageType: 'magical', baseDamage: 60, adRatio: 0, apRatio: 0.4,
+      damageType: 'magical', baseDamage: 60, adRatio: 0, apRatio: 0.55,
       targetType: 'zone', lineOnly: true, zone: { size: 1 }, effects: []
     },
     {
@@ -1118,9 +1118,9 @@ HERO_TYPES['mage_6'] = {
     },
     {
       id: 'egnamita_r', name: 'Activation Insensée',
-      description: 'Inflige 80 + 0,6 AP dégâts magiques à tous les ennemis affectés par un DOT et leur inflige Hémorragie.',
-      manaCost: 120, range: 0, cooldown: 9, cdMin: 1,
-      damageType: 'magical', baseDamage: 80, adRatio: 0, apRatio: 0.6,
+      description: 'Inflige 100 + 0,75 AP dégâts magiques à tous les ennemis affectés par un DOT et leur inflige Hémorragie.',
+      manaCost: 120, range: 0, cooldown: 11, cdMin: 1,
+      damageType: 'magical', baseDamage: 100, adRatio: 0, apRatio: 0.75,
       targetType: 'no_target', egnamitaR: true, zone: null, effects: []
     }
   ]
@@ -1310,7 +1310,7 @@ HERO_TYPES['support_7'] = {
   colorFill: '#9a6b0e', colorStroke: '#f39c12',
   portrait: 'assets/heroes/nova.png',
   passive: 'nova_passive',
-  maxHP: 2100, maxMana: 220, hpRegen: 30, manaRegen: 25,
+  maxHP: 1900, maxMana: 280, hpRegen: 30, manaRegen: 25,
   ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 4,
   spells: [
     {
@@ -1330,7 +1330,7 @@ HERO_TYPES['support_7'] = {
     },
     {
       id: 'nova_r', name: 'Éclipse',
-      description: 'Choisit une des 3 zones (Nord, Centre ou Sud, portée infinie) : pendant 3 tours, sa zone à gold et ses zones de soin sont désactivées, et les ennemis qui s\'y trouvent subissent 30 % de dégâts magiques supplémentaires.',
+      description: 'Choisit une des 3 zones (Nord, Centre ou Sud, portée infinie) : pendant 3 tours, ses zones de soin sont désactivées, et les ennemis qui s\'y trouvent subissent 30 % de dégâts magiques supplémentaires.',
       manaCost: 120, range: 0, cooldown: 14, cdMin: 1,
       damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
       targetType: 'nova_r', ignoresLoS: true, targetAll: true, zone: null, effects: []

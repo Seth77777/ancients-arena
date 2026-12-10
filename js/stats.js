@@ -91,6 +91,11 @@ const Stats = (() => {
       _cur.items[heroId].add(itemId);
     },
 
+    // Achat annulé (1.6.3)
+    unrecordItemBought(heroId, itemId) {
+      _cur.items[heroId]?.delete(itemId);
+    },
+
     addDamage(heroId, amount, dmgType) {
       if (!heroId || amount <= 0) return;
       if (!_cur.damage[heroId]) _cur.damage[heroId] = { phys: 0, mag: 0 };

@@ -1006,7 +1006,8 @@ class Renderer {
     const b = (cls, icon, label) => {
       const turns  = label.match(/\((\d+)t\)/);
       const amount = /^Bouclier/.test(label) ? label.match(/(\d+) HP/) : null;
-      const n = turns ? turns[1] : amount ? amount[1] : '';
+      const stacks = label.match(/×(\d+)/);   // charges (Quackshot)
+      const n = turns ? turns[1] : amount ? amount[1] : stacks ? stacks[1] : '';
       const cc = /^(Étourdi|Immobilisé|Muet)/.test(label) ? ' is-cc' : '';
       return `<span class="hli-badge hli-badge--${cls}${n ? ' has-n' : ''}${cc}" title="${label}"><span class="hli-badge-ico">${icon}</span>${n ? `<span class="hli-badge-n">${n}</span>` : ''}</span>`;
     };
@@ -1044,6 +1045,15 @@ class Renderer {
         const icon = _dotIcons[label] || '☠️';
         badges.push(b('debuff', icon, `${label} −${dmg}/tour (${turns}t)`));
       });
+    }
+    // Charges de Quackshot (1.6.3 : pastille en plus du rond jaune sur la carte) ; dès 8 charges son
+    // sort 1 ralentit, dès 16 il immobilise → pastille plus marquée
+    const _quack = (this.game?.players || []).flatMap(p => p.heroes)
+      .find(h => h.passive === 'quackshot_passive' && h.playerIdx !== hero.playerIdx);
+    const _qc = _quack?.quackshotCharges?.[hero.instanceId] || 0;
+    if (_qc > 0) {
+      badges.push(b(_qc >= 16 ? 'quack quack-16' : _qc >= 8 ? 'quack quack-8' : 'quack', '🦆',
+        `Charges de Quackshot ×${_qc} — Chasse à l'épuisement : −2 PM dès 8, immobilisé dès 16`));
     }
     const _seTypes = new Set((hero.statusEffects || []).map(e => e.type));
     if ((hero.hemorrhageTurns || 0) > 0 && !_seTypes.has('hemorrhage')) badges.push(b('debuff', '🩸', `Hémorragie soins −50% (${hero.hemorrhageTurns}t)`));
@@ -1090,6 +1100,8 @@ class Renderer {
 
     const _artReset = document.getElementById('current-hero-portrait');
     if (_artReset && (isOpponentTurn || !hero)) { _artReset.style.backgroundImage = ''; _artReset.style.backgroundColor = ''; }
+    // Annuler l'achat : masqué par défaut (tour adverse / pas de héros), réaffiché plus bas si possible
+    document.getElementById('btn-undo-buy')?.classList.add('hidden');
 
     if (isOpponentTurn) {
       nameEl.textContent = '—';
@@ -1163,6 +1175,8 @@ class Renderer {
 
     // Spells
     spellsEl.innerHTML = '';
+    // Muet : aucun sort lançable (même règle que le moteur) → logo 🔇 et boutons désactivés
+    const muted = !!hero.mutedThisTurn || (hero.statusEffects || []).some(e => e.type === 'mute');
     hero.spells.forEach(spell => {
       const btn      = document.createElement('button');
       const cd       = hero.cooldowns[spell.id];
@@ -1173,8 +1187,9 @@ class Renderer {
 
       btn.className = 'action-btn spell-btn';
       const _recallReactivation = spell.targetType === 'solo_recall' && hero.soloRecallActive;
-      btn.disabled  = !!spell.autoCast || used || (cd > 0 && !_recallReactivation) || (noMana && !_recallReactivation) || g.actionsUsed >= MAX_ACTIONS;
+      btn.disabled  = muted || !!spell.autoCast || used || (cd > 0 && !_recallReactivation) || (noMana && !_recallReactivation) || g.actionsUsed >= MAX_ACTIONS;
       if (spell.autoCast) btn.title = 'Se déclenche automatiquement';
+      if (muted) { btn.title = 'Muet — sorts bloqués'; btn.classList.add('spell-muted'); }
       btn.classList.toggle('active-mode', isActive);
       if (_recallReactivation) btn.classList.add('recall-ready');
       btn.dataset.spellId = spell.id;
@@ -1189,7 +1204,8 @@ class Renderer {
         btn.style.backgroundSize = 'cover';
         btn.style.backgroundPosition = 'center';
       }
-      btn.innerHTML = `<span class="spell-key">${key}</span>${overlay !== '' ? `<span class="spell-cd-overlay ${used ? 'spell-used' : _recallReactivation ? 'recall-active' : ''}">${overlay}</span>` : ''}`;
+      btn.innerHTML = `<span class="spell-key">${key}</span>${overlay !== '' ? `<span class="spell-cd-overlay ${used ? 'spell-used' : _recallReactivation ? 'recall-active' : ''}">${overlay}</span>` : ''}`
+        + (muted ? '<span class="spell-mute-icon">🔇</span>' : '');
 
       spellsEl.appendChild(btn);
     });
@@ -1199,6 +1215,9 @@ class Renderer {
       btnShop.disabled = !g.canBuy || g.actionsUsed >= MAX_ACTIONS;
       btnShop.title    = g.canBuy ? '' : 'Boutique verrouillée (action déjà effectuée)';
     }
+    // Annuler l'achat (1.6.3) : visible seulement si le dernier achat peut encore être annulé
+    const btnUndoBuy = document.getElementById('btn-undo-buy');
+    if (btnUndoBuy) btnUndoBuy.classList.toggle('hidden', !g.canUndoBuy?.());
   }
 
   // ============================================================

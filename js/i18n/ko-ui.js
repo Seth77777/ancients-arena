@@ -13,7 +13,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
 
   Object.assign(ko.exact, {
     // ── Menu principal ──
-    'ver. Alpha 1.6.2 · Patch du 8 Décembre 2026': 'ver. Alpha 1.6.2 · 2026년 12월 8일 패치',
+    'ver. Alpha 1.6.3 · Patch du 10 Décembre 2026': 'ver. Alpha 1.6.3 · 2026년 12월 10일 패치',
     '⚔ Draft (Local)': '⚔ 드래프트 (로컬)',
     '🌐 Jouer en ligne': '🌐 온라인 플레이',
     '📋 Infos Générales': '📋 게임 정보',
@@ -90,6 +90,8 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'ÉLIMINÉ': '처치됨',
     '⏳ Adversaire en train de jouer…': '⏳ 상대가 플레이 중…',
     'Boutique verrouillée (action déjà effectuée)': '상점 잠김 (이미 행동함)',
+    "↶ Annuler l'achat": '↶ 구매 취소',
+    'Annuler le dernier achat (Ctrl+Z)': '마지막 구매 취소 (Ctrl+Z)',
     'Réduction de cooldown': '쿨다운 감소',
     'Bouclier': '보호막',
     'Aucun item': '아이템 없음',
@@ -253,7 +255,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     "Predator Mode — Lorsque Decigeno utilise une action (attaque ou sort), il consomme tous ses PM restants et gagne +15% dégâts par PM consommé jusqu'à la fin du tour.": '프레데터 모드 — 데시제노가 행동(공격 또는 스킬)하면 남은 이동력을 모두 소모하고, 턴이 끝날 때까지 소모한 이동력 1당 피해량 +15%.',
     'Hémorragie — Chaque sort de Voodoo qui touche un ennemi lui inflige Hémorragie : réduit les soins reçus de 50% (vol de vie inclus) pendant 1 tour.': '출혈 — 부두의 스킬에 맞은 적은 출혈에 걸립니다 : 1턴 동안 받는 회복량 50% 감소(생명력 흡수 포함).',
     'Soif de Sang — Vadro possède 50% de vol de vie (cumule avec les items).': '피의 갈증 — 바드로는 생명력 흡수 50%를 가집니다(아이템과 중첩).',
-    "Architecte des Glyphes — Lorsque Shallah marche dans une glyphe qu'il a posée, il gagne +1 PM pour ce tour.": '문양 설계자 — 샬라가 자신이 설치한 문양 안으로 걸어 들어가면 이번 턴 이동력 +1.',
+    "Architecte des Glyphes — Lorsque Shallah marche dans une glyphe qu'il a posée, il gagne +1 PM pour ce tour (une fois par glyphe et par tour).": '문양 설계자 — 샬라가 자신이 설치한 문양 안으로 걸어 들어가면 이번 턴 이동력 +1 (문양마다 턴당 한 번).',
     'Chasseresse — Les attaques de base touchent tous les ennemis à portée (commence à 1 PO ; héros à distance dès 2 PO). Gagne +1 PO toutes les 2 zones marron collectées.': '사냥꾼 — 기본 공격이 사거리 내 모든 적을 맞힙니다(사거리 1에서 시작, 사거리 2부터 원거리 영웅). 전리품 칸 2개를 모을 때마다 사거리 +1.',
     'Maître du Temps — Chaque sort lancé rapporte 120 PO à Chronos.': '시간의 지배자 — 스킬을 사용할 때마다 크로노스가 120골드를 얻습니다.',
     "Félin pour l'autre — Quand Shana soigne un allié, elle se soigne aussi du même montant.": '고양이 같은 마음 — 샤나가 아군을 회복시키면 자신도 같은 양만큼 회복합니다.',
@@ -270,17 +272,17 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     "Pierre qui roule — Grolith gagne 70 points de bouclier au début de chaque tour. Ce bouclier n'expire jamais.": '구르는 돌 — 그롤리스는 매 턴 시작 시 보호막 70을 얻습니다. 이 보호막은 사라지지 않습니다.',
     'Chasse — Noyala gagne +1 PM au début de son tour si elle est adjacente à un mur. Ses loups récupèrent leurs PM à chaque début de son tour.': '사냥 — 턴 시작 시 벽에 인접해 있으면 노얄라의 이동력 +1. 노얄라의 턴이 시작될 때마다 늑대들의 이동력이 회복됩니다.',
     'Lame Magique — Chaque attaque de base de Salena inflige 20 + 0,3×AP dégâts magiques supplémentaires à la cible.': '마법 칼날 — 살레나의 기본 공격이 대상에게 20 + 0.3×AP 추가 마법 피해를 입힙니다.',
-    'Amour fou — Si un adversaire contre qui vous avez envoyé une attaque de base au dernier tour vous attaque (sorts + AA), vous bloquez 25% des dégâts : vous n\'en recevez que 75% (applique débuffs).': '미친 사랑 — 지난 턴에 내가 기본 공격한 적이 나를 공격하면(스킬 + 기본 공격) 피해의 25%를 막아 75%만 받습니다(약화 효과는 적용됨).',
+    'Amour fou — Si un adversaire contre qui vous avez envoyé une attaque de base au dernier tour vous attaque (sorts + AA), vous bloquez 35% des dégâts : vous n\'en recevez que 65% (applique débuffs).': '미친 사랑 — 지난 턴에 내가 기본 공격한 적이 나를 공격하면(스킬 + 기본 공격) 피해의 35%를 막아 65%만 받습니다(약화 효과는 적용됨).',
     "Marque du Chasseur — Chaque attaque de base ajoute une charge à l'ennemi (cumulable). Changer de cible retire les charges de l'ennemi précédent.": '사냥꾼의 표식 — 기본 공격마다 적에게 스택을 하나 쌓습니다(중첩 가능). 대상을 바꾸면 이전 적의 스택이 사라집니다.',
     "Suture — Si Hornet n'utilise aucun PM pendant son tour, elle se soigne de 80 + 1×AD HP, retire son hémorragie et gagne +3 PM au prochain tour.": '봉합 — 호넷이 턴 동안 이동력을 전혀 쓰지 않으면 80 + 1×AD HP를 회복하고, 출혈을 제거하며, 다음 턴 이동력 +3.',
     "Antimagie — 35% des dégâts magiques qu'Egnamita inflige sont convertis en bouclier antimagie permanent (absorbe uniquement les dégâts magiques).": '반마법 — 에그나미타가 입힌 마법 피해의 35%가 영구 반마법 보호막으로 전환됩니다(마법 피해만 흡수).',
     'Lumière filante — Lorsque Velna effectue un dash, son prochain sort inflige 10% de dégâts magiques supplémentaires.': '유성의 빛 — 벨나가 돌진하면 다음 스킬이 마법 피해를 10% 더 입힙니다.',
-    'Points de rage — Les sorts de Sinys ne coûtent pas de mana. 35% des dégâts encaissés sont stockés comme Rage (barre de mana). La Rage est dépensée et utilisée comme bonus par ses sorts. Sinys perd 10% de sa rage actuelle à chaque début de tour.': '분노 — 시니스의 스킬은 마나를 소모하지 않습니다. 받은 피해의 35%가 분노(마나 바)로 쌓입니다. 분노는 스킬의 추가 효과로 소모됩니다. 시니스는 매 턴 시작 시 현재 분노의 10%를 잃습니다.',
+    'Points de rage — Les sorts de Sinys ne coûtent pas de mana. 55% des dégâts encaissés sont stockés comme Rage (barre de mana). La Rage est dépensée et utilisée comme bonus par ses sorts. Sinys perd 10% de sa rage actuelle à chaque début de tour.': '분노 — 시니스의 스킬은 마나를 소모하지 않습니다. 받은 피해의 55%가 분노(마나 바)로 쌓입니다. 분노는 스킬의 추가 효과로 소모됩니다. 시니스는 매 턴 시작 시 현재 분노의 10%를 잃습니다.',
     'Lion divin — Si Maahes a un bouclier, ses sorts infligent 25% de dégâts supplémentaires.': '신성한 사자 — 마헤스에게 보호막이 있으면 스킬 피해량이 25% 증가합니다.',
     'Appel de la forêt — Au début de son tour, Sylvia plante 1 (ou plus) arbre(s) dans un rayon de 20 cases. Marcher sur un arbre le consomme : soigne 8% des HP max (50% si hémorragie) et confère un bonus de +0,4 AP dégâts magiques à sa prochaine attaque de base.': '숲의 부름 — 턴 시작 시 실비아가 반경 20칸 안에 나무를 1그루(이상) 심습니다. 나무 위를 걸으면 나무를 소모하여 최대 HP의 8%를 회복하고(출혈 시 50%), 다음 기본 공격에 +0.4 AP 마법 피해를 부여합니다.',
     'Surcharge — Chaque fois que Laser Beam touche une cible, la recharge restante de Magnetic Zone baisse de 1 (une fois par lancer).': '과부하 — 레이저 빔이 대상을 맞힐 때마다 자기장의 남은 재사용 대기시간이 1 감소합니다(시전당 1회).',
     'Zone 6×6 (portée 6, sans ligne de vue)': '6×6 구역 (사거리 6, 시야 불필요)',
-    "Portails — Deux portails apparaissent au hasard à 10 cases ou moins de Nova en début de partie ; tous les 2 tours, ils échangent leurs couleurs. Au début du tour de chaque héros : portail rouge (losange de 5 cases) → 80 + 0,6×AP dégâts magiques aux ennemis, soin du même montant aux alliés ; portail bleu → −2 PM aux ennemis à 3 cases ou moins, +2 PM aux alliés à 5 cases ou moins. Un héros (allié ou ennemi) qui arrive sur un portail est transporté sur l'autre.": '포탈 — 게임 시작 시 노바로부터 10칸 이내에 포탈 2개가 무작위로 나타나며, 2턴마다 서로 색이 바뀝니다. 각 영웅의 턴 시작 시 : 빨간 포탈(마름모 5칸) → 적에게 80 + 0.6×AP 마법 피해, 아군은 같은 양만큼 회복 ; 파란 포탈 → 3칸 이내의 적 이동력 −2, 5칸 이내의 아군 이동력 +2. 포탈에 도착한 영웅(아군·적 모두)은 다른 포탈로 이동합니다.',
+    "Portails — Deux portails apparaissent au hasard à 10 cases ou moins de Nova en début de partie ; tous les 2 tours, ils échangent leurs couleurs. Au début du tour de chaque héros : portail rouge (losange de 3 cases) → 80 + 0,6×AP dégâts magiques aux ennemis, soin du même montant aux alliés ; portail bleu → −2 PM aux ennemis à 3 cases ou moins, +2 PM aux alliés à 5 cases ou moins. Un héros (allié ou ennemi) qui arrive sur le portail bleu est transporté sur le rouge (pas dans l'autre sens).": '포탈 — 게임 시작 시 노바로부터 10칸 이내에 포탈 2개가 무작위로 나타나며, 2턴마다 서로 색이 바뀝니다. 각 영웅의 턴 시작 시 : 빨간 포탈(마름모 3칸) → 적에게 80 + 0.6×AP 마법 피해, 아군은 같은 양만큼 회복 ; 파란 포탈 → 3칸 이내의 적 이동력 −2, 5칸 이내의 아군 이동력 +2. 파란 포탈에 도착한 영웅(아군·적 모두)은 빨간 포탈로 이동합니다(반대 방향은 불가).',
     "Bouclier primordial — Aegis porte un bouclier tourné vers une direction : il est immunisé aux dégâts de tout ennemi placé dans le cône devant lui (1-3-5-7-9… cases de large, portée illimitée). C'est la position de l'ennemi qui compte, pas la case touchée par le sort. Pivot Fracassant change la direction.": '원초의 방패 — 이지스는 한 방향을 향한 방패를 들고 있습니다 : 앞쪽 원뿔(폭 1-3-5-7-9… 칸, 사거리 무제한) 안에 있는 적의 피해를 모두 막습니다. 스킬이 맞는 칸이 아니라 적의 위치가 기준입니다. 회전 강타로 방향을 바꿉니다.',
     'Case adjacente (direction du bouclier)': '인접한 칸 (방패 방향)',
     'Case à 1 ou 2 cases en ligne droite': '직선 1~2칸 거리의 칸',
@@ -445,6 +447,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'Redémarrer et installer': '재시작 후 설치',
     'Plus tard': '나중에',
     'Appliquer': '적용',
+    'Muet — sorts bloqués': '침묵 — 스킬 봉쇄',
     'Adresse invalide.': '잘못된 주소입니다.',
     "C'est ton propre serveur.": '내 서버입니다.',
   });
@@ -453,6 +456,9 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     // ── Appli de bureau (desktop/main.js) ──
     ["Impossible de joindre {0}. Vérifie l'adresse et que ton ami héberge toujours.", '{0}에 연결할 수 없습니다. 주소와 친구가 아직 호스팅 중인지 확인하세요.'],
     ['Connexion impossible au serveur {0} ({1}).', '서버 {0}에 연결할 수 없습니다 ({1}).'],
+    // ── Pastilles (1.6.3) ──
+    ["Charges de Quackshot ×{0:n} — Chasse à l'épuisement : −2 PM dès 8, immobilisé dès 16",
+      '꽥샷 스택 ×{0} — 소모 사냥 : 8 이상 이동력 −2, 16 이상 속박'],
     // ── Draft ──
     ['Joueur {0:n} — Bannissement {1:n}/{2:n}', '플레이어 {0} — 밴 {1}/{2}'],
     ['Joueur {0:n} — Sélection {1:n}/5', '플레이어 {0} — 선택 {1}/5'],

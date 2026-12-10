@@ -46,15 +46,19 @@ test('Nova : aucun portail dans une partie sans Nova', () => {
   assert.equal(a.players.flatMap(p => p.heroes).filter(h => h.novaPortals).length, 0);
 });
 
-test('Nova : marcher sur un portail mène à l\'autre (allié comme ennemi)', () => {
+test('Nova (1.6.3) : le portail bleu mène au rouge, le rouge ne mène nulle part', () => {
   const { g, nova } = setup();
   park(g);
   const hero = g.currentHero;
   const P = nova.novaPortals;
+  hero.position = freeCell(g, P.blue);
+  g.movementLeft = 20;
+  assert.ok(g.moveHero(P.blue.x, P.blue.y));
+  assert.deepEqual(hero.position, P.red);
   hero.position = freeCell(g, P.red);
   g.movementLeft = 20;
   assert.ok(g.moveHero(P.red.x, P.red.y));
-  assert.deepEqual(hero.position, P.blue);
+  assert.deepEqual(hero.position, P.red, 'pas de passage rouge → bleu');
 });
 
 test('Nova : portail rouge = dégâts aux ennemis / soin aux alliés, bleu = −2 / +2 PM au début du tour', () => {
@@ -138,7 +142,7 @@ test('Nova W : mur de 3 cases infranchissable et opaque pour les ennemis, pas po
   assert.equal(g.getReachableCells().some(r => cells.some(w => w.x === r.x && w.y === r.y)), false);
 });
 
-test('Nova R : désactive or et soin de la lane, +30 % de dégâts magiques aux ennemis dedans', () => {
+test('Nova R : désactive le soin de la lane (plus l\'or depuis 1.6.3), +30 % de dégâts magiques aux ennemis dedans', () => {
   const { g, nova } = setup();
   while (g.currentHero !== nova) g.apply({ type: 'END_TURN' });
   const acts = g.legalActions().filter(a => a.type === 'CAST' && a.spell === 'nova_r');
@@ -158,7 +162,7 @@ test('Nova R : désactive or et soin de la lane, +30 % de dégâts magiques aux 
   assert.equal(g._novaMagicAmp(g.players[0].heroes[0]), false);
 });
 
-test('Nova R : un héros qui finit son tour dans la lane ne gagne ni or ni soin', () => {
+test('Nova R : un héros (support, sans or de zone) qui finit son tour dans la lane ne reçoit pas de soin', () => {
   const { g, nova } = setup();
   while (g.currentHero !== nova) g.apply({ type: 'END_TURN' });
   const cell = g._novaLaneCells('N')[0];
