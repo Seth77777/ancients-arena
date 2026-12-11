@@ -138,7 +138,7 @@ test('Pivot Fracassant : oriente le bouclier ; un ennemi sur la case prend 50 + 
   f.position = { x: r.aegis.position.x + 1, y: r.aegis.position.y };
   r.aegis.items.push('blue_blade');
   assert.ok(r.g.castSpell(r.spell('aegis_q'), f.position));
-  assert.equal(f.maxHP - f.currentHP, Math.floor(50 + 0.4 * r.aegis.ad) + Math.floor(1.5 * 58), 'dégâts + Lame Bleue');
+  assert.equal(f.maxHP - f.currentHP, Math.floor(50 + 0.4 * r.aegis.ad) + Math.floor(1.2 * 58), 'dégâts + Lame Bleue');
   assert.equal(r.g.autoAttacksUsed, 0, 'attaque de base toujours disponible');
   assert.equal(r.g.getSpellTargets(r.spell('aegis_q')).cells.length, 4);
 });

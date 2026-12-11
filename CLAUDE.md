@@ -479,6 +479,73 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
     Nova 1900 PV / 280 mana, Éclipse ne coupe plus l'or (seulement le soin + amplification),
     portails à sens unique bleu → rouge, portail rouge `NOVA_RED_RANGE` = 3 (le +2 PM allié du bleu
     reste à 5). L'utilisateur a écrit « Passif ne désactive plus l'or » : c'est l'Éclipse (R).
+- **Patch 1.7.0 (2026-12-11, liste de l'utilisateur ; tests `tests/patch170.test.mjs`)** :
+  - 16 objets (fin de `equipment.js`, bloc « PATCH 1.7.0 ») ; passifs dans `game-state.js` (recherche
+    du nom ou « 1.7.0 »). Stats dynamiques recalculées par `_recalcDynamicStats(hero)` (champs
+    `_poingAD`, `_dieuGuerreAD`, `_ninjaArmor/_ninjaMR`, `_taaravAP`, appliqués par différence).
+    Épée des Morts : dette `morteDebt` [3 tours], tick en `_startHeroTurn` (`_morteTick` évite de la
+    re-différer). Procs 1re attaque : `_firstAttackProcs` ; Nuit du Fléau : `_fleauProc` +
+    `_castPhysTargets` (cibles touchées par des dégâts physiques du sort en cours).
+  - Plafond d'AA des objets : `MAX_ITEM_AA` = 3 (`_cappedItemAA`, `_aaAllowedAtTurnStart`), aura
+    Enchanteur comprise ; le +2 AA de Fléau du Chevalier Bleu (burst d'ultime) n'est pas plafonné.
+  - Quackshot : marques perdues à ≥ 12 cases (`_quackRangeCheck`, appelé par `_checkTrap`) ; W 75 % ;
+    R 15 + 0,15 AD par charge, refusé sans charge.
+  - Héros (remplacent des génériques) : Taarav mage_8 (`taaravBall`, null = sur lui), Nejir roam_7
+    (`nejirLance`, `nejirStacks`), Penelope roam_8 (`g.penelopePlants`, sérialisé ;
+    `_checkPenelopePlants` via `_checkTrap`), Onys solo_9 (barre de Rage comme Sinys :
+    `isRageHero(h)`, `onysRBonus/onysRTurns`), Atrenus support_8 (+10 mana/PM dans `moveHero`).
+    Pas encore de portraits (couleur du rôle) ni d'icônes pour les 16 objets (`img/items/<id>.png`).
+  - Équilibrage des objets 1.7.0 (liste de l'utilisateur) : coûts de fabrication, recettes (Cœur de
+    Vie ajouté au Livre des Morts-Vivants, au Casque du Nécromentien et à la Ceinture Propulsée) ;
+    Œil Démoniaque `_oeilAP` (2 % HP max) et Torche Sombre `_torcheAP` (+4 % AP par ennemi sous sa
+    brûlure) dans `_recalcDynamicStats` ; castSpell remet `DYN_STAT_KEYS` en l'état si le sort est
+    refusé (un refus ne doit rien changer, test « correctifs validés »).
+  - 2e lot d'objets : Tueur de Dieux supprimé ; nouvel objet T2 Teneur d'Arcs (recette de l'Arc
+    Perforant) ; Boule de Piques sans passif ; Stal'noth renvoie 20 + 2×Armure en magique (réduit
+    par la RM de l'attaquant) ; Blason Glorieux = −1 CD aux sorts root/stun (`ROOT_SPELL_IDS` en
+    plus des sorts à stun) et +7 % de dégâts subis 2 tours après un débuff du porteur
+    (`debuffContributors`, dans `_applyDamage`) ; Épée de Mana/Ange `_manaAD` (2 % mana max) ;
+    Épée de l'Ange : +4 % (3 % à distance) du mana max par cible des sorts physiques, AA +1,2 %,
+    plus aucune réduction de coût de mana (8e lot : celle du Sceptre de l'Ange aussi) ; Lame Tueuse : boucliers
+    reçus −50 % pendant 3 tours (`shieldCutUntil`/`_shieldSeen`, vérifiés par `_shieldCutCheck`
+    après chaque action et au début des tours).
+  - 3e lot d'objets : Épée Cinglante supprimée ; énergie d'objet `_energyTick` (+25 % par attaque
+    de base, hors rayon de Zaler) pour Lame Électrique (`elecEnergy`, plus de CD) et Canon de Feu
+    (`canonEnergy` → `canonCharged` : +2 PO via `_aaPO`, +40 magiques via `_canonHit`) ; le +1 PO
+    de l'ancien Canon n'était implémenté nulle part. Combattant Anti-Mage : bouclier magique
+    `antimageShield` + 15 % de vol de vie sous 30 % des HP, 2 tours (`antimageUntil`, fin au début
+    du tour du porteur), sans recharge. Épée Ensanglantée : `bloodShield` (vol de vie en trop, max
+    345, sans durée). Lame d'Infini ×3,9 (sorts : ×2,6), Lame Bleue 1,2×AD de base, Couperet :
+    réduction d'armure sur les dégâts physiques seulement.
+  - Passif UNIQUE « Lame Enchantée » (famille Lame Bleue) : `_bladeProc` renvoie l'identifiant du
+    seul objet qui s'applique (premier de `BLUE_BLADE_PRIORITY`), les bonus ne se cumulent plus.
+  - 4e lot : Diamant de Glace (−1 attaque de base au début du tour à ≤ 7 cases, minimum 1) ; Arc
+    Multiple dans `autoAttack()` : `_autoAttackCore(e, { raw, name, splash: true })` sur les
+    ennemis à ≤ 5 cases, dégâts de l'attaquant ×0,6 via `this._splashScale` dans `_applyDamage`
+    (les effets « par attaque » sont ignorés : `_splash`) ; pas d'éclaboussure pour Layia ni
+    l'attaque mixte des Abysses. Bottes Renforcées : `this._aaSource` (−10 % pendant une attaque
+    de base). Armure de la Vie `_vieHP` (12 % des HP max des objets ; `maxHP`/`currentHP`/`_vieHP`
+    ajoutés à `DYN_STAT_KEYS`). Bottes Anti-Sort : −1 PM sur les ralentissements (cumulable).
+  - 5e lot : Marteau Divin supprimé. Soins/boucliers donnés aux alliés détectés de façon générique
+    dans `castSpell()` (`_allySupportSnap` avant, `_allySupportProcs` après un sort réussi, hors
+    lanceur) : Sanctuaire de Lune (30 % soin / 35 % bouclier à l'allié le plus blessé à ≤ 8 cases
+    de la cible, sinon à la cible) et Enchanteur Rouge (`enchanteurUntil` : +1 attaque via
+    `_cappedItemAA`, +20 magiques par attaque via `_enchanteurHit` ; l'aura est supprimée).
+    Protection Divine : +250 HP (`_itemHeal`) quand elle annule un étourdissement.
+  - 6e lot : Grande Pioche devient T1 (875g) ; Hydre à chaque attaque (`_hydreSplash(attacker,
+    target, center)`) ; Lame de Nargoth — Embuscade (`_lastHitEnemyTurn` posé dans `_applyDamage`,
+    `_nargothAmbush` : 50 + 3×`_armorPenFlat`), plus de PM ; Flamme du Soleil : 20 + 2 % des HP
+    max à ≤ 3 cases (Manhattan).
+  - 7e lot : objets T4 = 1000 de mana avec le passif (stat 300 + 700 gagnés ; `_transformItem`
+    plafonne le mana actuel) ; Compagnon Fidèle supprimé, plus d'or hors zone ; Sceptres `_sceptreAP`
+    (1 % / 2 % du mana au-delà de `HERO_TYPES[id].maxMana`) ; Couronne du Gladiateur : un seul
+    allié protégé (`_gladiatorWard`, le plus proche à ≤ 6 cases), 14 %, soin de 12 % de ses dégâts ;
+    Couronne/Diadème : +0,5 % du mana max dans `_allySupportProcs`, Diadème marque l'allié
+    (`_diadMarks`) et le soigne de 0,8 % quand il est touché (`_diadCd`, 3 tours).
+  - 8e lot : Danse des Morts +1 PM ; réduction de 15 % du coût en mana supprimée (castSpell et
+    actions.js prennent `spell.manaCost` tel quel) ; coûts de fabrication des nouveaux T3 (Casque
+    de l'Empereur Ninja, Ceinture Runique, Masque du Dieu de la Guerre, Bouclier Anticritique,
+    Poing de Rage, Fouet Tranchant, Lance de l'Ange, Lame Hachoir).
 
 ## Correctifs de plantages (Phase 2, trouvés par l'arène — à confirmer par l'utilisateur)
 

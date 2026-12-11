@@ -47,16 +47,18 @@ test('1.6.0 : tous les héros nommés commencent avec 10 d\'armure et 10 de RM',
 test('1.6.0 : pénétrations fixes des objets', () => {
   const { g } = setup('dpt_7');
   const pen = items => g._armorPenFlat({ items });
-  assert.equal(pen(['dague_destructrice']), 3.5);
-  for (const id of ['revolver_d_or', 'anneau_divin', 'lame_du_ninja', 'lame_tueuse_boucliers', 'lame_de_nargoth']) assert.equal(pen([id]), 6, id);
-  assert.equal(pen(['bottes_assassin']), 4.5);
-  assert.equal(pen(['lame_du_ninja', 'bottes_assassin']), 10.5, 'cumulable');
-  assert.equal(g._mrPenFlat({ items: ['sorcerer_boots'] }), 4.5);
+  assert.equal(pen(['dague_destructrice']), 4, 'Dague Destructrice (1.7.0)');
+  assert.equal(pen(['revolver_d_or']), 4.5, 'Révolver d\'Or (1.7.0)');
+  for (const id of ['anneau_divin', 'lame_tueuse_boucliers', 'lame_de_nargoth']) assert.equal(pen([id]), 6, id);
+  assert.equal(pen(['lame_du_ninja']), 7, 'Lame du Ninja (1.7.0)');
+  assert.equal(pen(['bottes_assassin']), 6, 'Bottes Assassines (1.7.0)');
+  assert.equal(pen(['lame_du_ninja', 'bottes_assassin']), 13, 'cumulable');
+  assert.equal(g._mrPenFlat({ items: ['sorcerer_boots'] }), 6, 'Bottes du Sorcier (1.7.0)');
   assert.equal(g._mrPenFlat({ items: ['furie_magique'] }), 10);
 });
 
-test('1.6.0 : Faux Bleue du Mal donne +300 mana', () => {
-  assert.equal(EQUIPMENT.faux_bleue_du_mal.stats.maxMana, 300);
+test('Faux Bleue du Mal ne donne plus de mana (1.7.0 ; 300 en 1.6.0)', () => {
+  assert.equal(EQUIPMENT.faux_bleue_du_mal.stats.maxMana, undefined);
 });
 
 test('1.6.0 : statistiques et sorts modifiés', () => {
@@ -86,7 +88,7 @@ test('1.6.0 : passifs de la famille Lame Bleue une seule fois par tour (Zaler Q 
   const Q = 110 + Math.floor(1.2 * zaler.ad);
   let hp = a.currentHP;
   assert.ok(g.castSpell(q, { x: row.x + 1, y: row.y }));
-  assert.equal(hp - a.currentHP, Q + 90, '1er lancer : Lame Bleue (1,5 × 60)');
+  assert.equal(hp - a.currentHP, Q + 72, '1er lancer : Lame Bleue (1,2 × 60)');
   hp = a.currentHP;
   assert.ok(g.castSpell(q, { x: row.x + 1, y: row.y }), '2e lancer autorisé');
   assert.equal(hp - a.currentHP, Q, '2e lancer : pas de Lame Bleue');

@@ -13,7 +13,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
 
   Object.assign(ko.exact, {
     // ── Menu principal ──
-    'ver. Alpha 1.6.3 · Patch du 10 Décembre 2026': 'ver. Alpha 1.6.3 · 2026년 12월 10일 패치',
+    'ver. Alpha 1.7.0 · Patch du 11 Décembre 2026': 'ver. Alpha 1.7.0 · 2026년 12월 11일 패치',
     '⚔ Draft (Local)': '⚔ 드래프트 (로컬)',
     '🌐 Jouer en ligne': '🌐 온라인 플레이',
     '📋 Infos Générales': '📋 게임 정보',
@@ -273,7 +273,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'Chasse — Noyala gagne +1 PM au début de son tour si elle est adjacente à un mur. Ses loups récupèrent leurs PM à chaque début de son tour.': '사냥 — 턴 시작 시 벽에 인접해 있으면 노얄라의 이동력 +1. 노얄라의 턴이 시작될 때마다 늑대들의 이동력이 회복됩니다.',
     'Lame Magique — Chaque attaque de base de Salena inflige 20 + 0,3×AP dégâts magiques supplémentaires à la cible.': '마법 칼날 — 살레나의 기본 공격이 대상에게 20 + 0.3×AP 추가 마법 피해를 입힙니다.',
     'Amour fou — Si un adversaire contre qui vous avez envoyé une attaque de base au dernier tour vous attaque (sorts + AA), vous bloquez 35% des dégâts : vous n\'en recevez que 65% (applique débuffs).': '미친 사랑 — 지난 턴에 내가 기본 공격한 적이 나를 공격하면(스킬 + 기본 공격) 피해의 35%를 막아 65%만 받습니다(약화 효과는 적용됨).',
-    "Marque du Chasseur — Chaque attaque de base ajoute une charge à l'ennemi (cumulable). Changer de cible retire les charges de l'ennemi précédent.": '사냥꾼의 표식 — 기본 공격마다 적에게 스택을 하나 쌓습니다(중첩 가능). 대상을 바꾸면 이전 적의 스택이 사라집니다.',
+    "Marque du Chasseur — Chaque attaque de base ajoute une charge à l'ennemi (cumulable). Changer de cible retire les charges de l'ennemi précédent, et les charges disparaissent dès que l'ennemi est à 12 cases ou plus de Quackshot.": '사냥꾼의 표식 — 기본 공격마다 적에게 스택을 하나 쌓습니다(중첩 가능). 대상을 바꾸면 이전 적의 스택이 사라지며, 적이 꽥샷에게서 12칸 이상 떨어지면 스택이 사라집니다.',
     "Suture — Si Hornet n'utilise aucun PM pendant son tour, elle se soigne de 80 + 1×AD HP, retire son hémorragie et gagne +3 PM au prochain tour.": '봉합 — 호넷이 턴 동안 이동력을 전혀 쓰지 않으면 80 + 1×AD HP를 회복하고, 출혈을 제거하며, 다음 턴 이동력 +3.',
     "Antimagie — 35% des dégâts magiques qu'Egnamita inflige sont convertis en bouclier antimagie permanent (absorbe uniquement les dégâts magiques).": '반마법 — 에그나미타가 입힌 마법 피해의 35%가 영구 반마법 보호막으로 전환됩니다(마법 피해만 흡수).',
     'Lumière filante — Lorsque Velna effectue un dash, son prochain sort inflige 10% de dégâts magiques supplémentaires.': '유성의 빛 — 벨나가 돌진하면 다음 스킬이 마법 피해를 10% 더 입힙니다.',
@@ -284,6 +284,12 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     'Zone 6×6 (portée 6, sans ligne de vue)': '6×6 구역 (사거리 6, 시야 불필요)',
     "Portails — Deux portails apparaissent au hasard à 10 cases ou moins de Nova en début de partie ; tous les 2 tours, ils échangent leurs couleurs. Au début du tour de chaque héros : portail rouge (losange de 3 cases) → 80 + 0,6×AP dégâts magiques aux ennemis, soin du même montant aux alliés ; portail bleu → −2 PM aux ennemis à 3 cases ou moins, +2 PM aux alliés à 5 cases ou moins. Un héros (allié ou ennemi) qui arrive sur le portail bleu est transporté sur le rouge (pas dans l'autre sens).": '포탈 — 게임 시작 시 노바로부터 10칸 이내에 포탈 2개가 무작위로 나타나며, 2턴마다 서로 색이 바뀝니다. 각 영웅의 턴 시작 시 : 빨간 포탈(마름모 3칸) → 적에게 80 + 0.6×AP 마법 피해, 아군은 같은 양만큼 회복 ; 파란 포탈 → 3칸 이내의 적 이동력 −2, 5칸 이내의 아군 이동력 +2. 파란 포탈에 도착한 영웅(아군·적 모두)은 빨간 포탈로 이동합니다(반대 방향은 불가).',
     "Bouclier primordial — Aegis porte un bouclier tourné vers une direction : il est immunisé aux dégâts de tout ennemi placé dans le cône devant lui (1-3-5-7-9… cases de large, portée illimitée). C'est la position de l'ennemi qui compte, pas la case touchée par le sort. Pivot Fracassant change la direction.": '원초의 방패 — 이지스는 한 방향을 향한 방패를 들고 있습니다 : 앞쪽 원뿔(폭 1-3-5-7-9… 칸, 사거리 무제한) 안에 있는 적의 피해를 모두 막습니다. 스킬이 맞는 칸이 아니라 적의 위치가 기준입니다. 회전 강타로 방향을 바꿉니다.',
+    // Patch 1.7.0 — passifs des nouveaux héros
+    "Maître du vent — L'AD des objets de Taarav s'ajoute aussi à 100% à son AP. Sa boule de vent (sur lui jusqu'au premier Q, puis là où le Q l'envoie) inflige 0,2×AD + 0,4×AP dégâts magiques aux ennemis à 3 cases ou moins au début de leur tour.": '바람의 주인 — 타아라브의 아이템 AD가 AP에도 100% 더해집니다. 바람 구슬(첫 Q 전까지는 타아라브 위, 이후 Q로 보낸 칸)은 3칸 이내의 적에게 그 적의 턴 시작 시 0.2×AD + 0.4×AP 마법 피해를 입힙니다.',
+    "Commandant — Chaque zone de butin prise donne +1% d'Armure et +1% de RM (maximum 20%).": '지휘관 — 전리품 구역을 하나 가져갈 때마다 방어력 +1%, 마법 저항력 +1%(최대 20%).',
+    'Jardin — À la fin de chacun de ses tours, une plante pousse sur la case de Penelope. Un allié blessé qui passe dessus récupère 130 + 0,3×AD + 0,3×AP HP (la plante disparaît). Un ennemi qui passe dessus la détruit mais perd 2 PM.': '정원 — 페넬로페의 턴이 끝날 때마다 그 칸에 식물이 자랍니다. 다친 아군이 지나가면 130 + 0.3×AD + 0.3×AP HP를 회복합니다(식물은 사라짐). 적이 지나가면 식물을 부수지만 이동력 2를 잃습니다.',
+    "Rage — Onys n'a pas de mana : sa barre de Rage (0 à 100) gagne 10 points par attaque de base et par sort. Il perd 10 de Rage au début de son tour s'il n'a ni attaqué ni été attaqué depuis son tour précédent.": '분노 — 오니스는 마나가 없습니다 : 분노 바(0~100)가 기본 공격과 스킬마다 10씩 찹니다. 이전 턴 이후 공격하지도 공격받지도 않았다면 턴 시작 시 분노 10을 잃습니다.',
+    'Pas énergique — Chaque PM dépensé en se déplaçant rend 10 points de mana à Atrenus.': '마나의 발걸음 — 이동에 쓴 이동력 1마다 아트레누스가 마나 10을 회복합니다.',
     'Case adjacente (direction du bouclier)': '인접한 칸 (방패 방향)',
     'Case à 1 ou 2 cases en ligne droite': '직선 1~2칸 거리의 칸',
     'Bloqué': '막음',
@@ -490,6 +496,11 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     ['Bouclier {0:n} HP', '보호막 {0} HP'],
     ['Bouclier magique {0:n} HP', '마법 보호막 {0} HP'],
     ['Bouclier Dague {0:n} HP', '단검 보호막 {0} HP'],
+    ['Bouclier Ensanglanté {0:n} HP', '피의 보호막 {0} HP'],
+    ['Bouclier Anti-Mage {0:n} HP', '반마법 보호막 {0} HP'],
+    ['Lame Électrique : énergie {0:n}%', '전격의 칼날 : 에너지 {0}%'],
+    ['Canon de Feu : énergie {0:n}%', '불의 대포 : 에너지 {0}%'],
+    ['Canon de Feu : attaque chargée (+2 PO)', '불의 대포 : 충전된 공격 (사거리 +2)'],
     ['Invincible ({0:n}t)', '무적 ({0}턴)'],
     ['+{0:n} PM prochain tour', '다음 턴 이동력 +{0}'],
     ['Prochain AA +{0}', '다음 기본 공격 +{0}'],

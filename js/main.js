@@ -28,7 +28,7 @@ const PASSIVE_LABELS = {
   noyala_passive:     'Chasse — Noyala gagne +1 PM au début de son tour si elle est adjacente à un mur. Ses loups récupèrent leurs PM à chaque début de son tour.',
   salena_passive:     'Lame Magique — Chaque attaque de base de Salena inflige 20 + 0,3×AP dégâts magiques supplémentaires à la cible.',
   cupidon_passive:    'Amour fou — Si un adversaire contre qui vous avez envoyé une attaque de base au dernier tour vous attaque (sorts + AA), vous bloquez 35% des dégâts : vous n\'en recevez que 65% (applique débuffs).',
-  quackshot_passive:  'Marque du Chasseur — Chaque attaque de base ajoute une charge à l\'ennemi (cumulable). Changer de cible retire les charges de l\'ennemi précédent.',
+  quackshot_passive:  'Marque du Chasseur — Chaque attaque de base ajoute une charge à l\'ennemi (cumulable). Changer de cible retire les charges de l\'ennemi précédent, et les charges disparaissent dès que l\'ennemi est à 12 cases ou plus de Quackshot.',
   hornet_passive:     'Suture — Si Hornet n\'utilise aucun PM pendant son tour, elle se soigne de 80 + 1×AD HP, retire son hémorragie et gagne +3 PM au prochain tour.',
   egnamita_passive:   'Antimagie — 35% des dégâts magiques qu\'Egnamita inflige sont convertis en bouclier antimagie permanent (absorbe uniquement les dégâts magiques).',
   velna_passive:      'Lumière filante — Lorsque Velna effectue un dash, son prochain sort inflige 10% de dégâts magiques supplémentaires.',
@@ -37,7 +37,12 @@ const PASSIVE_LABELS = {
   sylvia_passive:     'Appel de la forêt — Au début de son tour, Sylvia plante 1 (ou plus) arbre(s) dans un rayon de 20 cases. Marcher sur un arbre le consomme : soigne 8% des HP max (50% si hémorragie) et confère un bonus de +0,4 AP dégâts magiques à sa prochaine attaque de base.',
   zaler_passive:      'Surcharge — Chaque fois que Laser Beam touche une cible, la recharge restante de Magnetic Zone baisse de 1 (une fois par lancer).',
   aegis_passive:      'Bouclier primordial — Aegis porte un bouclier tourné vers une direction : il est immunisé aux dégâts de tout ennemi placé dans le cône devant lui (1-3-5-7-9… cases de large, portée illimitée). C\'est la position de l\'ennemi qui compte, pas la case touchée par le sort. Pivot Fracassant change la direction.',
-  nova_passive:       'Portails — Deux portails apparaissent au hasard à 10 cases ou moins de Nova en début de partie ; tous les 2 tours, ils échangent leurs couleurs. Au début du tour de chaque héros : portail rouge (losange de 3 cases) → 80 + 0,6×AP dégâts magiques aux ennemis, soin du même montant aux alliés ; portail bleu → −2 PM aux ennemis à 3 cases ou moins, +2 PM aux alliés à 5 cases ou moins. Un héros (allié ou ennemi) qui arrive sur le portail bleu est transporté sur le rouge (pas dans l\'autre sens).'
+  nova_passive:       'Portails — Deux portails apparaissent au hasard à 10 cases ou moins de Nova en début de partie ; tous les 2 tours, ils échangent leurs couleurs. Au début du tour de chaque héros : portail rouge (losange de 3 cases) → 80 + 0,6×AP dégâts magiques aux ennemis, soin du même montant aux alliés ; portail bleu → −2 PM aux ennemis à 3 cases ou moins, +2 PM aux alliés à 5 cases ou moins. Un héros (allié ou ennemi) qui arrive sur le portail bleu est transporté sur le rouge (pas dans l\'autre sens).',
+  taarav_passive:     'Maître du vent — L\'AD des objets de Taarav s\'ajoute aussi à 100% à son AP. Sa boule de vent (sur lui jusqu\'au premier Q, puis là où le Q l\'envoie) inflige 0,2×AD + 0,4×AP dégâts magiques aux ennemis à 3 cases ou moins au début de leur tour.',
+  nejir_passive:      'Commandant — Chaque zone de butin prise donne +1% d\'Armure et +1% de RM (maximum 20%).',
+  penelope_passive:   'Jardin — À la fin de chacun de ses tours, une plante pousse sur la case de Penelope. Un allié blessé qui passe dessus récupère 130 + 0,3×AD + 0,3×AP HP (la plante disparaît). Un ennemi qui passe dessus la détruit mais perd 2 PM.',
+  onys_passive:       'Rage — Onys n\'a pas de mana : sa barre de Rage (0 à 100) gagne 10 points par attaque de base et par sort. Il perd 10 de Rage au début de son tour s\'il n\'a ni attaqué ni été attaqué depuis son tour précédent.',
+  atrenus_passive:    'Pas énergique — Chaque PM dépensé en se déplaçant rend 10 points de mana à Atrenus.'
 };
 
 const TARGET_LABELS = {

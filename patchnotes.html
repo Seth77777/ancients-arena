@@ -319,7 +319,8 @@
   <div class="patch-version">PATCH NOTES</div>
   <div class="patch-subtitle">Ancients Arena</div>
   <div class="patch-tabs">
-    <button class="patch-tab active" onclick="showPatch('patch-163', this)">Alpha 1.6.3</button>
+    <button class="patch-tab active" onclick="showPatch('patch-170', this)">Alpha 1.7.0</button>
+    <button class="patch-tab" onclick="showPatch('patch-163', this)">Alpha 1.6.3</button>
     <button class="patch-tab" onclick="showPatch('patch-162', this)">Alpha 1.6.2</button>
     <button class="patch-tab" onclick="showPatch('patch-161', this)">Alpha 1.6.1</button>
     <button class="patch-tab" onclick="showPatch('patch-160', this)">Alpha 1.6.0</button>
@@ -343,9 +344,539 @@
 </div>
 
 <!-- ══════════════════════════════════════════════════════ -->
+<!-- PATCH ALPHA 1.7.0 — 16 objets, plafond d'AA, Quackshot, 5 nouveaux héros -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="patch-170" class="patch-section active">
+<div class="patch-body" data-lang="fr">
+
+  <div class="patch-main">
+
+    <div>
+      <div class="section-title"><span class="section-icon new">★</span> NOUVEAUX HÉROS</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">Taarav — Mage</div>
+          <ul>
+            <li><strong>Passif — Maître du vent :</strong> l'AD de ses objets s'ajoute aussi à 100 % à son AP. Sa boule de vent (sur lui jusqu'au premier Q, puis là où le Q l'envoie) inflige 0,2×AD + 0,4×AP dégâts magiques aux ennemis à 3 cases ou moins au début de leur tour.</li>
+            <li><strong>Q — Maîtrise du Vent :</strong> envoie la boule sur une case (portée 5) ; 70 + 0,3×AD + 0,8×AP dégâts magiques en zone 1-3-5-3-1. Mana 70, CD 4.</li>
+            <li><strong>W — Tornade :</strong> les ennemis à 5 cases ou moins de la boule sont attirés à côté d'elle et subissent 50 + 0,2×AD + 0,4×AP dégâts magiques. Mana 110, CD 5.</li>
+            <li><strong>R — Folie élémentaire :</strong> 70 + 0,3×AD + 0,6×AP dégâts magiques aux ennemis à 6 cases ou moins de la boule, puis brûlure de 20 + 0,2×AP par tour pendant 3 tours. Mana 140, CD 9.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Nejir — Roam</div>
+          <ul>
+            <li><strong>Passif — Commandant :</strong> chaque zone de butin prise donne +1 % d'Armure et +1 % de RM (max 20 %).</li>
+            <li><strong>Q — Lance du commandant :</strong> plante une lance (portée 5, en ligne) : 110 + 0,7×AD dégâts physiques aux ennemis à 3 cases ou moins de l'impact ; les alliés à 5 cases ou moins de la lance gagnent un bouclier de 50 + 0,6×AD (2 tours). Mana 80, CD 4.</li>
+            <li><strong>W — À la rescousse :</strong> se téléporte sur la lance (en ligne, 5 cases ou moins), ralentit de 2 PM et inflige 120 + 0,4×AD dégâts physiques aux ennemis à 4 cases ou moins. Mana 100, CD 4.</li>
+            <li><strong>R — Tonnerre de Nejir :</strong> 180 + 0,6×AD dégâts physiques sur une croix de 4 cases dans chaque direction (un mur arrête la ligne). Mana 140, CD 8.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Penelope — Roam</div>
+          <ul>
+            <li><strong>Passif — Jardin :</strong> à la fin de chacun de ses tours, une plante pousse sur sa case. Un allié blessé qui passe dessus récupère 130 + 0,3×AD + 0,3×AP HP ; un ennemi la détruit mais perd 2 PM.</li>
+            <li><strong>Q — Protection :</strong> zone 3×3 (portée 4) : bouclier de 140 + 0,4×AP aux alliés pendant 3 tours. Mana 110, CD 5.</li>
+            <li><strong>W — Ronces au sol :</strong> zone 1-3-5-3-1 (portée 4) : attire les ennemis de 2 cases vers elle, 150 + 0,4×AP dégâts magiques, ralentit de 2 PM. Mana 130, CD 4.</li>
+            <li><strong>R — Fleuraison :</strong> zone 1-3-5-3-1 (portée 2) : étourdit et inflige 130 + 0,2×AP dégâts magiques. Mana 150, CD 10.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Onys — Solo</div>
+          <ul>
+            <li><strong>Passif — Rage :</strong> pas de mana mais une barre de Rage (0 à 100), +10 par attaque de base et par sort. −10 Rage au début de son tour s'il n'a ni attaqué ni été attaqué depuis son tour précédent.</li>
+            <li><strong>Q — Au contact :</strong> dash de 2 cases en ligne (sans ligne de vue) : 100 + 0,6×AD dégâts physiques aux ennemis adjacents. À 50 Rage ou plus, consomme 50 Rage pour se soigner de 0,4×AD. CD 4.</li>
+            <li><strong>W — Déchireuse :</strong> 80 + 0,7×AD dégâts physiques et ralentissement de 2 PM aux ennemis adjacents. Au-dessus de 50 Rage, consomme 50 Rage et les étourdit. CD 4.</li>
+            <li><strong>R — Folie de rage :</strong> Rage à 100 ; +50 AD, +1 PM et +300 HP max pendant 2 tours. CD 10.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Atrenus — Support</div>
+          <ul>
+            <li><strong>Passif — Pas énergique :</strong> chaque PM dépensé en se déplaçant rend 10 mana.</li>
+            <li><strong>Q — Attirance :</strong> attire un ennemi jusqu'à lui (portée 5, en ligne, sans ligne de vue) et lui inflige 140 + 0,3×AP dégâts magiques. Mana 120, CD 5.</li>
+            <li><strong>W — On ne bouge plus :</strong> frappe un ennemi adjacent : 160 + 0,2×AP dégâts magiques, immobilisé (root) et muet. Mana 140, CD 4.</li>
+            <li><strong>R — Défouloir :</strong> les ennemis à 5 cases ou moins subissent 150 + 0,3×AP dégâts magiques et perdent 2 PM. Mana 150, CD 10.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon buff">⇅</span> QUACKSHOT</div>
+      <div class="sys-grid">
+        <div class="sys-card">
+          <div class="sys-card-title">Quackshot — DPT</div>
+          <ul>
+            <li><span class="down">Passif : les charges disparaissent dès que l'ennemi est à <strong>12 cases ou plus</strong> de Quackshot.</span></li>
+            <li><span class="up">W — Changement de Proie : <strong>50 % → 75 %</strong> des charges transférées.</span></li>
+            <li>R — Coup de Grâce : <strong>15 + 0,15×AD par charge</strong> (avant 25 + 0,1×AD). Impossible sur une cible sans charge.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon new">★</span> NOUVEAUX OBJETS</div>
+      <div class="sys-grid">
+        <div class="sys-card">
+          <div class="sys-card-title">Composants</div>
+          <ul>
+            <li><strong>Grande Cape Antimagie</strong> (Petite Cape Antimagie + 300g) : +12 % RM.</li>
+            <li><strong>Plastron du Gardien</strong> (2 Petites Armures + 100g) : +17 % Armure.</li>
+            <li><strong>Hache de Guerre</strong> (2 Petites Épées + 300g) : +25 AD. 1<sup>re</sup> attaque du tour : +0,5×AD à la cible, 0,4×AD (0,2×AD à distance) aux ennemis à 5 cases ou moins.</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">Défense</div>
+          <ul>
+            <li><strong>Masque des Abysses</strong> : −1 CD, +350 HP, +15 % RM. Les ennemis à 7 cases ou moins subissent 12 % de dégâts magiques en plus (alliés compris).</li>
+            <li><strong>Casque de l'Empereur Ninja</strong> : +12 % Armure, +12 % RM, +350 HP. +3 % Armure et RM par tour de combat (max 15 %).</li>
+            <li><strong>Ceinture Runique</strong> : +20 % RM, +400 HP, +100 % régén. Après 2 tours sans dégâts magiques, bouclier magique de 15 % des HP max.</li>
+            <li><strong>Bouclier Anticritique</strong> : +20 % Armure, +350 HP. Critiques reçus −35 % ; ennemis à 3 cases ou moins −1 PM.</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">Combattant</div>
+          <ul>
+            <li><strong>Épée des Morts</strong> : −1 CD, +60 AD, +15 % Armure. 30 % des dégâts reçus sont étalés sur 3 tours ; un kill (ou la mort d'un ennemi blessé dans les 3 derniers tours) les annule et soigne de 0,5×Armure % des HP max.</li>
+            <li><strong>Nuit du Fléau</strong> : +60 AD, −1 CD. 2 sorts physiques sur le même ennemi en 3 tours : 6 % de ses HP max (4 % à distance) + bouclier de 35 % des dégâts. CD 4.</li>
+            <li><strong>Masque du Dieu de la Guerre</strong> : +40 AD, +550 HP. AD bonus de 0 à 10 % des HP manquants.</li>
+            <li><strong>Lance du Héros</strong> : −1 CD, +65 AD, +12 % vol de vie. Comme la Hache de Guerre avec +0,75×AD, et 100 % de vol de vie sur ces dégâts.</li>
+            <li><strong>Épée du Dragon</strong> : +45 AD, +450 HP, −1 CD. Un sort physique qui touche réduit de 1 la recharge des sorts (hors ultime).</li>
+            <li><strong>Poing de Rage</strong> : +400 HP, AD bonus = 50 % de l'AD de base, ralentissements −1 PM. Sous 30 % HP : bouclier de 60 % des HP max qui perd 1/3 par tour (CD 8).</li>
+            <li><strong>Fouet Tranchant</strong> : +40 AD, +1 attaque, +450 HP. Comme la Hache de Guerre avec +0,6×AD, et ralentit de 1 PM.</li>
+            <li><strong>Lance de l'Ange</strong> : −1 CD, +40 AD, +400 HP. Prochaine attaque : critique ×1,8 (×3,6 avec Lame d'Infini), soigne 90 % (45 % à distance) des dégâts + 4 % des HP manquants. CD 4.</li>
+            <li><strong>Lame Hachoir</strong> : +15 % RM, +1 attaque. Ralentissements −1 PM, attaques +30 dégâts magiques.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon nerf">⇅</span> ÉQUILIBRAGE — OBJETS</div>
+      <div class="sys-grid">
+        <div class="sys-card">
+          <div class="sys-card-title">Coûts de fabrication</div>
+          <ul>
+            <li><span class="down">Masque des Abysses 300 → <strong>1000g</strong> · Plaque du Golem 250 → <strong>850g</strong> · Masque de Larme 0 → <strong>700g</strong> · Couronne Princière 160 → <strong>400g</strong></span></li>
+            <li><span class="down">Bâton d'Ancienneté 200 → <strong>450g</strong> · Sceptre de Glace 250 → <strong>450g</strong> · Focus Lointain 350 → <strong>600g</strong> · Chapeau de Dieu 150 → <strong>1100g</strong></span></li>
+            <li><span class="down">Pistolet Magique 300 → <strong>600g</strong> · Furie Magique 200 → <strong>900g</strong></span></li>
+            <li><span class="up">Sceptre du Malin 600 → <strong>450g</strong></span></li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">Objets modifiés</div>
+          <ul>
+            <li><strong>Livre des Morts-Vivants</strong> : + Cœur de Vie dans la recette, 150 → <strong>350 HP</strong>, fabrication 300 → 400g.</li>
+            <li><strong>Casque du Nécromentien</strong> : + Cœur de Vie dans la recette, <strong>+350 HP</strong>, fabrication 600 → 450g.</li>
+            <li><strong>Épée Double de Feu</strong> : 35 AD / 20 AP → <strong>30 AD / 30 AP</strong>, fabrication 550 → 1000g.</li>
+            <li><strong>Torche Sombre</strong> : mana 350 → <strong>600</strong>, brûlure 0,1 → <strong>0,15×AP</strong>, chaque ennemi brûlé donne <strong>+4 % d'AP</strong> tant que la brûlure dure ; fabrication 400 → 700g.</li>
+            <li><strong>Bâton des Abysses</strong> : ignore <strong>40 %</strong> (avant 35 %), fabrication 350 → 1050g.</li>
+            <li><strong>Œil Démoniaque</strong> : 200 → <strong>350 HP</strong>, gagne de l'AP égale à <strong>2 % des HP max</strong> ; fabrication 350 → 950g.</li>
+            <li><strong>Écho du Malin</strong> : passif 0,15×AP → <strong>70 + 0,1×AP</strong>, fabrication 300 → 450g.</li>
+            <li><strong>Épée Magique</strong> : 55 → <strong>100 AP</strong>, fabrication 350 → 250g.</li>
+            <li><strong>Ceinture Propulsée</strong> : Livre d'Incantations remplacé par Cœur de Vie, 70 → <strong>60 AP</strong>, 300 → <strong>350 HP</strong>, fabrication 300 → 350g.</li>
+            <li><strong>Poignard de Dieu</strong> : ne donne plus de HP max, passif 0,35×AP → <strong>15 + 0,15×AP</strong>, fabrication 300 → 500g.</li>
+            <li><strong>Voile Antimagie</strong> : 100 → <strong>105 AP</strong>, 12 → <strong>15 % RM</strong>.</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">Objets d'attaque et de défense</div>
+          <ul>
+            <li><span class="down">Bouclier Protecteur Divin 300 → <strong>700g</strong> · Anneau Divin 300 → <strong>550g</strong></span></li>
+            <li><strong>Boule de Piques</strong> : recette Petite Armure ×2 + Petite Épée + 150g, <strong>15 AD / 12 % armure</strong> (plus de HP), <strong>passif supprimé</strong>.</li>
+            <li><strong>Armure de Stal'Noth</strong> : recette Plastron Brûlant + Moyenne Armure + Cristal de Vie + 450g, <strong>150 HP / 20 % armure</strong> ; subir des dégâts physiques renvoie <strong>20 + 2×Armure dégâts magiques</strong> à l'attaquant (au lieu d'un % des dégâts) et applique toujours Hémorragie.</li>
+            <li><strong>Blason Glorieux</strong> : recette Miroir de Vie + Petit Grimoire ×2 + 700g, régén. mana 120 → <strong>150 %</strong>. Nouveau passif : les sorts qui immobilisent ou étourdissent ont <strong>1 tour de recharge en moins</strong> ; un ennemi que vous affaiblissez subit <strong>+7 % de dégâts pendant 2 tours</strong> (remplace les 4 % des HP max par débuff).</li>
+            <li><strong>Épée de Mana</strong> : recette Larme de Mana + Marteau de Sinad + Petite Épée + 1100g, mana 200 → <strong>500</strong>, plus de régén. de mana, donne de l'AD égale à <strong>2 % du mana max</strong>.</li>
+            <li><strong>Épée de l'Ange</strong> : mana 200 → <strong>300</strong> (<strong>1000 au total</strong> avec les +700 du passif). Nouveaux passifs : AD égale à <strong>2 % du mana max</strong> ; les sorts à dégâts physiques infligent <strong>4 % (3 % à distance) du mana max</strong> en plus ; les attaques de base infligent <strong>1,2 % du mana max</strong> en plus. Solde de mana et Mana Renforçant sont supprimés. La transformation conserve le mana gagné.</li>
+            <li><strong>Lame du Diable</strong> : + Grande Pioche dans la recette, fabrication 450 → 725g, vol de vie 12 → <strong>10 %</strong>, plafonds <strong>7 %</strong> au corps à corps (tour 14) / <strong>5 %</strong> à distance (tour 10).</li>
+            <li><strong>Lame du Ninja</strong> : recette Petite Épée ×3 + Dague Destructrice + 675g, 70 → <strong>55 AD</strong>, ignore <strong>7 %</strong> de l'armure (avant 6 %).</li>
+            <li><strong>Teneur d'Arcs</strong> (nouvel objet T2) : Petite Épée + Petite Cape Critique + 350g, <strong>20 % critique / 15 AD</strong>.</li>
+            <li><strong>Arc Perforant des Anges</strong> : recette Arc Perçant + Teneur d'Arcs + 550g, 55 → <strong>35 AD</strong>.</li>
+            <li><strong>Lames Navitiennes</strong> : recette Épées Croisées + Petit Arc + 950g, réduction de recharge <strong>2 fois par tour</strong> (avant 3).</li>
+            <li><strong>Lame Tueuse de Boucliers</strong> : fabrication 600 → 650g, 60 → <strong>55 AD</strong> ; les boucliers que la cible obtient pendant les <strong>3 tours</strong> suivants sont <strong>réduits de 50 %</strong>.</li>
+            <li><strong>Tueur de Dieux</strong> : <strong>supprimé</strong>.</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">Objets d'attaque (suite)</div>
+          <ul>
+            <li><span class="down">Arc des Morts 0 → <strong>150g</strong> (65 → <strong>35 AD</strong>) · Feu Follet 400 → <strong>500g</strong> · Lame Noire 350 → <strong>400g</strong></span></li>
+            <li><strong>Combattant Anti-Mage</strong> : recette Lame Antimagie + Marteau de Sinad + 750g, RM 22 → <strong>18 %</strong>. Nouveau passif : si des dégâts magiques devaient vous laisser sous <strong>30 % des HP max</strong>, vous gagnez un bouclier magique de <strong>200 + 150 % (120 % à distance) de l'AD bonus</strong> et <strong>+15 % de vol de vie</strong> pendant 2 tours (remplace la réduction de 0,2×AD).</li>
+            <li><strong>Révolver d'Or</strong> : fabrication 400 → 525g, 55 → <strong>50 AD</strong>, ignore <strong>4,5 %</strong> de l'armure (avant 6 %).</li>
+            <li><strong>Lame d'Infini</strong> : fabrication 200 → 725g, 70 → <strong>75 AD</strong>, critiques à <strong>1,3× un critique normal</strong> (390 % au lieu de 600 %).</li>
+            <li><strong>Lame Électrique</strong> : recette Petit Arc + Grande Pioche + Feu Follet + 425g, <strong>45 AP / 45 AD / +1 attaque</strong> (plus de critique). Chaque attaque de base donne <strong>25 % d'énergie</strong> ; à 100 % l'énergie est consommée et la décharge (80 dégâts magiques autour de la cible) se déclenche (au lieu d'un CD d'1 tour).</li>
+            <li><strong>Canon de Feu</strong> : fabrication 200 → 650g, ne donne plus +1 PO. Chaque attaque de base donne <strong>25 % d'énergie</strong> ; à 100 %, votre prochaine attaque de base gagne <strong>+2 PO</strong> et inflige <strong>40 dégâts magiques</strong>.</li>
+            <li><strong>Épée Ensanglantée</strong> : fabrication 200 → 325g, vol de vie 20 → <strong>15 %</strong>. Nouveau passif : le vol de vie au-delà des HP max devient un <strong>bouclier sans durée (max 345)</strong>.</li>
+            <li><strong>Couperet du Démon</strong> : recette Marteau du Marcheur Blanc + Cœur de Vie + Grande Pioche + 225g, <strong>45 AD / 400 HP</strong>. Brise Armure ne s'applique plus qu'aux <strong>attaques de base et sorts à dégâts physiques</strong> ; seule la première attaque de base du tour donne 1 PM.</li>
+            <li><strong>Épée Cinglante</strong> : <strong>supprimée</strong>.</li>
+            <li><strong>Fléau du Chevalier Bleu</strong> : recette Marteau du Marcheur Blanc + Lame Noire + 500g, ne donne plus d'attaque supplémentaire.</li>
+            <li><strong>Faux Bleue du Mal</strong> : recette Lame Bleue + Petite Cape Critique + Marteau de Sinad + 500g, ne donne plus de mana.</li>
+            <li><strong>Lame Bleue</strong> : fabrication 850 → 900g, <strong>−1 CD</strong>, bonus d'attaque renforcée 1,5 → <strong>1,2×AD de base</strong>.</li>
+            <li><strong>Passif UNIQUE « Lame Enchantée »</strong> : les bonus d'attaque renforcée de la Lame Bleue, de la Faux Bleue du Mal, de la Trinité Sacrée et du Gantelet Refroidissant <strong>ne se cumulent plus</strong>. Avec plusieurs de ces objets, un seul s'applique (priorité : Trinité Sacrée, Faux Bleue du Mal, Gantelet Refroidissant, Lame Bleue).</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">Nouveaux objets</div>
+          <ul>
+            <li><strong>Diamant de Glace</strong> : Plastron du Gardien + Bouclier Gelé + 600g. <strong>−1 CD, 400 mana, 20 % armure</strong>. Les ennemis à <strong>7 cases ou moins</strong> ont <strong>1 attaque de base de moins</strong> par tour (minimum 1).</li>
+            <li><strong>Arc Multiple</strong> : Épées Croisées + Petit Arc + 650g. <strong>+1 attaque, 25 % critique</strong>. Vos attaques de base (pas les sorts) touchent aussi les héros ennemis à <strong>moins de 5 cases</strong> de la cible, avec <strong>60 % des dégâts et des effets à l'impact</strong>.</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">Objets de résistance</div>
+          <ul>
+            <li><span class="down">Armure de l'Esprit Magique 550 → <strong>650g</strong></span></li>
+            <li><strong>Cœur de Vie</strong> : recette Cristal de Vie + 400g (plus de Collier de Régénération).</li>
+            <li><strong>Cœur de Titane</strong> : recette Ceinture de Vie ×2 + Cristal de Vie ×2 + 400g.</li>
+            <li><strong>Armure de la Vie</strong> : recette Ceinture de Vie ×2 + Cristal de Vie ×2 + 400g. Nouveau passif en plus de l'ancien : <strong>+12 % des HP max donnés par vos objets</strong> (celui-ci compris).</li>
+            <li><strong>Plastron du Diable Immortel</strong> : fabrication 200 → 800g, 500 → <strong>400 HP</strong>, explosion 7 → <strong>3 % des HP max</strong>, soin 150 → <strong>250 %</strong> des dégâts infligés.</li>
+            <li><strong>Gantelet Refroidissant</strong> : recette Lame Bleue + Cristal de Vie + Moyenne Armure + 800g, plus de régénération de mana, <strong>+300 HP</strong>.</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">Bottes</div>
+          <ul>
+            <li><span class="up">Bottes Simples 400 → <strong>300g</strong></span></li>
+            <li><strong>Bottes Anti-Sort</strong> : + Petite Cape Antimagie, 550g, plus de régénération de HP ; les ralentissements subis sont <strong>réduits de 1 PM</strong>.</li>
+            <li><strong>Bottes Renforcées</strong> : + Petite Armure, 600g, plus de régénération de HP ; <strong>−10 % des dégâts reçus des attaques de base</strong>.</li>
+            <li><strong>Bottes de l'Attaquant</strong> : + Petit Arc, 100g, ne donnent plus d'AD.</li>
+            <li><strong>Bottes Assassines</strong> : ne donnent plus d'AD, ignorent <strong>6 %</strong> de l'armure (avant 4,5 %).</li>
+            <li><strong>Bottes du Sorcier</strong> : ignorent <strong>6 %</strong> de la RM (avant 4,5 %).</li>
+            <li><strong>Bottes de Célérité</strong> (600g) et <strong>Bottes de Grande Vitesse</strong> (700g) : plus de régénération de HP ni de mana.</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">Objets de soutien</div>
+          <ul>
+            <li><strong>Marteau Divin</strong> : <strong>supprimé</strong>.</li>
+            <li><strong>Trinité Sacrée</strong> : recette Lame Bleue + Marteau du Marcheur Blanc + Petit Arc + 533g, <strong>36 AD, −1 CD, +1 attaque, 333 HP</strong> (plus de mana). Seule la première attaque de base du tour donne 1 PM.</li>
+            <li><strong>Enchanteur Rouge</strong> : fabrication 450 → 700g, <strong>45 AP, 125 % régén. mana, +10 % d'efficacité des soins et boucliers</strong> (plus de HP ni de PM). L'aura est remplacée : donner un bouclier à un allié lui donne <strong>+1 attaque de base par tour et 20 dégâts magiques par attaque</strong> pendant 2 tours (sans recharge, ne se cumule pas).</li>
+            <li><strong>Protection Divine</strong> : recette Cœur de Vie + Cœur de Courage + 900g, <strong>−1 CD, 250 HP, 100 % régén. mana, +12 % d'efficacité des soins et boucliers</strong> (plus d'AP). L'allié dont l'étourdissement est annulé est aussi <strong>soigné de 250 HP</strong>.</li>
+            <li><strong>Sanctuaire de Lune</strong> : fabrication 200 → 500g. Nouveau passif : quand vous soignez ou donnez un bouclier à un allié, l'allié à 8 cases ou moins de lui <strong>à qui il manque le plus de HP (en %)</strong> reçoit <strong>30 % du soin ou 35 % du bouclier</strong> ; sans allié blessé à portée, la cible reçoit elle-même ce bonus.</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">Objets physiques (suite)</div>
+          <ul>
+            <li><span class="down">Épée des Morts 200 → <strong>275g</strong> · Épée du Dragon 300 → <strong>675g</strong> · Nuit du Fléau 300 → <strong>625g</strong></span></li>
+            <li><span class="up">Lance du Héros 300 → <strong>150g</strong> · Marteau de Sinad 350 → <strong>250g</strong></span></li>
+            <li><strong>Grande Pioche</strong> : devient un objet de base (sans composant), <strong>875g</strong>, 30 → <strong>25 AD</strong>.</li>
+            <li><strong>Dague Destructrice</strong> : recette Petite Épée ×2 + 300g, 25 → <strong>20 AD</strong>, ignore <strong>4 %</strong> de l'armure (avant 3,5 %).</li>
+            <li><strong>Hydre de Poséidon</strong> : recette Ceinture de Vie + Hache de Guerre + Lame Noire + 50g, 400 → <strong>600 HP</strong>. Chaque attaque de base (avant : la première du tour) inflige <strong>2 % de vos HP max</strong> à la cible et <strong>3 %</strong> aux autres ennemis à 4 cases ou moins d'elle.</li>
+            <li><strong>Lame de Nargoth</strong> : recette Dague Destructrice + Marteau de Sinad + 750g, <strong>60 AD, −1 CD</strong> (plus de HP), Vigilance Sombre supprimée. Le +1 PM est remplacé par <strong>Embuscade</strong> : après 2 tours sans blesser d'ennemi, votre première attaque de base inflige <strong>50 + 3×votre réduction d'armure fixe</strong> en dégâts magiques.</li>
+            <li><strong>Flamme du Soleil Flamboyant</strong> : <strong>350 HP, 15 % armure</strong> ; en fin de tour, les ennemis à <strong>3 cases ou moins</strong> (avant : adjacents) subissent <strong>20 + 2 % de vos HP max</strong> (avant 5 %).</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">Objets de mana et de soutien</div>
+          <ul>
+            <li><span class="down">Collier Régénérant 200 → <strong>300g</strong></span> · <strong>Casque du Nécromentien</strong> : <strong>−2 CD</strong> (avant −1).</li>
+            <li><strong>Compagnon Fidèle</strong> : <strong>supprimé</strong>.</li>
+            <li><strong>Cœur du Monde</strong> : fabrication 20 → 450g, régén. mana 120 → <strong>100 %</strong>, efficacité 18 → <strong>16 %</strong> ; par tranche de 100 % de régén. mana : <strong>+15 AP et +2 %</strong> (avant +10 AP et +4 %).</li>
+            <li><strong>Couronne du Gladiateur</strong> : fabrication 250 → 400g, 250 → <strong>200 HP</strong>. Elle protège désormais <strong>un seul allié</strong>, le plus proche de vous à <strong>6 cases ou moins</strong> : <strong>14 %</strong> de ses dégâts vous sont redirigés (avant 20 %, sans limite de portée ni d'alliés), et vous êtes <strong>soigné de 12 %</strong> des dégâts qu'il inflige.</li>
+            <li><strong>Danse des Morts</strong> : fabrication 300 → 650g.</li>
+            <li><strong>Écho du Cœur</strong> : recette Cœur de Vie + Cristal de Vie + 500g, charges limitées à <strong>250</strong>.</li>
+            <li><strong>Couronne de la Reine</strong> : fabrication 200 → 850g, <strong>200 HP, 75 % régén. mana, +8 % d'efficacité</strong> ; vos soins et boucliers sur vos alliés gagnent <strong>0,5 % de votre mana max</strong>. Plus d'or hors zone.</li>
+            <li><strong>Diadème de la Reine</strong> : mêmes statistiques que la Couronne (<strong>1000 de mana au total</strong> avec le passif) ; garde le bonus de 0,5 % (le soin de 6 % du mana max est supprimé). Un allié à 8 cases ou moins que vous avez soigné ou protégé lors des 2 derniers tours est <strong>soigné de 0,8 % de votre mana max</strong> dès qu'il subit des dégâts (3 tours de CD par allié).</li>
+            <li><strong>Sceptre de Mana</strong> : recette Grimoire Magique + Larme de Mana + Livre d'Incantations + 450g, <strong>70 AP, −2 CD, 600 mana</strong>, plus de régén. de mana ; donne de l'AP égale à <strong>1 % du mana bonus</strong>.</li>
+            <li><strong>Sceptre de l'Ange</strong> : <strong>70 AP, −2 CD, 300 mana</strong> (<strong>1000 au total</strong> avec le passif) ; AP égale à <strong>2 % du mana bonus</strong> ; Dernier Recours donne un bouclier de <strong>18 % du mana max</strong> (avant 100 % du mana actuel) ; Solde de mana (sorts 15 % moins chers) <strong>supprimé</strong>.</li>
+            <li><strong>Nouveaux objets du patch</strong> — fabrication : Casque de l'Empereur Ninja <strong>650g</strong> (Ceinture de Vie + Moyenne Armure + Grande Cape Antimagie) · Ceinture Runique <strong>800g</strong> (Cape Moyenne d'Antimagie + Grande Cape Antimagie) · Masque du Dieu de la Guerre <strong>1000g</strong> (Lame Noire ×2) · Bouclier Anticritique <strong>500g</strong> · Poing de Rage <strong>775g</strong> · Fouet Tranchant <strong>1000g</strong> · Lance de l'Ange <strong>900g</strong> · Lame Hachoir <strong>1000g</strong>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> SYSTÈME</div>
+      <div class="sys-grid">
+        <div class="sys-card">
+          <div class="sys-card-title">Attaques de base</div>
+          <ul>
+            <li>Les objets ne peuvent plus donner que <strong>+3 attaques de base</strong> par tour au maximum (4 au total). Les sorts et passifs de héros peuvent toujours dépasser cette limite.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /patch-main -->
+
+</div><!-- /patch-body fr -->
+<div class="patch-body" data-lang="ko" style="display:none">
+
+  <div class="patch-main">
+
+    <div>
+      <div class="section-title"><span class="section-icon new">★</span> 새 영웅</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">타아라브 — 메이지</div>
+          <ul>
+            <li><strong>패시브 — 바람의 주인 :</strong> 아이템 AD가 AP에도 100% 더해집니다. 바람 구슬(첫 Q 전까지는 타아라브 위, 이후 Q로 보낸 칸)이 3칸 이내의 적에게 그 적의 턴 시작 시 0.2×AD + 0.4×AP 마법 피해를 입힙니다.</li>
+            <li><strong>Q — 바람의 지배 :</strong> 구슬을 칸으로 보냅니다(사거리 5). 1-3-5-3-1 범위에 70 + 0.3×AD + 0.8×AP 마법 피해. 마나 70, 쿨다운 4.</li>
+            <li><strong>W — 회오리 :</strong> 구슬에서 5칸 이내의 적을 구슬 옆으로 끌어당기고 50 + 0.2×AD + 0.4×AP 마법 피해. 마나 110, 쿨다운 5.</li>
+            <li><strong>R — 원소의 광기 :</strong> 구슬에서 6칸 이내의 적에게 70 + 0.3×AD + 0.6×AP 마법 피해, 3턴 동안 턴당 20 + 0.2×AP 화상. 마나 140, 쿨다운 9.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">네지르 — 로머</div>
+          <ul>
+            <li><strong>패시브 — 지휘관 :</strong> 전리품 구역마다 방어력 +1%, 마법 저항력 +1%(최대 20%).</li>
+            <li><strong>Q — 지휘관의 창 :</strong> 창을 꽂습니다(사거리 5, 직선) : 착지 지점 3칸 이내의 적에게 110 + 0.7×AD 물리 피해, 창에서 5칸 이내의 아군에게 2턴 동안 50 + 0.6×AD 보호막. 마나 80, 쿨다운 4.</li>
+            <li><strong>W — 구하러 간다 :</strong> 창으로 순간이동(직선 5칸 이내), 4칸 이내의 적에게 이동력 2 둔화와 120 + 0.4×AD 물리 피해. 마나 100, 쿨다운 4.</li>
+            <li><strong>R — 네지르의 천둥 :</strong> 상하좌우 각 4칸 십자(벽에서 멈춤)에 180 + 0.6×AD 물리 피해. 마나 140, 쿨다운 8.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">페넬로페 — 로머</div>
+          <ul>
+            <li><strong>패시브 — 정원 :</strong> 턴이 끝날 때마다 자기 칸에 식물이 자랍니다. 다친 아군이 지나가면 130 + 0.3×AD + 0.3×AP 회복, 적이 지나가면 식물을 부수지만 이동력 2를 잃습니다.</li>
+            <li><strong>Q — 보호 :</strong> 3×3 범위(사거리 4) : 아군에게 3턴 동안 140 + 0.4×AP 보호막. 마나 110, 쿨다운 5.</li>
+            <li><strong>W — 땅의 가시덤불 :</strong> 1-3-5-3-1 범위(사거리 4) : 적을 2칸 끌어당기고 150 + 0.4×AP 마법 피해, 이동력 2 둔화. 마나 130, 쿨다운 4.</li>
+            <li><strong>R — 개화 :</strong> 1-3-5-3-1 범위(사거리 2) : 기절 + 130 + 0.2×AP 마법 피해. 마나 150, 쿨다운 10.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">오니스 — 솔로</div>
+          <ul>
+            <li><strong>패시브 — 분노 :</strong> 마나 대신 분노 바(0~100), 기본 공격과 스킬마다 +10. 이전 턴 이후 공격하지도 공격받지도 않았다면 턴 시작 시 −10.</li>
+            <li><strong>Q — 근접전 :</strong> 직선 2칸 돌진(시야 불필요), 인접한 적에게 100 + 0.6×AD 물리 피해. 분노 50 이상이면 50을 소모해 0.4×AD 회복. 쿨다운 4.</li>
+            <li><strong>W — 찢어발기기 :</strong> 인접한 적에게 80 + 0.7×AD 물리 피해와 이동력 2 둔화. 분노가 50을 넘으면 50을 소모해 기절. 쿨다운 4.</li>
+            <li><strong>R — 분노의 광기 :</strong> 분노 100, 2턴 동안 AD +50, 이동력 +1, 최대 HP +300. 쿨다운 10.</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">아트레누스 — 서포터</div>
+          <ul>
+            <li><strong>패시브 — 마나의 발걸음 :</strong> 이동에 쓴 이동력 1마다 마나 10 회복.</li>
+            <li><strong>Q — 끌어당김 :</strong> 적을 자신에게 끌어당기고(사거리 5, 직선, 시야 불필요) 140 + 0.3×AP 마법 피해. 마나 120, 쿨다운 5.</li>
+            <li><strong>W — 꼼짝 마 :</strong> 인접한 적에게 160 + 0.2×AP 마법 피해, 속박 + 침묵. 마나 140, 쿨다운 4.</li>
+            <li><strong>R — 분풀이 :</strong> 5칸 이내의 적에게 150 + 0.3×AP 마법 피해, 이동력 −2. 마나 150, 쿨다운 10.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon buff">⇅</span> 꽥샷</div>
+      <div class="sys-grid">
+        <div class="sys-card">
+          <div class="sys-card-title">꽥샷 — 딜러</div>
+          <ul>
+            <li><span class="down">패시브 : 적이 꽥샷에게서 <strong>12칸 이상</strong> 떨어지면 스택이 사라집니다.</span></li>
+            <li><span class="up">W — 사냥감 변경 : 옮기는 스택 <strong>50% → 75%</strong>.</span></li>
+            <li>R — 결정타 : <strong>스택당 15 + 0.15×AD</strong> (이전 25 + 0.1×AD). 스택이 없는 대상에게는 사용할 수 없습니다.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon new">★</span> 새 아이템</div>
+      <div class="sys-grid">
+        <div class="sys-card">
+          <div class="sys-card-title">재료</div>
+          <ul>
+            <li><strong>큰 반마법 망토</strong> (작은 반마법 망토 + 300g) : 마법 저항력 +12%.</li>
+            <li><strong>수호자의 흉갑</strong> (작은 갑옷 2개 + 100g) : 방어력 +17%.</li>
+            <li><strong>전투 도끼</strong> (작은 검 2개 + 300g) : AD +25. 턴 첫 공격 : 대상에게 +0.5×AD, 5칸 이내의 적에게 0.4×AD(원거리 0.2×AD).</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">방어</div>
+          <ul>
+            <li><strong>심연의 가면</strong> : 쿨다운 −1, HP +350, 마법 저항력 +15%. 7칸 이내의 적이 받는 마법 피해 +12%(아군 피해 포함).</li>
+            <li><strong>닌자 황제의 투구</strong> : 방어력 +12%, 마법 저항력 +12%, HP +350. 전투 턴마다 방어력·마법 저항력 +3%(최대 15%).</li>
+            <li><strong>룬 허리띠</strong> : 마법 저항력 +20%, HP +400, 재생 +100%. 2턴 동안 마법 피해가 없으면 최대 HP 15%의 마법 보호막.</li>
+            <li><strong>치명타 방지 방패</strong> : 방어력 +20%, HP +350. 받는 치명타 −35%, 3칸 이내의 적 이동력 −1.</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">전사</div>
+          <ul>
+            <li><strong>망자의 검</strong> : 쿨다운 −1, AD +60, 방어력 +15%. 받는 피해의 30%를 3턴에 나눠 받음 ; 처치(또는 최근 3턴 안에 피해를 준 적의 죽음) 시 취소되고 최대 HP의 0.5×방어력 % 회복.</li>
+            <li><strong>재앙의 밤</strong> : AD +60, 쿨다운 −1. 3턴 안에 같은 적에게 물리 스킬 2회 : 최대 HP 6%(원거리 4%) + 피해의 35% 보호막. 쿨다운 4.</li>
+            <li><strong>전쟁신의 가면</strong> : AD +40, HP +550. 잃은 HP의 0~10%만큼 추가 AD.</li>
+            <li><strong>영웅의 창</strong> : 쿨다운 −1, AD +65, 생명력 흡수 +12%. 전투 도끼와 같고 +0.75×AD, 이 피해는 생명력 흡수 100%.</li>
+            <li><strong>용의 검</strong> : AD +45, HP +450, 쿨다운 −1. 물리 스킬이 적중하면 스킬 쿨다운 −1(궁극기 제외).</li>
+            <li><strong>분노의 주먹</strong> : HP +400, 추가 AD = 기본 AD의 50%, 둔화 −1. HP 30% 미만 : 최대 HP 60% 보호막, 매 턴 1/3 감소(쿨다운 8).</li>
+            <li><strong>날카로운 채찍</strong> : AD +40, 공격 +1, HP +450. 전투 도끼와 같고 +0.6×AD, 이동력 1 둔화.</li>
+            <li><strong>천사의 창</strong> : 쿨다운 −1, AD +40, HP +400. 다음 공격 치명타 ×1.8(무한의 칼날 ×3.6), 피해의 90%(원거리 45%) + 잃은 HP 4% 회복. 쿨다운 4.</li>
+            <li><strong>식칼 칼날</strong> : 마법 저항력 +15%, 공격 +1. 둔화 −1, 기본 공격 +30 마법 피해.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon nerf">⇅</span> 밸런스 — 아이템</div>
+      <div class="sys-grid">
+        <div class="sys-card">
+          <div class="sys-card-title">조합 비용</div>
+          <ul>
+            <li><span class="down">심연의 가면 300 → <strong>1000g</strong> · 골렘의 판갑 250 → <strong>850g</strong> · 눈물의 가면 0 → <strong>700g</strong> · 왕자의 관 160 → <strong>400g</strong></span></li>
+            <li><span class="down">태고의 지팡이 200 → <strong>450g</strong> · 얼음 홀 250 → <strong>450g</strong> · 원거리 집중 350 → <strong>600g</strong> · 신의 모자 150 → <strong>1100g</strong></span></li>
+            <li><span class="down">마법 권총 300 → <strong>600g</strong> · 마법의 분노 200 → <strong>900g</strong></span></li>
+            <li><span class="up">악령의 홀 600 → <strong>450g</strong></span></li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">변경된 아이템</div>
+          <ul>
+            <li><strong>언데드의 서</strong> : 조합법에 생명의 심장 추가, HP 150 → <strong>350</strong>, 조합 300 → 400g.</li>
+            <li><strong>강령술사의 투구</strong> : 조합법에 생명의 심장 추가, <strong>HP +350</strong>, 조합 600 → 450g.</li>
+            <li><strong>불꽃 쌍검</strong> : AD 35 / AP 20 → <strong>AD 30 / AP 30</strong>, 조합 550 → 1000g.</li>
+            <li><strong>어둠의 횃불</strong> : 마나 350 → <strong>600</strong>, 화상 0.1 → <strong>0.15×AP</strong>, 화상에 걸린 적 하나당 <strong>AP +4%</strong>(화상 지속 중) ; 조합 400 → 700g.</li>
+            <li><strong>심연의 지팡이</strong> : <strong>40%</strong> 무시(이전 35%), 조합 350 → 1050g.</li>
+            <li><strong>악마의 눈</strong> : HP 200 → <strong>350</strong>, <strong>최대 HP의 2%</strong>만큼 AP 획득 ; 조합 350 → 950g.</li>
+            <li><strong>악령의 메아리</strong> : 패시브 0.15×AP → <strong>70 + 0.1×AP</strong>, 조합 300 → 450g.</li>
+            <li><strong>마법 검</strong> : AP 55 → <strong>100</strong>, 조합 350 → 250g.</li>
+            <li><strong>추진 허리띠</strong> : 주문서 대신 생명의 심장, AP 70 → <strong>60</strong>, HP 300 → <strong>350</strong>, 조합 300 → 350g.</li>
+            <li><strong>신의 단검</strong> : 최대 HP 제거, 패시브 0.35×AP → <strong>15 + 0.15×AP</strong>, 조합 300 → 500g.</li>
+            <li><strong>반마법 장막</strong> : AP 100 → <strong>105</strong>, 마법 저항력 12 → <strong>15%</strong>.</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">공격 및 방어 아이템</div>
+          <ul>
+            <li><span class="down">신성한 수호 방패 300 → <strong>700g</strong> · 신성한 반지 300 → <strong>550g</strong></span></li>
+            <li><strong>가시 공</strong> : 조합법 작은 갑옷 ×2 + 작은 검 + 150g, <strong>AD 15 / 방어력 12%</strong>(HP 제거), <strong>패시브 삭제</strong>.</li>
+            <li><strong>스탈노스의 갑옷</strong> : 조합법 불타는 흉갑 + 중급 갑옷 + 생명의 수정 + 450g, <strong>HP 150 / 방어력 20%</strong> ; 물리 피해를 받으면 공격자에게 <strong>20 + 2×방어력의 마법 피해</strong>를 되돌려주고(피해 비율 대신) 출혈은 그대로 적용합니다.</li>
+            <li><strong>영광의 문장</strong> : 조합법 생명의 거울 + 작은 마법서 ×2 + 700g, 마나 재생 120 → <strong>150%</strong>. 새 패시브 : 속박하거나 기절시키는 스킬의 <strong>쿨다운 1 감소</strong> ; 약화시킨 적은 <strong>2턴 동안 받는 피해 +7%</strong>(약화 효과당 최대 HP 4% 피해 대체).</li>
+            <li><strong>마나의 검</strong> : 조합법 마나의 눈물 + 시나드의 망치 + 작은 검 + 1100g, 마나 200 → <strong>500</strong>, 마나 재생 제거, <strong>최대 마나의 2%</strong>만큼 AD 획득.</li>
+            <li><strong>천사의 검</strong> : 마나 200 → <strong>300</strong>(패시브 +700 포함 <strong>총 1000</strong>). 새 패시브 : <strong>최대 마나의 2%</strong>만큼 AD ; 물리 피해 스킬이 <strong>최대 마나의 4%(원거리 3%)</strong> 추가 피해 ; 기본 공격이 <strong>최대 마나의 1.2%</strong> 추가 피해. 마나 할인과 마나 강화는 삭제. 변신 시 얻은 마나는 유지됩니다.</li>
+            <li><strong>악마의 칼날</strong> : 조합법에 큰 곡괭이 추가, 조합 450 → 725g, 생명력 흡수 12 → <strong>10%</strong>, 상한 근접 <strong>7%</strong>(14턴) / 원거리 <strong>5%</strong>(10턴).</li>
+            <li><strong>닌자의 칼날</strong> : 조합법 작은 검 ×3 + 파괴의 단검 + 675g, AD 70 → <strong>55</strong>, 방어력 <strong>7%</strong> 무시(이전 6%).</li>
+            <li><strong>활 지지대</strong>(새 2단계 아이템) : 작은 검 + 작은 치명타 망토 + 350g, <strong>치명타 20% / AD 15</strong>.</li>
+            <li><strong>천사의 관통 활</strong> : 조합법 꿰뚫는 활 + 활 지지대 + 550g, AD 55 → <strong>35</strong>.</li>
+            <li><strong>나비티안 칼날</strong> : 조합법 교차한 검 + 작은 활 + 950g, 쿨다운 감소 <strong>턴당 2회</strong>(이전 3회).</li>
+            <li><strong>보호막 파괴의 칼날</strong> : 조합 600 → 650g, AD 60 → <strong>55</strong> ; 대상이 이후 <strong>3턴</strong> 동안 얻는 보호막이 <strong>50% 감소</strong>.</li>
+            <li><strong>신 살해자</strong> : <strong>삭제</strong>.</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">공격 아이템 (계속)</div>
+          <ul>
+            <li><span class="down">망자의 활 0 → <strong>150g</strong> (AD 65 → <strong>35</strong>) · 도깨비불 400 → <strong>500g</strong> · 검은 칼날 350 → <strong>400g</strong></span></li>
+            <li><strong>반마법 전사</strong> : 조합법 반마법 칼날 + 시나드의 망치 + 750g, 마법 저항력 22 → <strong>18%</strong>. 새 패시브 : 마법 피해로 HP가 <strong>최대 HP의 30%</strong> 아래로 떨어지게 되면 2턴 동안 <strong>200 + 추가 AD의 150%(원거리 120%)</strong> 마법 보호막과 <strong>생명력 흡수 +15%</strong>를 얻습니다(0.2×AD 감소 대체).</li>
+            <li><strong>황금 리볼버</strong> : 조합 400 → 525g, AD 55 → <strong>50</strong>, 방어력 <strong>4.5%</strong> 무시(이전 6%).</li>
+            <li><strong>무한의 칼날</strong> : 조합 200 → 725g, AD 70 → <strong>75</strong>, 치명타가 <strong>일반 치명타의 1.3배</strong>(600% 대신 390%).</li>
+            <li><strong>전격의 칼날</strong> : 조합법 작은 활 + 큰 곡괭이 + 도깨비불 + 425g, <strong>AP 45 / AD 45 / 공격 +1</strong>(치명타 제거). 기본 공격마다 <strong>에너지 25%</strong> ; 100%가 되면 에너지를 소모하고 방전(대상 주변 80 마법 피해)이 발동합니다(쿨다운 1턴 대체).</li>
+            <li><strong>불의 대포</strong> : 조합 200 → 650g, 사거리 +1 제거. 기본 공격마다 <strong>에너지 25%</strong> ; 100%가 되면 다음 기본 공격의 <strong>사거리 +2</strong>, <strong>40 마법 피해</strong>.</li>
+            <li><strong>피 묻은 검</strong> : 조합 200 → 325g, 생명력 흡수 20 → <strong>15%</strong>. 새 패시브 : 최대 HP를 넘는 생명력 흡수가 <strong>사라지지 않는 보호막(최대 345)</strong>이 됩니다.</li>
+            <li><strong>악마의 식칼</strong> : 조합법 백색 망령의 망치 + 생명의 심장 + 큰 곡괭이 + 225g, <strong>AD 45 / HP 400</strong>. 방어구 파괴는 <strong>기본 공격과 물리 피해 스킬</strong>에만 적용 ; 턴의 첫 기본 공격만 이동력 1을 줍니다.</li>
+            <li><strong>채찍 검</strong> : <strong>삭제</strong>.</li>
+            <li><strong>푸른 기사의 재앙</strong> : 조합법 백색 망령의 망치 + 검은 칼날 + 500g, 추가 공격 제거.</li>
+            <li><strong>악의 푸른 낫</strong> : 조합법 푸른 칼날 + 작은 치명타 망토 + 시나드의 망치 + 500g, 마나 제거.</li>
+            <li><strong>푸른 칼날</strong> : 조합 850 → 900g, <strong>쿨다운 −1</strong>, 강화 공격 보너스 1.5 → <strong>1.2×기본 AD</strong>.</li>
+            <li><strong>고유 패시브 « 마법 부여 칼날 »</strong> : 푸른 칼날, 악의 푸른 낫, 신성한 삼위일체, 냉각 건틀릿의 강화 공격 보너스가 <strong>더 이상 중첩되지 않습니다</strong>. 여러 개를 가지고 있으면 하나만 적용됩니다(우선순위 : 신성한 삼위일체, 악의 푸른 낫, 냉각 건틀릿, 푸른 칼날).</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">새 아이템</div>
+          <ul>
+            <li><strong>얼음 다이아몬드</strong> : 수호자의 흉갑 + 얼어붙은 방패 + 600g. <strong>쿨다운 −1, 마나 400, 방어력 20%</strong>. <strong>7칸 이내</strong>의 적은 턴당 <strong>기본 공격이 1회 줄어듭니다</strong>(최소 1회).</li>
+            <li><strong>다중 활</strong> : 교차한 검 + 작은 활 + 650g. <strong>공격 +1, 치명타 25%</strong>. 기본 공격(스킬 제외)이 대상에서 <strong>5칸 이내</strong>의 적 영웅에게도 <strong>60%의 피해와 적중 효과</strong>를 입힙니다.</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">방어 아이템</div>
+          <ul>
+            <li><span class="down">마법 정령의 갑옷 550 → <strong>650g</strong></span></li>
+            <li><strong>생명의 심장</strong> : 조합법 생명의 수정 + 400g.</li>
+            <li><strong>티타늄 심장</strong> : 조합법 생명의 허리띠 ×2 + 생명의 수정 ×2 + 400g.</li>
+            <li><strong>생명의 갑옷</strong> : 조합법 생명의 허리띠 ×2 + 생명의 수정 ×2 + 400g. 기존 패시브에 더해 <strong>아이템이 주는 최대 HP의 12%</strong>를 추가로 얻습니다(이 아이템 포함).</li>
+            <li><strong>불멸 악마의 흉갑</strong> : 조합 200 → 800g, HP 500 → <strong>400</strong>, 폭발 7 → <strong>최대 HP의 3%</strong>, 회복 150 → <strong>250%</strong>.</li>
+            <li><strong>냉각 건틀릿</strong> : 조합법 푸른 칼날 + 생명의 수정 + 중급 갑옷 + 800g, 마나 재생 제거, <strong>HP +300</strong>.</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">장화</div>
+          <ul>
+            <li><span class="up">평범한 장화 400 → <strong>300g</strong></span></li>
+            <li><strong>마법 방지 장화</strong> : + 작은 반마법 망토, 550g, HP 재생 제거 ; 받는 둔화 <strong>이동력 1 감소</strong>.</li>
+            <li><strong>강화 장화</strong> : + 작은 갑옷, 600g, HP 재생 제거 ; <strong>기본 공격으로 받는 피해 −10%</strong>.</li>
+            <li><strong>공격자의 장화</strong> : + 작은 활, 100g, AD 제거.</li>
+            <li><strong>암살자의 장화</strong> : AD 제거, 방어력 <strong>6%</strong> 무시(이전 4.5%).</li>
+            <li><strong>마법사의 신발</strong> : 마법 저항력 <strong>6%</strong> 무시(이전 4.5%).</li>
+            <li><strong>신속의 장화</strong>(600g), <strong>초고속 장화</strong>(700g) : HP·마나 재생 제거.</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">지원 아이템</div>
+          <ul>
+            <li><strong>신성한 망치</strong> : <strong>삭제</strong>.</li>
+            <li><strong>신성한 삼위일체</strong> : 조합법 푸른 칼날 + 백색 망령의 망치 + 작은 활 + 533g, <strong>AD 36, 쿨다운 −1, 공격 +1, HP 333</strong>(마나 제거). 턴의 첫 기본 공격만 이동력 1을 줍니다.</li>
+            <li><strong>붉은 마법부여자</strong> : 조합 450 → 700g, <strong>AP 45, 마나 재생 125%, 회복·보호막 효과 +10%</strong>(HP·이동력 제거). 오라 대체 : 아군에게 보호막을 주면 2턴 동안 <strong>턴당 기본 공격 +1, 공격마다 마법 피해 20</strong>(쿨다운 없음, 중첩 없음).</li>
+            <li><strong>신성한 보호</strong> : 조합법 생명의 심장 + 용기의 심장 + 900g, <strong>쿨다운 −1, HP 250, 마나 재생 100%, 회복·보호막 효과 +12%</strong>(AP 제거). 기절이 취소된 아군이 <strong>250 HP를 회복</strong>합니다.</li>
+            <li><strong>달의 성소</strong> : 조합 200 → 500g. 새 패시브 : 아군을 회복시키거나 보호막을 주면 대상에서 8칸 이내의 <strong>HP 비율이 가장 낮은 아군</strong>이 <strong>회복량의 30% 또는 보호막의 35%</strong>를 받습니다. 다친 아군이 없으면 대상이 추가로 받습니다.</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">물리 아이템 (계속)</div>
+          <ul>
+            <li><span class="down">망자의 검 200 → <strong>275g</strong> · 용의 검 300 → <strong>675g</strong> · 재앙의 밤 300 → <strong>625g</strong></span></li>
+            <li><span class="up">영웅의 창 300 → <strong>150g</strong> · 시나드의 망치 350 → <strong>250g</strong></span></li>
+            <li><strong>큰 곡괭이</strong> : 기본 아이템(재료 없음), <strong>875g</strong>, AD 30 → <strong>25</strong>.</li>
+            <li><strong>파괴의 단검</strong> : 조합법 작은 검 ×2 + 300g, AD 25 → <strong>20</strong>, 방어력 <strong>4%</strong> 무시(이전 3.5%).</li>
+            <li><strong>포세이돈의 히드라</strong> : 조합법 생명의 허리띠 + 전투 도끼 + 검은 칼날 + 50g, HP 400 → <strong>600</strong>. 모든 기본 공격(이전 : 턴의 첫 공격)이 대상에게 <strong>최대 HP의 2%</strong>, 대상에서 4칸 이내의 다른 적에게 <strong>3%</strong> 피해를 입힙니다.</li>
+            <li><strong>나르고스의 칼날</strong> : 조합법 파괴의 단검 + 시나드의 망치 + 750g, <strong>AD 60, 쿨다운 −1</strong>(HP 제거), 어둠의 경계 삭제. 이동력 +1 대신 <strong>매복</strong> : 2턴 동안 적에게 피해를 입히지 않았다면 첫 기본 공격이 <strong>50 + 3×고정 방어력 감소</strong> 마법 피해.</li>
+            <li><strong>타오르는 태양의 불꽃</strong> : <strong>HP 350, 방어력 15%</strong> ; 턴 종료 시 <strong>3칸 이내</strong>(이전 : 인접)의 적에게 <strong>20 + 최대 HP의 2%</strong>(이전 5%).</li>
+          </ul>
+        </div>
+        <div class="sys-card">
+          <div class="sys-card-title">마나·지원 아이템</div>
+          <ul>
+            <li><span class="down">재생의 목걸이 200 → <strong>300g</strong></span> · <strong>강령술사의 투구</strong> : <strong>쿨다운 −2</strong>(이전 −1).</li>
+            <li><strong>충실한 동료</strong> : <strong>삭제</strong>.</li>
+            <li><strong>세계의 심장</strong> : 조합 20 → 450g, 마나 재생 120 → <strong>100%</strong>, 효과 18 → <strong>16%</strong> ; 마나 재생 100%마다 <strong>AP +15, +2%</strong>(이전 AP +10, +4%).</li>
+            <li><strong>검투사의 관</strong> : 조합 250 → 400g, HP 250 → <strong>200</strong>. 이제 <strong>6칸 이내</strong>에서 가장 가까운 <strong>아군 한 명</strong>만 보호 : 피해의 <strong>14%</strong>를 대신 받고(이전 20%, 범위·인원 제한 없음), 그 아군이 입힌 피해의 <strong>12%</strong>만큼 회복합니다.</li>
+            <li><strong>망자의 춤</strong> : 조합 300 → 650g.</li>
+            <li><strong>심장의 메아리</strong> : 조합법 생명의 심장 + 생명의 수정 + 500g, 충전량 최대 <strong>250</strong>.</li>
+            <li><strong>여왕의 관</strong> : 조합 200 → 850g, <strong>HP 200, 마나 재생 75%, 효과 +8%</strong> ; 아군에게 주는 회복·보호막이 <strong>최대 마나의 0.5%</strong> 증가. 골드 보너스 삭제.</li>
+            <li><strong>여왕의 왕관</strong> : 관과 같은 능력치(패시브 포함 <strong>마나 총 1000</strong>) ; 0.5% 보너스 유지(최대 마나 6% 회복 삭제). 최근 2턴 동안 회복·보호막을 준 8칸 이내 아군이 피해를 받으면 즉시 <strong>최대 마나의 0.8%</strong> 회복(아군당 쿨다운 3턴).</li>
+            <li><strong>마나의 홀</strong> : 조합법 마법 주문서 + 마나의 눈물 + 주문서 + 450g, <strong>AP 70, 쿨다운 −2, 마나 600</strong>, 마나 재생 제거 ; <strong>추가 마나의 1%</strong>만큼 AP.</li>
+            <li><strong>천사의 홀</strong> : <strong>AP 70, 쿨다운 −2, 마나 300</strong>(패시브 포함 <strong>총 1000</strong>) ; <strong>추가 마나의 2%</strong>만큼 AP ; 최후의 수단 보호막 <strong>최대 마나의 18%</strong>(이전 현재 마나의 100%) ; 마나 할인(15%) <strong>삭제</strong>.</li>
+            <li><strong>이번 패치의 새 아이템</strong> — 조합 비용 : 닌자 황제의 투구 <strong>650g</strong>(생명의 허리띠 + 중급 갑옷 + 큰 반마법 망토) · 룬 허리띠 <strong>800g</strong>(중급 반마법 망토 + 큰 반마법 망토) · 전쟁신의 가면 <strong>1000g</strong>(검은 칼날 ×2) · 치명타 방지 방패 <strong>500g</strong> · 분노의 주먹 <strong>775g</strong> · 날카로운 채찍 <strong>1000g</strong> · 천사의 창 <strong>900g</strong> · 식칼 칼날 <strong>1000g</strong>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> 시스템</div>
+      <div class="sys-grid">
+        <div class="sys-card">
+          <div class="sys-card-title">기본 공격</div>
+          <ul>
+            <li>아이템으로 얻는 기본 공격은 턴당 <strong>최대 +3</strong>(총 4회)입니다. 스킬과 영웅 패시브는 이 한도를 넘을 수 있습니다.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /patch-main -->
+
+</div><!-- /patch-body ko -->
+</div><!-- /patch-170 -->
+
+<!-- ══════════════════════════════════════════════════════ -->
 <!-- PATCH ALPHA 1.6.3 — Murs de Nova, Shallah, annuler achat -->
 <!-- ══════════════════════════════════════════════════════ -->
-<div id="patch-163" class="patch-section active">
+<div id="patch-163" class="patch-section">
 <div class="patch-body" data-lang="fr">
 
   <div class="patch-main">

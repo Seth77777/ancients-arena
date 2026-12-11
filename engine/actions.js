@@ -95,8 +95,7 @@ function canStartCast(g, hero, spell) {
   } else if (!recallReact && hero.cooldowns[spell.id] > 0) {
     return false;
   }
-  const manaDisco = hero.items.includes('sceptre_ange') || hero.items.includes('epee_ange');
-  const cost = manaDisco ? Math.floor(spell.manaCost * 0.85) : spell.manaCost;
+  const cost = spell.manaCost;   // (1.7.0 : plus de réduction de coût du Sceptre de l'Ange)
   if (!recallReact && hero.currentMana < cost) return false;
   if (g.actionsUsed >= MAX_ACTIONS) return false;
   if (hero.mutedThisTurn || (hero.statusEffects || []).some(e => e.type === 'mute')) return false;
@@ -231,6 +230,9 @@ function cellCastCertainlyFails(g, hero, spell, tt, x, y, enemies) {
   switch (tt) {
     case 'zone': {
       const sz = spell.zone.size;
+      // Penelope Q (1.7.0) : le carré doit contenir un allié
+      if (spell.allyShieldSquare) return !g._getAllies(hero.playerIdx).some(a =>
+        a.position && Math.abs(a.position.x - x) <= sz && Math.abs(a.position.y - y) <= sz);
       return !enemies.some(e => Math.abs(e.position.x - x) <= sz && Math.abs(e.position.y - y) <= sz);
     }
     case 'egnamita_w':

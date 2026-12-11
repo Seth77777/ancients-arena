@@ -92,7 +92,7 @@ test('Hornet W : attaque de base renforcée (Lame Bleue), bonus et vol de PM sur
   const plain = run({ castW: false }), boosted = run({ castW: true });
   assert.equal(boosted.lost - plain.lost, Math.floor(30 + 0.6 * plain.ad), 'bonus 30 + 0,6 AD sur l\'attaque');
   const bladed = run({ castW: true, blade: true });
-  assert.equal(bladed.lost - boosted.lost, Math.floor(1.5 * plain.baseAD), 'Lame Bleue déclenchée');
+  assert.equal(bladed.lost - boosted.lost, Math.floor(1.2 * plain.baseAD), 'Lame Bleue déclenchée');
   const marked = run({ castW: true, marked: true });
   assert.equal(marked.lost - boosted.lost, Math.floor(15 + 0.8 * plain.ad), 'bonus sur cible marquée');
   assert.deepEqual([marked.pmGain, marked.foePm], [1, 2], 'vol de 1 PM');
@@ -131,7 +131,7 @@ test('Cupidon W (1.6.3) : dash, prochaine AA renforcée (Lame Bleue) +0,75 AD sa
   assert.equal(boosted.first - plain.first, bonus, '1re AA : +0,75 AD');
   assert.equal(boosted.second, plain.second, '2e AA du tour : plus de bonus');
   const bladed = run({ castW: true, blade: true });
-  assert.equal(bladed.first - boosted.first, Math.floor(1.5 * plain.baseAD), 'Lame Bleue sur la 1re AA');
+  assert.equal(bladed.first - boosted.first, Math.floor(1.2 * plain.baseAD), 'Lame Bleue sur la 1re AA');
   assert.equal(bladed.second, boosted.second, 'Lame Bleue une seule fois');
   const critPlain = run({ castW: false, crit: true }), critBoost = run({ castW: true, crit: true });
   assert.equal(critBoost.first - critPlain.first, bonus, 'le bonus ne critique pas');

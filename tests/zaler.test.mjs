@@ -86,7 +86,7 @@ test('Laser Beam : traverse les murs et déclenche Lame Bleue', () => {
   zaler.items.push('blue_blade');
   const hp = a.currentHP;
   assert.ok(g.castSpell(spell('zaler_q'), { x: row.x + 1, y: row.y }));
-  assert.equal(hp - a.currentHP, Q_DMG + 90, '+1,5 × AD de base (Lame Bleue, 1.6.0)');
+  assert.equal(hp - a.currentHP, Q_DMG + 72, '+1,2 × AD de base (Lame Bleue, 1.7.0)');
 });
 
 test('Laser Beam : refusé sans ennemi sur la ligne (aucun effet)', () => {
@@ -155,7 +155,7 @@ test('Stank : 60 AD, 320 mana, Appel 140 + 0,9 AD ; Gros Calibre sans effets à 
   const t = HERO_TYPES.dpt_2;
   assert.deepEqual([t.ad, t.maxMana], [60, 320]);
   assert.equal(t.spells.find(s => s.id === 'stank_r').adRatio, 0.9);
-  assert.equal(EQUIPMENT.gantelet_refroidissant.combineCost, 100, 'Gantelet : +100 g');
+  assert.equal(EQUIPMENT.gantelet_refroidissant.combineCost, 800, 'Gantelet : 800 g (1.7.0 ; 100 g le 2026-12-06)');
 
   const teams = [['solo_1', 'roam_6', 'mage_5', 'dpt_2', 'support_4'], TEAMS[1]];
   const g = newGame({ seed: 41, setup: { teams } });
@@ -204,9 +204,9 @@ test('Frigiel 7 % HP max, Vadro Q 0,65 AP, critiques ×3 / ×6, Faëna +10 % par
   const h = { items: [], passive: null, ad: 100 };
   assert.equal(g._aaCritMult(h), 3);
   h.items = ['lame_d_infini'];
-  assert.equal(g._aaCritMult(h), 6);
+  assert.equal(g._aaCritMult(h), 3.9);   // 1.7.0 : 1,3 × le critique normal (avant 6)
   h.passive = 'faena_passive';                 // 100 AD → 10 tranches × 10 % = +1
-  assert.equal(g._aaCritMult(h), 7);
+  assert.equal(g._aaCritMult(h), 4.9);
   h.items = [];
   assert.equal(g._aaCritMult(h), 4);
 });

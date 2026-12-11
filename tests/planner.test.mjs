@@ -60,10 +60,11 @@ test('évaluation : un kill et des dégâts améliorent la valeur ; fin de parti
   const v1 = ev.evaluate(c, me);
   assert.ok(v1 > v0, 'ennemi blessé → mieux pour moi');
   assert.ok(ev.evaluate(c, 1 - me) < ev.evaluate(g, 1 - me), 'et pire pour lui');
-  c._applyDamage(enemy, enemy.currentHP + 10000, c.currentHero);
+  // Sans attaquant : le Bouclier primordial d'Aegis pourrait bloquer le héros actif
+  c._applyDamage(enemy, enemy.currentHP + 10000, null);
   assert.ok(ev.evaluate(c, me) > v1 + 0.5, 'un kill vaut plus que des dégâts');
   const t = g.clone();
-  for (const e of t._getEnemies(me)) t._applyDamage(e, 1e7, t.currentHero);
+  for (const e of t._getEnemies(me)) t._applyDamage(e, 1e7, null);
   t._checkGameOver(); // (les règles l'appellent après chaque action qui inflige des dégâts)
   assert.ok(t.isTerminal());
   assert.equal(ev.evaluate(t, me), ev.w.win);

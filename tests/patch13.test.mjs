@@ -169,22 +169,22 @@ test('Gabriel — Parole Divine immobilise tous les ennemis de la zone', () => {
   assert.ok(a.rootTurns > 0 && b.rootTurns > 0);
 });
 
-test('Lame du Diable : 0,5 % par tour, plafonds 6 % (CàC, tour 12) et 4 % (distance, tour 8) — 1.6.0', () => {
+test('Lame du Diable : 0,5 % par tour, plafonds 7 % (CàC, tour 14) et 5 % (distance, tour 10) — 1.7.0', () => {
   const { g } = setup();
   g.globalTurn = 4;  assert.equal(g._diablePct(true), 0.02);
-  g.globalTurn = 8;  assert.equal(g._diablePct(false), 0.04);
-  g.globalTurn = 12; assert.ok(Math.abs(g._diablePct(true) - 0.06) < 1e-12);
-  g.globalTurn = 40; assert.equal(g._diablePct(true), 0.06); assert.equal(g._diablePct(false), 0.04);
+  g.globalTurn = 10; assert.equal(g._diablePct(false), 0.05);
+  g.globalTurn = 14; assert.ok(Math.abs(g._diablePct(true) - 0.07) < 1e-12);
+  g.globalTurn = 40; assert.equal(g._diablePct(true), 0.07); assert.equal(g._diablePct(false), 0.05);
 });
 
-test('Lames Navitiennes : −1 CD par AA, au plus 3 fois par tour', () => {
+test('Lames Navitiennes : −1 CD par AA, au plus 2 fois par tour (1.7.0)', () => {
   const { g, H } = setup();
   const h = H('dpt_3');
   h.items.push('lames_navitiennes');
   h.cooldowns[h.spells[0].id] = 10;
   h._navitCdThisTurn = 0;
   for (let i = 0; i < 5; i++) g._onHitPerAttack(h);
-  assert.equal(h.cooldowns[h.spells[0].id], 7);
+  assert.equal(h.cooldowns[h.spells[0].id], 8);
 });
 
 test('Attaque Rapide : 3 AA sur la même cible → +12 %, perdu en changeant de cible, puis 3 tours de recharge', () => {
@@ -204,7 +204,7 @@ test('Attaque Rapide : 3 AA sur la même cible → +12 %, perdu en changeant de 
   assert.equal(h.runeCd, 3);
 });
 
-test('Lame Électrique : 80 dégâts magiques autour de la cible, CD 1 tour', () => {
+test('Lame Électrique : 80 dégâts magiques autour de la cible (énergie depuis la 1.7.0)', () => {
   const { g, H } = setup();
   const h = H('dpt_3'), t1 = H('solo_4'), t2 = H('roam_1');
   const c = openArea(g, 3);
@@ -214,12 +214,10 @@ test('Lame Électrique : 80 dégâts magiques autour de la cible, CD 1 tour', ()
   t2.maxHP = t2.currentHP = 99999; t2.shield = 0;
   g._applyLameElectrique(h, t1);
   assert.equal(99999 - t2.currentHP, g._reduceDmg(80, 'magical', t2, 0));
-  assert.equal(h.lameElectriqueCooldown, 1);
-  // Recharge : rien tant que le CD court, de nouveau disponible au tour suivant de l'attaquant
-  g._applyLameElectrique(h, t1);
-  assert.equal(99999 - t2.currentHP, g._reduceDmg(80, 'magical', t2, 0));
-  advanceTo(g, h); g.endHeroTurn(); advanceTo(g, h);
-  assert.equal(h.lameElectriqueCooldown, 0);
+  // Énergie : +25 % par attaque, se déclenche à la 4e puis repart de 0
+  const fires = [1, 2, 3, 4, 5].map(() => g._energyTick(h, 'lame_electrique', 'elecEnergy'));
+  assert.deepEqual(fires, [false, false, false, true, false]);
+  assert.equal(h.elecEnergy, 25);
 });
 
 test('Masque de Larme : +2 % de dégâts par tour en combat, max 10 %', () => {
@@ -257,16 +255,15 @@ test('Velna — Saut lumineux : zone 1-3-5-3-1 sur les cases 4 à 8', () => {
     assert.equal(foe.currentHP < 99999, expectHit, `ennemi en ${d},${off}`);
   }
 });
-test('Enchanteur Rouge : +1 attaque de base aux alliés proches', () => {
+test('Enchanteur Rouge : +1 attaque de base à l\'allié qui a reçu un bouclier (1.7.0, avant : aura)', () => {
   const { g, H } = setup();
   const owner = H('support_1'), ally = H('dpt_3');
-  const c = openArea(g, 3);
-  owner.position = { x: c.x, y: c.y };
-  ally.position = { x: c.x + 2, y: c.y };
   owner.items.push('enchanteur_rouge');
-  g._recalcEnchanteurAura();
-  assert.equal(ally.enchanteurAA, 1);
-  assert.equal(owner.enchanteurAA || 0, 0, 'pas pour le porteur');
+  const snap = g._allySupportSnap(owner);
+  ally.shield = (ally.shield || 0) + 100;
+  g._allySupportProcs(owner, snap);
+  assert.equal(ally.enchanteurUntil, g.globalTurn + 2);
+  assert.equal(owner.enchanteurUntil || 0, 0, 'pas pour le porteur');
   advanceTo(g, ally);
   assert.equal(g.autoAttacksAllowed, 2 + (ally.extraAutoAttacks || 0));
 });
@@ -296,7 +293,7 @@ test('Valeurs du patch 1.3 (données)', async () => {
   assert.equal(HERO_TYPES.support_5.maxHP, 2000);
   assert.equal(HERO_TYPES.solo_4.spells.find(s => s.id === 'grolith_q').baseDamage, 50);
   assert.equal(HERO_TYPES.mage_1.spells.find(s => s.id === 'electro_q').baseDamage, 40);
-  assert.equal(EQUIPMENT.lame_d_infini.stats.ad, 70);
-  assert.equal(EQUIPMENT.canon_de_feu.totalCost, 2100);
+  assert.equal(EQUIPMENT.lame_d_infini.stats.ad, 75);   // 1.7.0 (70 en 1.3)
+  assert.equal(EQUIPMENT.canon_de_feu.totalCost, 2550);   // 1.7.0 (2100 en 1.3)
   assert.ok(RUNES.attaque_rapide && RUNES.vitesse_letale);
 });

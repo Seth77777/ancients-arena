@@ -867,16 +867,16 @@ HERO_TYPES['dpt_5'] = {
     },
     {
       id: 'quackshot_w', name: 'Changement de proie',
-      description: '50% des charges de la cible actuelle sont transférées sur une autre cible.',
+      description: '75% des charges de la cible actuelle sont transférées sur une autre cible.',
       manaCost: 0, range: 5, cooldown: 0, cdMin: 0,
       damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
       targetType: 'enemy_hero', zone: null, effects: []
     },
     {
       id: 'quackshot_r', name: 'Coup de grâce',
-      description: 'Consomme toutes les charges et inflige 25 + 0,10 AD dégâts physiques par charge.',
+      description: 'Consomme toutes les charges et inflige 15 + 0,15 AD dégâts physiques par charge.',
       manaCost: 100, range: 100, cooldown: 9, cdMin: 2,
-      damageType: 'physical', baseDamage: 25, adRatio: 0.10, apRatio: 0,
+      damageType: 'physical', baseDamage: 15, adRatio: 0.15, apRatio: 0,
       targetType: 'enemy_hero', ignoresLoS: true, zone: null, effects: []
     }
   ]
@@ -1383,6 +1383,187 @@ HERO_TYPES['solo_8'] = {
 export const ROLE_ORDER = ['solo', 'roam', 'mage', 'dpt', 'support'];
 
 // ============================================================
+// PATCH 1.7.0 (2026-12-11, kits fournis par l'utilisateur) — remplacent les héros génériques
+// « Mage 8 », « ROAM 7 », « ROAM 8 » et « Solo 9 ». Pas encore de portrait (couleur du rôle).
+// Mécaniques : section « Patch 1.7.0 — héros » de engine/game-state.js.
+// ============================================================
+
+// Taarav — statistiques d'Egnamita. Boule de vent : hero.taaravBall { x, y } (null = sur Taarav,
+// avant son premier Q) ; elle reste là où le Q l'envoie.
+HERO_TYPES['mage_8'] = {
+  id: 'mage_8', name: 'Taarav', role: 'MAGE', roleId: 'mage', roleOrder: 3,
+  colorFill: '#154360', colorStroke: '#2980b9',
+  portrait: 'assets/heroes/taarav.png',
+  passive: 'taarav_passive',
+  maxHP: 1800, maxMana: 400, hpRegen: 20, manaRegen: 35,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 4,
+  spells: [
+    {
+      id: 'taarav_q', name: 'Maîtrise du Vent',
+      description: 'Lance la boule de vent sur une case (portée 5) : elle y reste et inflige 70 + 0,3 AD + 0,8 AP dégâts magiques aux ennemis dans la zone (1-3-5-3-1).',
+      manaCost: 70, range: 5, cooldown: 4, cdMin: 1,
+      damageType: 'magical', baseDamage: 70, adRatio: 0.3, apRatio: 0.8,
+      targetType: 'diamond_zone', zone: { size: 2 }, taaravBall: true, effects: []
+    },
+    {
+      id: 'taarav_w', name: 'Tornade',
+      description: 'Les ennemis à 5 cases ou moins de la boule de vent sont attirés sur une case adjacente à la boule et subissent 50 + 0,2 AD + 0,4 AP dégâts magiques.',
+      manaCost: 110, range: 0, cooldown: 5, cdMin: 1,
+      damageType: 'magical', baseDamage: 50, adRatio: 0.2, apRatio: 0.4,
+      targetType: 'no_target', taaravW: true, zone: null, effects: []
+    },
+    {
+      id: 'taarav_r', name: 'Folie élémentaire',
+      description: 'La boule de vent s\'enflamme : les ennemis à 6 cases ou moins de la boule subissent 70 + 0,3 AD + 0,6 AP dégâts magiques et une brûlure de 20 + 0,2 AP dégâts magiques par tour pendant 3 tours.',
+      manaCost: 140, range: 0, cooldown: 9, cdMin: 1,
+      damageType: 'magical', baseDamage: 70, adRatio: 0.3, apRatio: 0.6,
+      dotBase: 20, dotApRatio: 0.2, dotTurns: 3,
+      targetType: 'no_target', taaravR: true, zone: null, effects: []
+    }
+  ]
+};
+
+// Nejir — statistiques de Masello. Lance posée par le Q : hero.nejirLance { x, y } (jusqu'au W ou
+// au Q suivant). Passif : hero.nejirStacks (zones de butin prises, max 20).
+HERO_TYPES['roam_7'] = {
+  id: 'roam_7', name: 'Nejir', role: 'ROAM', roleId: 'roam', roleOrder: 2,
+  colorFill: '#5b2c6f', colorStroke: '#9b59b6',
+  portrait: 'assets/heroes/nejir.png',
+  passive: 'nejir_passive',
+  maxHP: 2150, maxMana: 360, hpRegen: 40, manaRegen: 35,
+  ad: 70, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 5, po: 1,
+  spells: [
+    {
+      id: 'nejir_q', name: 'Lance du commandant',
+      description: 'Lance une lance sur une case (portée 5, en ligne) : 110 + 0,7 AD dégâts physiques aux ennemis à 3 cases ou moins du point d\'impact. Les alliés à 5 cases ou moins de la lance gagnent un bouclier de 50 + 0,6 AD pendant 2 tours.',
+      manaCost: 80, range: 5, cooldown: 4, cdMin: 1,
+      damageType: 'physical', baseDamage: 110, adRatio: 0.7, apRatio: 0,
+      shieldBase: 50, shieldAdRatio: 0.6, shieldTurns: 2,
+      targetType: 'diamond_zone', lineOnly: true, zone: { size: 3 }, nejirQ: true, effects: []
+    },
+    {
+      id: 'nejir_w', name: 'À la rescousse',
+      description: 'Se téléporte sur la lance (à 5 cases ou moins, en ligne) et ralentit de 2 PM les ennemis à 4 cases ou moins, qui subissent 120 + 0,4 AD dégâts physiques.',
+      manaCost: 100, range: 5, cooldown: 4, cdMin: 1,
+      damageType: 'physical', baseDamage: 120, adRatio: 0.4, apRatio: 0,
+      targetType: 'no_target', nejirW: true, zone: null, effects: []
+    },
+    {
+      id: 'nejir_r', name: 'Tonnerre de Nejir',
+      description: 'Inflige 180 + 0,6 AD dégâts physiques aux ennemis sur les 4 cases en ligne droite dans chaque direction (haut, bas, gauche, droite ; les murs arrêtent la ligne).',
+      manaCost: 140, range: 0, cooldown: 8, cdMin: 1,
+      damageType: 'physical', baseDamage: 180, adRatio: 0.6, apRatio: 0,
+      targetType: 'no_target', nejirR: true, zone: null, effects: []
+    }
+  ]
+};
+
+// Penelope — statistiques de Masello, +1 PM. Plantes : g.penelopePlants [{ x, y, ownerId, playerIdx }].
+HERO_TYPES['roam_8'] = {
+  id: 'roam_8', name: 'Penelope', role: 'ROAM', roleId: 'roam', roleOrder: 2,
+  colorFill: '#5b2c6f', colorStroke: '#9b59b6',
+  portrait: 'assets/heroes/penelope.png',
+  passive: 'penelope_passive',
+  maxHP: 2150, maxMana: 360, hpRegen: 40, manaRegen: 35,
+  ad: 70, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 6, po: 1,
+  spells: [
+    {
+      id: 'penelope_q', name: 'Protection',
+      description: 'Zone carrée 3×3 (portée 4) : les alliés dedans reçoivent un bouclier de 140 + 0,4 AP pendant 3 tours.',
+      manaCost: 110, range: 4, cooldown: 5, cdMin: 1,
+      damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
+      shieldBase: 140, shieldAPRatio: 0.4, shieldTurns: 3,
+      targetType: 'zone', zone: { size: 1 }, allyShieldSquare: true, effects: []
+    },
+    {
+      id: 'penelope_w', name: 'Ronces au sol',
+      description: 'Zone 1-3-5-3-1 (portée 4) : les ennemis touchés sont attirés de 2 cases vers Penelope, subissent 150 + 0,4 AP dégâts magiques et sont ralentis de 2 PM.',
+      manaCost: 130, range: 4, cooldown: 4, cdMin: 1,
+      damageType: 'magical', baseDamage: 150, adRatio: 0, apRatio: 0.4,
+      targetType: 'diamond_zone', zone: { size: 2 }, pullToCaster: 2,
+      effects: [{ type: 'slow', pmReduction: 2, turns: 1 }]
+    },
+    {
+      id: 'penelope_r', name: 'Fleuraison',
+      description: 'Zone 1-3-5-3-1 (portée 2) : les ennemis touchés subissent 130 + 0,2 AP dégâts magiques et sont étourdis.',
+      manaCost: 150, range: 2, cooldown: 10, cdMin: 2,
+      damageType: 'magical', baseDamage: 130, adRatio: 0, apRatio: 0.2,
+      targetType: 'diamond_zone', zone: { size: 2 },
+      effects: [{ type: 'stun', turns: 1 }]
+    }
+  ]
+};
+
+// Onys — statistiques de Frigiel, sans mana : barre de Rage 0 à 100 (currentMana / maxMana, comme
+// Sinys). Folie de rage : hero.onysRTurns (tours restants) et hero.onysRBonus.
+HERO_TYPES['solo_9'] = {
+  id: 'solo_9', name: 'Onys', role: 'Solo', roleId: 'solo', roleOrder: 1,
+  colorFill: '#922b21', colorStroke: '#e74c3c',
+  portrait: 'assets/heroes/onys.png',
+  passive: 'onys_passive',
+  maxHP: 2100, maxMana: 100, hpRegen: 30, manaRegen: 0,
+  ad: 60, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 1,
+  spells: [
+    {
+      id: 'onys_q', name: 'Au contact',
+      description: 'Dash de 2 cases en ligne droite (sans ligne de vue) : 100 + 0,6 AD dégâts physiques aux ennemis adjacents à l\'arrivée. Avec 50 Rage ou plus, consomme 50 Rage pour se soigner de 0,4 AD.',
+      manaCost: 0, range: 2, cooldown: 4, cdMin: 1,
+      damageType: 'physical', baseDamage: 100, adRatio: 0.6, apRatio: 0,
+      targetType: 'stealth_dash', onysQ: true, zone: null, effects: []
+    },
+    {
+      id: 'onys_w', name: 'Déchireuse',
+      description: 'Les ennemis adjacents subissent 80 + 0,7 AD dégâts physiques et sont ralentis de 2 PM. Avec plus de 50 Rage, consomme 50 Rage et les étourdit aussi.',
+      manaCost: 0, range: 0, cooldown: 4, cdMin: 1,
+      damageType: 'physical', baseDamage: 80, adRatio: 0.7, apRatio: 0,
+      targetType: 'no_target', onysW: true, zone: null, effects: []
+    },
+    {
+      id: 'onys_r', name: 'Folie de rage',
+      description: 'La Rage passe à 100. Pendant 2 tours : +50 AD, +1 PM et +300 HP max.',
+      manaCost: 0, range: 0, cooldown: 10, cdMin: 1,
+      damageType: null, baseDamage: 0, adRatio: 0, apRatio: 0,
+      targetType: 'no_target', onysR: true, zone: null, effects: []
+    }
+  ]
+};
+
+// Atrenus (1.7.0) — statistiques de Sharagoth. Passif : +10 mana par PM dépensé en se déplaçant.
+HERO_TYPES['support_8'] = {
+  id: 'support_8', name: 'Atrenus', role: 'SUPPORT', roleId: 'support', roleOrder: 5,
+  colorFill: '#9a6b0e', colorStroke: '#f39c12',
+  portrait: 'assets/heroes/atrenus.png',
+  passive: 'atrenus_passive',
+  maxHP: 2100, maxMana: 400, hpRegen: 45, manaRegen: 50,
+  ad: 50, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 1,
+  spells: [
+    {
+      id: 'atrenus_q', name: 'Attirance',
+      description: 'Attire un ennemi (portée 5, en ligne, sans ligne de vue) jusqu\'à Atrenus et lui inflige 140 + 0,3 AP dégâts magiques.',
+      manaCost: 120, range: 5, cooldown: 5, cdMin: 1,
+      damageType: 'magical', baseDamage: 140, adRatio: 0, apRatio: 0.3,
+      targetType: 'enemy_hero', requiresLine: true, ignoresLoS: true, atrenusPull: true, zone: null, effects: []
+    },
+    {
+      id: 'atrenus_w', name: 'On ne bouge plus',
+      description: 'Frappe un ennemi adjacent : 160 + 0,2 AP dégâts magiques, il est immobilisé (root) et rendu muet.',
+      manaCost: 140, range: 1, cooldown: 4, cdMin: 1,
+      damageType: 'magical', baseDamage: 160, adRatio: 0, apRatio: 0.2,
+      targetType: 'enemy_hero', zone: null,
+      effects: [{ type: 'root', turns: 1 }, { type: 'mute', turns: 1 }]
+    },
+    {
+      id: 'atrenus_r', name: 'Défouloir',
+      description: 'Les ennemis à 5 cases ou moins d\'Atrenus subissent 150 + 0,3 AP dégâts magiques et perdent 2 PM.',
+      manaCost: 150, range: 5, cooldown: 10, cdMin: 1,
+      damageType: 'magical', baseDamage: 150, adRatio: 0, apRatio: 0.3,
+      targetType: 'no_target', zone: null,
+      effects: [{ type: 'slow', pmReduction: 2, turns: 1 }]
+    }
+  ]
+};
+
+// ============================================================
 // Couleurs par défaut par rôle
 export const ROLE_COLORS = {
   solo:    { fill: '#922b21', stroke: '#e74c3c' },
@@ -1423,7 +1604,7 @@ export function createHeroInstance(typeId, playerIdx, slotIdx, runeId = null) {
     maxHP:       t.maxHP,
     currentHP:   t.maxHP,
     maxMana:     t.maxMana,
-    currentMana: t.passive === 'sinys_passive' ? 0 : t.maxMana,
+    currentMana: (t.passive === 'sinys_passive' || t.passive === 'onys_passive') ? 0 : t.maxMana,
     hpRegen:     t.hpRegen,
     manaRegen:   t.manaRegen,
     ad:          t.ad,

@@ -436,6 +436,14 @@ class Renderer {
     const _batterySet  = new Set((this.game.pibotBatteries || []).map(b => `${b.x},${b.y}`));
     const _wolfMap     = new Map((this.game.noyalaWolves || []).map(w => [`${w.x},${w.y}`, w]));
     const _treeSet     = new Set((this.game.sylviaTrees   || []).map(t => `${t.x},${t.y}`));
+    // 1.7.0 : plantes de Penelope, boule de vent de Taarav, lance de Nejir
+    const _plantMap    = new Map((this.game.penelopePlants || []).map(p => [`${p.x},${p.y}`, p]));
+    const _markerMap   = new Map();
+    this.game.players.forEach(p => p.heroes.forEach(h => {
+      if (!h.isAlive) return;
+      if (h.taaravBall) _markerMap.set(`${h.taaravBall.x},${h.taaravBall.y}`, { icon: '🌀', color: '#7fd3ff' });
+      if (h.nejirLance) _markerMap.set(`${h.nejirLance.x},${h.nejirLance.y}`, { icon: '🔱', color: '#e0b84a' });
+    }));
     for (let x = 0; x < MAP_SIZE; x++) for (let y = 0; y < MAP_SIZE; y++) {
       const px = x * cs, py = y * cs;
       const key = `${x},${y}`;
@@ -480,6 +488,25 @@ class Renderer {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('🌳', px + cs / 2, py + cs / 2);
+      }
+
+      // Plantes de Penelope (teinte de l'équipe propriétaire)
+      const _plant = _plantMap.get(key);
+      if (_plant) {
+        ctx.fillStyle = _plant.playerIdx === 0 ? 'rgba(60,140,255,0.22)' : 'rgba(255,80,80,0.22)';
+        ctx.fillRect(px, py, cs, cs);
+        ctx.font = `${cs * 0.45}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🌿', px + cs / 2, py + cs / 2);
+      }
+      const _marker = _markerMap.get(key);
+      if (_marker) {
+        ctx.strokeStyle = _marker.color;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(px + 1, py + 1, cs - 2, cs - 2);
+        ctx.font = `${cs * 0.5}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(_marker.icon, px + cs / 2, py + cs / 2);
       }
 
       // Pibot batteries
@@ -976,7 +1003,7 @@ class Renderer {
       const portraitHtml = t?.portrait
         ? `<div class="hli-art" style="background-image:url('${t.portrait}')"></div>`
         : `<div class="hli-art hli-art--fallback" style="background:${hero.colorFill}"><span>${hero.name[0]}</span></div>`;
-      const isRage = hero.passive === 'sinys_passive';
+      const isRage = (hero.passive === 'sinys_passive' || hero.passive === 'onys_passive');
 
       div.innerHTML = `
         ${portraitHtml}
@@ -1067,6 +1094,12 @@ class Renderer {
     }
     if ((hero.magicShield || 0) > 0) badges.push(b('magic-shield', '💜', `Bouclier magique ${hero.magicShield} HP`));
     if ((hero.daggerShield|| 0) > 0) badges.push(b('shield', '🗡', `Bouclier Dague ${hero.daggerShield} HP`));
+    if ((hero.bloodShield || 0) > 0) badges.push(b('shield', '🩸', `Bouclier Ensanglanté ${hero.bloodShield} HP`));
+    if ((hero.antimageShield || 0) > 0) badges.push(b('magic-shield', '💜', `Bouclier Anti-Mage ${hero.antimageShield} HP`));
+    // Énergie d'objet (1.7.0)
+    if (hero.items?.includes('lame_electrique')) badges.push(b('buff', '⚡', `Lame Électrique : énergie ${hero.elecEnergy || 0}%`));
+    if (hero.items?.includes('canon_de_feu'))
+      badges.push(b('buff', '🔥', hero.canonCharged ? 'Canon de Feu : attaque chargée (+2 PO)' : `Canon de Feu : énergie ${hero.canonEnergy || 0}%`));
 
     // Buffs défensifs
     if ((hero.invincibleTurnsLeft || 0) > 0)     badges.push(b('buff', '✨', `Invincible (${hero.invincibleTurnsLeft}t)`));
@@ -1155,7 +1188,7 @@ class Renderer {
     statsEl.innerHTML = `
       <div class="stat-bars">
         <div class="stat-bar-bg stat-bar-bg--hp"${_shTitle}><div class="stat-bar-hp" style="width:${hpPct}%"></div>${_shPct > 0 ? `<div class="shield-fill" style="width:${_shPct}%"></div>` : ''}<span class="stat-bar-text">❤ ${hero.currentHP} / ${hero.maxHP}</span></div>
-        <div class="stat-bar-bg stat-bar-bg--mana"><div class="stat-bar-mana${hero.passive === 'sinys_passive' ? ' stat-bar-rage' : ''}" style="width:${manaPct}%"></div><span class="stat-bar-text">${hero.currentMana} / ${hero.maxMana}</span></div>
+        <div class="stat-bar-bg stat-bar-bg--mana"><div class="stat-bar-mana${(hero.passive === 'sinys_passive' || hero.passive === 'onys_passive') ? ' stat-bar-rage' : ''}" style="width:${manaPct}%"></div><span class="stat-bar-text">${hero.currentMana} / ${hero.maxMana}</span></div>
       </div>
       <div class="stat-row">
         <span>⚔ ${hero.ad}</span><span>✨ ${hero.ap}</span>
@@ -1286,7 +1319,7 @@ class Renderer {
       </div>
       <div class="mht-bars">
         <div class="mht-bar mht-bar--hp"><i style="width:${hpPct}%"></i>${shPct > 0 ? `<b style="left:${hpPct}%;width:${shPct}%"></b>` : ''}<span>❤ ${hero.currentHP} / ${hero.maxHP}${hero.shield > 0 ? ` (+${hero.shield})` : ''}</span></div>
-        <div class="mht-bar mht-bar--mana${hero.passive === 'sinys_passive' ? ' mht-bar--rage' : ''}"><i style="width:${manaPct}%"></i><span>${hero.currentMana} / ${hero.maxMana}</span></div>
+        <div class="mht-bar mht-bar--mana${(hero.passive === 'sinys_passive' || hero.passive === 'onys_passive') ? ' mht-bar--rage' : ''}"><i style="width:${manaPct}%"></i><span>${hero.currentMana} / ${hero.maxMana}</span></div>
       </div>
       <div class="mht-stats">
         <span title="AD">⚔ ${hero.ad}</span><span title="AP">✨ ${hero.ap}</span><span title="PM">👟 ${pm}</span>
@@ -1407,7 +1440,7 @@ class Renderer {
     document.getElementById('shop-bar-hp').style.width   = hpPct   + '%';
     const _manaBar = document.getElementById('shop-bar-mana');
     _manaBar.style.width = manaPct + '%';
-    _manaBar.className = 'shop-bar-fill ' + (hero.passive === 'sinys_passive' ? 'shop-rage-fill' : 'shop-mana-fill');
+    _manaBar.className = 'shop-bar-fill ' + ((hero.passive === 'sinys_passive' || hero.passive === 'onys_passive') ? 'shop-rage-fill' : 'shop-mana-fill');
     document.getElementById('shop-bar-hp-num').textContent   = `${hero.currentHP}/${hero.maxHP}`;
     document.getElementById('shop-bar-mana-num').textContent = `${hero.currentMana}/${hero.maxMana}`;
 
@@ -1894,6 +1927,9 @@ class Renderer {
       case 'zone': {
         const sz = sp.zone?.size ?? 1;
         if (Math.abs(x - tx) > sz || Math.abs(y - ty) > sz) return { inZone: false, valid: false };
+        // Penelope Q (1.7.0) : valide si un allié est dans le carré
+        if (sp.allyShieldSquare) return { inZone: true, valid: inRange && g._getAllies(hero.playerIdx).some(a =>
+          a.position && Math.abs(a.position.x - tx) <= sz && Math.abs(a.position.y - ty) <= sz) };
         const hit = g._getEnemies(hero.playerIdx).some(e =>
           Math.abs(e.position.x - tx) <= sz && Math.abs(e.position.y - ty) <= sz
         );
@@ -1940,6 +1976,10 @@ class Renderer {
       case 'egnamita_w': {
         const sz = sp.zone?.size ?? 2;
         if (Math.abs(x - tx) + Math.abs(y - ty) > sz) return { inZone: false, valid: false };
+        // Nejir Q (1.7.0) : en ligne droite uniquement
+        if (sp.lineOnly && tx !== hero.position.x && ty !== hero.position.y) return { inZone: true, valid: false };
+        // Taarav Q / Nejir Q (1.7.0) : la boule / la lance se posent même sans ennemi touché
+        if (sp.taaravBall || sp.nejirQ) return { inZone: true, valid: inRange };
         const hit = g._getEnemies(hero.playerIdx).some(e =>
           Math.abs(e.position.x - tx) + Math.abs(e.position.y - ty) <= sz
         );

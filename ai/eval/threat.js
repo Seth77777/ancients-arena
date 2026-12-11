@@ -74,7 +74,7 @@ export function enemyAttacks(state, enemy, target) {
   }
   // Attaques de base (0,25 × AD, critique en espérance)
   const crit = Math.min(100, enemy.critChance || 0) / 100;
-  const critMult = enemy.items.includes('lame_d_infini') ? 6 : 3;   // = _aaCritMult (1.5.1), sans Faëna
+  const critMult = enemy.items.includes('lame_d_infini') ? 3.9 : 3;   // = _aaCritMult (1.7.0), sans Faëna
   const aaRaw = Math.floor(enemy.ad * 0.25 * (1 + crit * (critMult - 1)));
   const aa = state._reduceDmg(aaRaw, 'physical', target);
   const nAA = 1 + (enemy.extraAutoAttacks || 0);
