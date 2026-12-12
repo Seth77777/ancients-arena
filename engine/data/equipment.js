@@ -65,7 +65,7 @@ export const EQUIPMENT = {
                      stats: { pm: 2, ap: 25, manaRegenPct: 75 },
                      passive: 'Ignore 6% de la résistance magique adverse (peut devenir négative). Augmente votre régénération de mana de 75%.' },
 
-  boots_of_celerity: { tier: 2, categories: [], name: 'Bottes de Célérité',      icon: 'img/items/boots_of_celerity.png', combineCost: 600, recipe: ['simple_boots'],
+  boots_of_celerity: { tier: 2, categories: [], name: 'Bottes de Célérité',      icon: 'img/items/boots_of_celerity.png', combineCost: 800, recipe: ['simple_boots'],
                        isBoots: true,
                        stats: { pm: 2, maxHP: 250, cdReduction: 1 } },
 
@@ -85,7 +85,7 @@ export const EQUIPMENT = {
                       passive: 'Ignore 6% de l\'armure adverse (peut devenir négative).' },
 
 
-  short_sword:     { tier: 1, categories: [], name: 'Petite Épée',           icon: 'img/items/short_sword.png',     combineCost: 400, recipe: [],
+  short_sword:     { tier: 1, categories: [], name: 'Petite Épée',           icon: 'img/items/short_sword.png',     combineCost: 350, recipe: [],
                      stats: { ad: 10 } },
 
   grande_pioche:   { tier: 1, categories: [], name: 'Grande Pioche',          icon: 'img/items/grande_pioche.png',   combineCost: 875, recipe: [],
@@ -189,7 +189,7 @@ export const EQUIPMENT = {
   armure_de_stalnoth:   { tier: 3, categories: ['bruiser'], name: 'Armure de Stal\'noth',   icon: 'img/items/armure_de_stalnoth.png',   combineCost: 450,
                           recipe: ['plastron_brulant', 'moyenne_armure', 'life_crystal'],
                           stats: { maxHP: 150, armor: 20 },
-                          passive: 'Subir des dégâts physiques renvoie 20 + 2×Armure dégâts magiques à l\'attaquant et lui applique Hémorragie.' },
+                          passive: 'Subir des dégâts physiques renvoie 5 + 33 % de l\'Armure en dégâts magiques à l\'attaquant et lui applique Hémorragie.' },
 
   pistolet_magique:     { tier: 3, notInUtil: true, categories: ['dpt', 'mage'], name: 'Pistolet Magique',    icon: 'img/items/pistolet_magique.png',  combineCost: 600,
                           recipe: ['sceptre_de_vie', 'alternateur_de_puissance', 'petit_grimoire'],
@@ -204,13 +204,13 @@ export const EQUIPMENT = {
                           stats: { ad: 60, cdReduction: 1, mr: 18 },
                           passive: 'Si des dégâts magiques devaient vous laisser sous 30% de vos HP max, vous gagnez un bouclier qui absorbe 200 + 150% (120% à distance) de votre AD bonus en dégâts magiques pendant 2 tours, et +15% de vol de vie pendant cette même durée.' },
 
-  sceptre_de_vie:  { tier: 2, categories: [], name: 'Sceptre de Vie',          icon: 'img/items/sceptre_de_vie.png',   combineCost: 500, recipe: ['short_sword'],
+  sceptre_de_vie:  { tier: 2, categories: [], name: 'Sceptre de Vie',          icon: 'img/items/sceptre_de_vie.png',   combineCost: 550, recipe: ['short_sword'],
                      stats: { ad: 20, lifeSteal: 10 } },
 
   lame_du_diable:  { tier: 3, notInUtil: true, categories: ['dpt'], name: 'Lame du Diable',     icon: 'img/items/lame_du_diable.png',  combineCost: 725,
                      recipe: ['petit_arc', 'sceptre_de_vie', 'grande_pioche'],
                      stats: { ad: 40, extraAutoAttacks: 1, lifeSteal: 10 },
-                     passive: 'Vos auto-attaques infligent des dégâts magiques bonus égaux à 0,5% des HP max de la cible par tour de jeu écoulé, jusqu\'à 7% au corps à corps (PO 1, atteint au tour 14) ou 5% à distance (tour 10).' },
+                     passive: 'Vos auto-attaques infligent des dégâts magiques bonus égaux à 0,5% des HP max de la cible par tour de jeu écoulé, jusqu\'à 7% au corps à corps (PO 1) ou 5% à distance si la cible a au moins 700 (corps à corps) ou 500 (distance) HP max de plus que vous, sinon jusqu\'à 2,5% au corps à corps ou 1,5% à distance.' },
 
   grosse_lame:     { tier: 2, categories: [], name: 'Grosse Lame',           icon: 'img/items/grosse_lame.png',     combineCost: 900, recipe: ['short_sword'],
                      stats: { ad: 45 } },
@@ -287,7 +287,7 @@ couperet_du_demon: { tier: 3, notInUtil: true, categories: ['dpt', 'bruiser'], n
 
   marteau_sinad:   { tier: 2, categories: [], name: 'Marteau de Sinad',       icon: 'img/items/marteau_sinad.png',   combineCost: 250,
                      recipe: ['short_sword', 'short_sword'],
-                     stats: { ad: 35, cdReduction: 1 },
+                     stats: { ad: 20, cdReduction: 1 },
                      passive: 'Réduit de 1 le CD de tous vos sorts lors de leur utilisation (minimum 1 ; minimum 2 pour les sorts infligeant un stun).' },
 
   life_crystal:    { tier: 1, categories: [], name: 'Cristal de Vie',        icon: 'img/items/life_crystal.png',    combineCost: 400, recipe: [],
@@ -338,10 +338,6 @@ couperet_du_demon: { tier: 3, notInUtil: true, categories: ['dpt', 'bruiser'], n
 
   moyenne_armure:       { tier: 2, categories: [], name: 'Moyenne Armure',           icon: 'img/items/moyenne_armure.png',    combineCost: 300, recipe: ['small_armor'],
                           stats: { armor: 12 } },
-
-  le_voyageur:          { tier: 2, categories: ['bruiser', 'support'], name: 'Le Voyageur', icon: 'img/items/le_voyageur.png', combineCost: 300, recipe: ['life_crystal', 'moyenne_armure'],
-                          stats: { maxHP: 250, armor: 14, pm: 1, goldPerTurn: 30 },
-                          passive: 'Vous gagnez 30 golds supplémentaires par tour. Vos alliés présents à 6 cases ou moins gagnent 30 golds supplémentaires par tour.' },
 
   flamme_intense:       { tier: 2, categories: ['bruiser'], name: 'Flamme Intense',  icon: 'img/items/flamme_intense.png',    combineCost: 350, recipe: ['life_crystal'],
                           stats: { maxHP: 200 },
@@ -494,7 +490,7 @@ couperet_du_demon: { tier: 3, notInUtil: true, categories: ['dpt', 'bruiser'], n
 
   black_blade:         { tier: 2, categories: [], name: 'Lame Noire',                 icon: 'img/items/black_blade.png',         combineCost: 400,
                          recipe: ['short_sword', 'life_crystal'],
-                         stats: { ad: 30, maxHP: 140 } },
+                         stats: { ad: 15, maxHP: 250 } },
 
   hydre_de_poseidon:   { tier: 3, notInUtil: true, categories: ['dpt', 'bruiser'], name: 'Hydre de Poséidon', icon: 'img/items/hydre_de_poseidon.png', combineCost: 50,
                          recipe: ['ceinture_de_vie', 'hache_de_guerre', 'black_blade'],

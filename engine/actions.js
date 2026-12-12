@@ -71,12 +71,7 @@ export function canBuyItem(g, itemId) {
   if (item.isStarter && hero.items.some(id => EQUIPMENT[id]?.isStarter)) return false;
   if (hero.gold < g.getBuyCost(hero, itemId)) return false;
   const slotsFreed = g._slotsFreedRecursive([...hero.items], item.recipe);
-  const owned2 = [...hero.items];
-  const bootsFreed = item.recipe.reduce((n, cId) => {
-    const idx = owned2.indexOf(cId);
-    if (idx !== -1) { owned2.splice(idx, 1); return n + (EQUIPMENT[cId]?.isBoots ? 1 : 0); }
-    return n;
-  }, 0);
+  const bootsFreed = g._bootsFreed(hero, item.recipe);
   const bootsInInv = hero.items.filter(id => EQUIPMENT[id]?.isBoots).length;
   if (item.isBoots && bootsInInv - bootsFreed >= 1) return false;
   if (hero.items.length - slotsFreed >= 6) return false;

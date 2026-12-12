@@ -546,6 +546,15 @@ Pas de GPU (Intel UHD 620), 8 Go de RAM : petit réseau, entraînement CPU.
     actions.js prennent `spell.manaCost` tel quel) ; coûts de fabrication des nouveaux T3 (Casque
     de l'Empereur Ninja, Ceinture Runique, Masque du Dieu de la Guerre, Bouclier Anticritique,
     Poing de Rage, Fouet Tranchant, Lance de l'Ange, Lame Hachoir).
+- Patch 1.7.1 (2026-12-13, liste de l'utilisateur ; 1.7.0 = version publiée, ne plus y toucher) :
+  attaques de base `AA_AD_RATIO` = 0,5×AD (game-state.js, aussi utilisé par ai/eval) ; Le Voyageur
+  supprimé ; Célérité 1100g au total, Sinad 20 AD, Lame Noire 15 AD / 250 HP, Petite Épée 350g,
+  Sceptre de Vie +550g ; Stal'noth 5 + 33 % de l'Armure ; Lame du Diable `_diablePct(melee,
+  attacker, target)` : 7 % / 5 % si la cible a ≥ 700 / 500 HP max de plus, sinon 2,5 % / 1,5 % ;
+  Maahes 600 mana (regen 45) ; Grolith Q 130 / W 110 mana ; zones de butin `_brownMana` (+25 % du
+  mana manquant au ROAM, loups de Noyala compris) ; boutique : `_bootsFreed(hero, recipe)` partagé
+  par buyItem, canBuyItem et renderer.js (les bottes à 2 composants n'étaient plus achetables sans
+  tous les composants). Tests : tests/patch171.test.mjs.
 
 ## Correctifs de plantages (Phase 2, trouvés par l'arène — à confirmer par l'utilisateur)
 

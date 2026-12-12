@@ -270,14 +270,14 @@ test('1.7.0 (objets 2) : données — Tueur de Dieux supprimé, Teneur d\'Arcs, 
   for (const it of Object.values(EQUIPMENT)) assert.ok((it.recipe || []).every(r => EQUIPMENT[r]), it.id);
 });
 
-test('1.7.0 (objets 2) : Armure de Stal\'noth renvoie 20 + 2×Armure en dégâts magiques', () => {
+test('1.7.1 : Armure de Stal\'noth renvoie 5 + 33 % de l\'Armure en dégâts magiques', () => {
   const { g, by } = setup();
   const tank = by('solo_1'), atk = by('solo_9');
   tank.items = ['armure_de_stalnoth']; tank.armor = 30;
   atk.mr = 0; atk.shield = 0;
   const hp = atk.currentHP;
   g._applyDamage(tank, 100, atk, 'physical');
-  assert.equal(hp - atk.currentHP, 80);
+  assert.equal(hp - atk.currentHP, Math.floor(5 + 0.33 * 30));
   assert.ok(atk.hemorrhageTurns >= 1);
 });
 

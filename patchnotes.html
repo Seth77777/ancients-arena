@@ -319,7 +319,8 @@
   <div class="patch-version">PATCH NOTES</div>
   <div class="patch-subtitle">Ancients Arena</div>
   <div class="patch-tabs">
-    <button class="patch-tab active" onclick="showPatch('patch-170', this)">Alpha 1.7.0</button>
+    <button class="patch-tab active" onclick="showPatch('patch-171', this)">Alpha 1.7.1</button>
+    <button class="patch-tab" onclick="showPatch('patch-170', this)">Alpha 1.7.0</button>
     <button class="patch-tab" onclick="showPatch('patch-163', this)">Alpha 1.6.3</button>
     <button class="patch-tab" onclick="showPatch('patch-162', this)">Alpha 1.6.2</button>
     <button class="patch-tab" onclick="showPatch('patch-161', this)">Alpha 1.6.1</button>
@@ -344,9 +345,291 @@
 </div>
 
 <!-- ══════════════════════════════════════════════════════ -->
+<!-- PATCH ALPHA 1.7.1 — attaques de base 0,5×AD, objets, Maahes, Grolith, mana des zones de butin -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div id="patch-171" class="patch-section active">
+<div class="patch-body" data-lang="fr">
+
+  <div class="patch-main">
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> SYSTÈME</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">Attaques de base</div>
+          <ul>
+            <li><span class="up">Dégâts : <strong>0,25×AD → 0,5×AD</strong> par attaque de base</span></li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Zones de butin (ROAM)</div>
+          <ul>
+            <li><span class="up">Prendre une zone de butin rend aussi <strong>25 % du mana manquant</strong> au ROAM (en plus des 250 golds ; loups de Noyala compris)</span></li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon buff">⇅</span> ÉQUILIBRAGE — HÉROS</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/maahes.png" alt="Maahes">
+          <div class="hero-card-name">Maahes</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Maahes — Solo</div>
+            <ul>
+              <li><span class="up">Mana : <strong>400 → 600</strong></span></li>
+              <li><span class="up">Régénération de mana : <strong>30 → 45</strong> par tour</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/grolith.png" alt="Grolith">
+          <div class="hero-card-name">Grolith</div>
+          <div class="tooltip">
+            <div class="tooltip-name">Grolith — Solo</div>
+            <ul>
+              <li><span class="down">Q — Rock and Roll : coût <strong>110 → 130</strong> mana</span></li>
+              <li><span class="down">W — Tomber à Pic : coût <strong>80 → 110</strong> mana</span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon buff">⇅</span> ÉQUILIBRAGE — OBJETS</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">Le Voyageur</div>
+          <ul>
+            <li><span class="down"><strong>Supprimé</strong> du jeu</span></li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Bottes de Célérité</div>
+          <ul>
+            <li><span class="down">Prix total : <strong>900 → 1100g</strong></span></li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Marteau de Sinad</div>
+          <ul>
+            <li><span class="down">AD : <strong>35 → 20</strong></span></li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Lame Noire</div>
+          <ul>
+            <li><span class="down">AD : <strong>30 → 15</strong></span></li>
+            <li><span class="up">HP max : <strong>140 → 250</strong></span></li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Petite Épée</div>
+          <ul>
+            <li><span class="up">Prix : <strong>400 → 350g</strong> (tous les objets qui l'utilisent coûtent 50g de moins)</span></li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Sceptre de Vie</div>
+          <ul>
+            <li>Petite Épée + <strong>550g</strong> (avant 500g) : prix total inchangé, 900g</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Armure de Stal'noth</div>
+          <ul>
+            <li><span class="down">Passif : renvoie <strong>5 + 33 % de l'Armure</strong> en dégâts magiques (avant 20 + 2×Armure)</span></li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">Lame du Diable</div>
+          <ul>
+            <li>Passif : toujours +0,5 % des HP max de la cible par tour, jusqu'à <strong>7 %</strong> au corps à corps et <strong>5 %</strong> à distance, mais seulement si la cible a au moins <strong>700</strong> (corps à corps) ou <strong>500</strong> (distance) HP max de plus que vous</li>
+            <li><span class="down">Sinon, plafond de <strong>2,5 %</strong> au corps à corps et <strong>1,5 %</strong> à distance</span></li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> CORRECTIONS DE BUGS</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">Boutique — bottes à 2 composants</div>
+          <ul>
+            <li>Les Bottes Renforcées, Anti-Sort et de l'Attaquant n'apparaissent plus comme « non achetables » quand on a les Bottes Simples sans l'autre composant : il suffit d'avoir assez de golds.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /patch-main -->
+
+</div><!-- /patch-body fr -->
+<div class="patch-body" data-lang="ko" style="display:none">
+
+  <div class="patch-main">
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> 시스템</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">기본 공격</div>
+          <ul>
+            <li><span class="up">피해량 : 기본 공격당 <strong>0.25×AD → 0.5×AD</strong></span></li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">전리품 칸 (로머)</div>
+          <ul>
+            <li><span class="up">전리품 칸을 획득하면 로머가 <strong>잃은 마나의 25%</strong>도 회복합니다 (골드 250에 더해 ; 노얄라의 늑대 포함)</span></li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon buff">⇅</span> 밸런스 — 영웅</div>
+      <div class="heroes-grid">
+
+        <div class="hero-card buff">
+          <img src="assets/heroes/maahes.png" alt="Maahes">
+          <div class="hero-card-name">마헤스</div>
+          <div class="tooltip">
+            <div class="tooltip-name">마헤스 — 솔로</div>
+            <ul>
+              <li><span class="up">마나 : <strong>400 → 600</strong></span></li>
+              <li><span class="up">마나 재생 : 턴당 <strong>30 → 45</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="hero-card nerf">
+          <img src="assets/heroes/grolith.png" alt="Grolith">
+          <div class="hero-card-name">그롤리스</div>
+          <div class="tooltip">
+            <div class="tooltip-name">그롤리스 — 솔로</div>
+            <ul>
+              <li><span class="down">Q — 록 앤 롤 : 마나 <strong>110 → 130</strong></span></li>
+              <li><span class="down">W — 수직 낙하 : 마나 <strong>80 → 110</strong></span></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon buff">⇅</span> 밸런스 — 아이템</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">여행자</div>
+          <ul>
+            <li><span class="down">게임에서 <strong>삭제</strong></span></li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">신속의 장화</div>
+          <ul>
+            <li><span class="down">총 가격 : <strong>900 → 1100g</strong></span></li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">시나드의 망치</div>
+          <ul>
+            <li><span class="down">AD : <strong>35 → 20</strong></span></li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">검은 칼날</div>
+          <ul>
+            <li><span class="down">AD : <strong>30 → 15</strong></span></li>
+            <li><span class="up">최대 HP : <strong>140 → 250</strong></span></li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">작은 검</div>
+          <ul>
+            <li><span class="up">가격 : <strong>400 → 350g</strong> (작은 검이 들어가는 모든 아이템이 50g 저렴해집니다)</span></li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">생명의 홀</div>
+          <ul>
+            <li>작은 검 + <strong>550g</strong> (이전 500g) : 총 가격은 900g 그대로</li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">스탈노스의 갑옷</div>
+          <ul>
+            <li><span class="down">패시브 : <strong>5 + 방어력의 33%</strong>만큼 마법 피해를 되돌려줍니다 (이전 20 + 2×방어력)</span></li>
+          </ul>
+        </div>
+
+        <div class="sys-card">
+          <div class="sys-card-title">악마의 칼날</div>
+          <ul>
+            <li>패시브 : 여전히 턴마다 대상 최대 HP의 +0.5%, 근접 최대 <strong>7%</strong>, 원거리 최대 <strong>5%</strong> — 단, 대상의 최대 HP가 자신보다 <strong>700</strong>(근접) 또는 <strong>500</strong>(원거리) 이상 많을 때만</li>
+            <li><span class="down">그렇지 않으면 근접 최대 <strong>2.5%</strong>, 원거리 최대 <strong>1.5%</strong></span></li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span class="section-icon sys">⚙</span> 버그 수정</div>
+      <div class="sys-grid">
+
+        <div class="sys-card">
+          <div class="sys-card-title">상점 — 재료가 2개인 장화</div>
+          <ul>
+            <li>평범한 장화만 있고 다른 재료가 없어도 강화 장화, 마법 방지 장화, 공격자의 장화가 더 이상 « 구매 불가 »로 표시되지 않습니다 : 골드만 충분하면 됩니다.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /patch-main -->
+
+</div><!-- /patch-body ko -->
+</div><!-- /patch-171 -->
+
+<!-- ══════════════════════════════════════════════════════ -->
 <!-- PATCH ALPHA 1.7.0 — 16 objets, plafond d'AA, Quackshot, 5 nouveaux héros -->
 <!-- ══════════════════════════════════════════════════════ -->
-<div id="patch-170" class="patch-section active">
+<div id="patch-170" class="patch-section">
 <div class="patch-body" data-lang="fr">
 
   <div class="patch-main">

@@ -155,6 +155,8 @@ export const ARMOR_PEN_FLAT = Object.freeze({
   dague_destructrice: 4, revolver_d_or: 4.5, anneau_divin: 6, lame_du_ninja: 7,
   lame_tueuse_boucliers: 6, lame_de_nargoth: 6, bottes_assassin: 6,
 });
+// Dégâts d'une attaque de base : AA_AD_RATIO × AD (1.7.1 : 0,5, avant 0,25)
+export const AA_AD_RATIO = 0.5;
 export const MR_PEN_FLAT = Object.freeze({ sorcerer_boots: 6, furie_magique: 10 });
 // Lame Bleue et les objets qui en découlent : passifs d'attaque renforcée 1 fois par tour (1.6.0)
 // Passif UNIQUE « Lame Enchantée » (1.7.0) : un seul objet de la famille s'applique, par ordre de priorité
@@ -1412,16 +1414,6 @@ export class GameState {
           this._giveGold(hero, 25);
           this.addLog(`${hero.name} — Faucille Noire : +25g (hors zone)`);
         }
-        // Passif Le Voyageur (1.4.0) : +30g aux alliés à ≤ 6 cases, sans condition de zone
-        if (hero.items.includes('le_voyageur') && hero.position) {
-          this._getAllies(hero.playerIdx).forEach(ally => {
-            if (ally === hero || !ally.isAlive || !ally.position) return;
-            if (this._manhattan(hero.position, ally.position) <= 6) {
-              this._giveGold(ally, 30);
-              this.addLog(`${ally.name} — Le Voyageur (${hero.name}) : +30g`);
-            }
-          });
-        }
         // Anneau du Mage Mineur (1.4.0) : perte d'un cumul (−5 AP) tous les 3 tours
         if ((hero.mageRingStacks || 0) > 0) {
           hero.mageRingDecay = (hero.mageRingDecay || 0) + 1;
@@ -1673,12 +1665,7 @@ export class GameState {
     // Calculer les slots libérés et bottes récursivement
     const _ownedComps = [...hero.items];
     const slotsFreed  = this._slotsFreedRecursive(_ownedComps, item.recipe);
-    const _ownedComps2 = [...hero.items];
-    const bootsFreed  = item.recipe.reduce((n, cId) => {
-      const idx = _ownedComps2.indexOf(cId);
-      if (idx !== -1) { _ownedComps2.splice(idx, 1); return n + (EQUIPMENT[cId]?.isBoots ? 1 : 0); }
-      return n;
-    }, 0);
+    const bootsFreed  = this._bootsFreed(hero, item.recipe);
     const bootsInInv = hero.items.filter(id => EQUIPMENT[id]?.isBoots).length;
     if (item.isBoots && bootsInInv - bootsFreed >= 1)
       { this.addLog('Vous portez déjà des bottes !'); return false; }
@@ -2099,7 +2086,7 @@ export class GameState {
         const _critMult = this._aaCritMult(attacker);
         // Bouclier Anticritique (1.7.0) : −35 % sur les coups critiques reçus
         const _antiCrit = isCrit && e.items?.includes('bouclier_anticritique') ? 0.65 : 1;
-        const rawBase = Math.floor((attacker.ad * 0.25 + bonusFlat) * (isCrit ? _critMult : 1) * _antiCrit);
+        const rawBase = Math.floor((attacker.ad * AA_AD_RATIO + bonusFlat) * (isCrit ? _critMult : 1) * _antiCrit);
         // Passif Abysses mixtes : 0,9×AD phys + 0,9×AP mag + 0,1×AD bruts + 0,1×AP bruts
         if (attacker.passive === 'abyss_passive') {
           const _abAP   = this._effectiveAP(attacker);
@@ -2237,10 +2224,10 @@ export class GameState {
       }
       // Passif Lame du Diable : % des HP max de la cible (voir _diablePct) sur chaque cible
       if (attacker.items.includes('lame_du_diable')) {
-        const _diablePct = this._diablePct(effectivePO - (_canonShot ? 2 : 0) <= 1);
+        const _diableMelee = effectivePO - (_canonShot ? 2 : 0) <= 1;
         targets.forEach(e => {
           if (!e.isAlive) return;
-          const diableDmg = this._reduceDmg(Math.floor(e.maxHP * _diablePct), 'magical', e);
+          const diableDmg = this._reduceDmg(Math.floor(e.maxHP * this._diablePct(_diableMelee, attacker, e)), 'magical', e);
           this._applyDamage(e, diableDmg, attacker, 'magical');
           this.addLog(`${attacker.name} — Lame du Diable : −${diableDmg} dégâts magiques`);
         });
@@ -2356,7 +2343,7 @@ export class GameState {
     const _critFactor2 = isCrit2 ? _critMult2 : _angeCrit ? 0.6 * _critMult2 : 1;
     // Bouclier Anticritique (1.7.0) : −35 % sur les coups critiques reçus
     const _antiCrit2 = (isCrit2 || _angeCrit) && targetHero.items?.includes('bouclier_anticritique') ? 0.65 : 1;
-    const rawBase2 = beam ? beam.raw : Math.floor((attacker.ad * 0.25 + bonusFlat2) * _critFactor2 * _antiCrit2);
+    const rawBase2 = beam ? beam.raw : Math.floor((attacker.ad * AA_AD_RATIO + bonusFlat2) * _critFactor2 * _antiCrit2);
     if (out && !beam && attacker.passive !== 'abyss_passive') out.raw = rawBase2;
     // Passif Abysses mixtes : 0,9×AD phys + 0,9×AP mag + 0,1×AD bruts + 0,1×AP bruts
     if (!beam && attacker.passive === 'abyss_passive') {
@@ -2548,7 +2535,7 @@ export class GameState {
     const doubleOnHit = attacker.items.includes('epee_double_feu');
     const _onHitPasses = doubleOnHit ? 2 : 1;
     // Passif Lame du Diable : % des HP max de la cible (voir _diablePct)
-    const _diablePct2 = this._diablePct(attacker.po <= 1);
+    const _diablePct2 = this._diablePct(attacker.po <= 1, attacker, targetHero);
     for (let _h = 0; _h < _onHitPasses; _h++) {
       if (!attacker.items.includes('lame_du_diable') || !targetHero.isAlive) break;
       const diableDmg = this._reduceDmg(Math.floor(targetHero.maxHP * _diablePct2), 'magical', targetHero);
@@ -5660,8 +5647,13 @@ export class GameState {
   // Lame du Diable (patch 1.3) : 0,5 % des HP max de la cible par tour global écoulé,
   // plafonné à 6 % au corps à corps (atteint au tour 12) et 4 % à distance (tour 8) depuis la 1.6.0
   // (avant : 9 % / 7 %).
-  _diablePct(melee) {
-    return Math.min(melee ? 0.07 : 0.05, 0.005 * this.globalTurn);   // 1.7.0 : avant 6 % / 4 %
+  // 1.7.1 : plafond 7 % / 5 % seulement si la cible a au moins 700 (corps à corps) / 500 (distance)
+  // HP max de plus que le porteur, sinon 2,5 % / 1,5 %.
+  _diablePct(melee, attacker = null, target = null) {
+    const gap = attacker && target ? target.maxHP - attacker.maxHP : Infinity;
+    const big = gap >= (melee ? 700 : 500);
+    const cap = melee ? (big ? 0.07 : 0.025) : (big ? 0.05 : 0.015);
+    return Math.min(cap, 0.005 * this.globalTurn);   // 1.7.0 : 7 % / 5 %, avant 6 % / 4 %
   }
 
   // Rune Attaque Rapide (patch 1.3) : 3 AA sur la même cible en 3 tours ou moins → +12 % de
@@ -6546,11 +6538,11 @@ export class GameState {
         this.addLog(`${target.name} — Passif : ${attacker.name} subit Hémorragie !`);
       }
     }
-    // Armure de Stal'noth (1.7.0) : renvoie 20 + 2×Armure dégâts magiques à l'attaquant (la Boule de
-    // Piques n'a plus de passif)
+    // Armure de Stal'noth : renvoie 5 + 33 % de l'Armure en dégâts magiques à l'attaquant (1.7.1 ;
+    // 1.7.0 : 20 + 2×Armure ; la Boule de Piques n'a plus de passif)
     if (dmgType === 'physical' && damage > 0 && attacker && attacker.isAlive && attacker.playerIdx !== target.playerIdx) {
       if (target.items?.includes('armure_de_stalnoth')) {
-        const reflectDmg = this._reduceDmg(Math.floor(20 + 2 * Math.max(0, target.armor)), 'magical', attacker);
+        const reflectDmg = this._reduceDmg(Math.floor(5 + 0.33 * Math.max(0, target.armor)), 'magical', attacker);
         if (reflectDmg > 0) {
           this._applyDamage(attacker, reflectDmg, null, 'magical');
           this.addLog(`${target.name} — Passif : renvoi ${reflectDmg} dégâts à ${attacker.name}`);
@@ -7028,6 +7020,7 @@ export class GameState {
     if (brownIdx !== -1 && noyala) {
       this._giveGold(noyala, 250);
       this.addLog(`Loup de ${noyala.name} collecte une zone de butin — +250g !`);
+      this._brownMana(noyala);
       this._respawnBrownSpot(brownIdx, { x: wolf.x, y: wolf.y });
     }
 
@@ -7122,6 +7115,26 @@ export class GameState {
     return cells;
   }
 
+  // Zone de butin (1.7.1) : rend aussi 25 % du mana manquant au ROAM qui la collecte
+  _brownMana(hero) {
+    if (!hero || !hero.isAlive || hero.roleId !== 'roam') return;
+    const gain = Math.floor(0.25 * Math.max(0, hero.maxMana - hero.currentMana));
+    if (gain <= 0) return;
+    hero.currentMana += gain;
+    this.addLog(`${hero.name} — Zone de butin : +${gain} mana`);
+  }
+
+  // Bottes « libérées » par la recette : composants bottes possédés, comptés un par un (achat
+  // partiel compris). Même calcul pour buyItem, canBuyItem et la boutique.
+  _bootsFreed(hero, recipe) {
+    const owned = [...hero.items];
+    return recipe.reduce((n, cId) => {
+      const idx = owned.indexOf(cId);
+      if (idx !== -1) { owned.splice(idx, 1); return n + (EQUIPMENT[cId]?.isBoots ? 1 : 0); }
+      return n;
+    }, 0);
+  }
+
   _checkBrownCollection(hero) {
     // Héros mort entre-temps (ex. tué par l'échange de Chronos) : rien à ramasser
     // (correctif de plantage, même garde que _checkTrap)
@@ -7131,6 +7144,7 @@ export class GameState {
     if (idx === -1) return;
     this._giveGold(hero, 250);
     this.addLog(`${hero.name} collecte une zone de butin — +250g !`);
+    this._brownMana(hero);
     // Passif Layia : +1 PO d'attaque toutes les 2 zones de butin
     if (hero.passive === 'layia_passive') {
       hero.layiaBrownCount = (hero.layiaBrownCount || 0) + 1;

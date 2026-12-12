@@ -988,7 +988,7 @@ HERO_TYPES['solo_4'] = {
     {
       id: 'grolith_q', name: 'Rock and Roll',
       description: 'La prochaine attaque de base inflige 50 + 0,3×AP + 0,5×Bouclier dégâts magiques supplémentaires.',
-      manaCost: 110, range: 0, cooldown: 3,
+      manaCost: 130, range: 0, cooldown: 3,   // 1.7.1 : 110 → 130
       damageType: null, baseDamage: 50, adRatio: 0, apRatio: 0.3,
       targetType: 'self',
       empoweredAttack: { baseDamage: 50, apRatio: 0.3, shieldRatio: 0.5, damageType: 'magical' },
@@ -997,7 +997,7 @@ HERO_TYPES['solo_4'] = {
     {
       id: 'grolith_w', name: 'Tomber à Pic',
       description: 'Pousse un ennemi adjacent de 3 cases et lui inflige 120 + 0,4×AP dégâts magiques.',
-      manaCost: 80, range: 1, cooldown: 4,
+      manaCost: 110, range: 1, cooldown: 4,   // 1.7.1 : 80 → 110
       damageType: 'magical', baseDamage: 120, adRatio: 0, apRatio: 0.4,
       targetType: 'push_enemy',
       effects: []
@@ -1196,7 +1196,7 @@ HERO_TYPES['solo_7'] = {
   portrait: 'assets/heroes/maahes.png',
   passive: 'maahes_passive',
   passiveDescription: 'Lion divin : Si Maahes a un bouclier, ses sorts infligent 25% de dégâts supplémentaires.',
-  maxHP: 1900, maxMana: 400, hpRegen: 30, manaRegen: 30,
+  maxHP: 1900, maxMana: 600, hpRegen: 30, manaRegen: 45,   // 1.7.1 : mana 400 → 600, regen 30 → 45
   ad: 75, ap: 0, armor: 10, mr: 10, lifeSteal: 0, pm: 4, po: 1,
   spells: [
     {

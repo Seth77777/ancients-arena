@@ -13,7 +13,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
 
   Object.assign(ko.exact, {
     // ── Menu principal ──
-    'ver. Alpha 1.7.0 · Patch du 11 Décembre 2026': 'ver. Alpha 1.7.0 · 2026년 12월 11일 패치',
+    'ver. Alpha 1.7.1 · Patch du 13 Décembre 2026': 'ver. Alpha 1.7.1 · 2026년 12월 13일 패치',
     '⚔ Draft (Local)': '⚔ 드래프트 (로컬)',
     '🌐 Jouer en ligne': '🌐 온라인 플레이',
     '📋 Infos Générales': '📋 게임 정보',
@@ -609,7 +609,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
         <div class="rules-section">
           <h2 class="rules-section-title">⚔ 전투</h2>
           <ul>
-            <li><strong>기본 공격 :</strong> 사거리는 영웅의 <strong>사거리(PO)</strong>와 같습니다(대부분 1칸, 대각선 포함). <strong>AD의 25%</strong>만큼 물리 피해를 입히며, 대상의 방어력만큼 감소합니다. 치명타는 이 피해를 몇 배로 늘립니다.</li>
+            <li><strong>기본 공격 :</strong> 사거리는 영웅의 <strong>사거리(PO)</strong>와 같습니다(대부분 1칸, 대각선 포함). <strong>AD의 50%</strong>만큼 물리 피해를 입히며, 대상의 방어력만큼 감소합니다. 치명타는 이 피해를 몇 배로 늘립니다.</li>
             <li><strong>스킬 :</strong> 영웅마다 고유한 스킬이 있습니다. 피해(AP 또는 AD)를 주는 스킬도 있고, 회복·이동·효과 부여 스킬도 있습니다.</li>
             <li><strong>생명력 흡수 :</strong> 입힌 물리 피해의 일정 비율만큼 HP를 회복합니다.</li>
             <li>적을 처치하면 마지막 일격을 가한 영웅이 <strong>200g</strong>을 얻습니다.</li>

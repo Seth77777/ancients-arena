@@ -11,7 +11,7 @@
 // Les passifs spéciaux des objets (codés au cas par cas dans les règles) ne sont pas modélisés.
 // ============================================================
 
-import { EQUIPMENT } from '../../engine/index.js';
+import { EQUIPMENT, AA_AD_RATIO } from '../../engine/index.js';
 
 const ROLE_DEF = { solo: 1.0, support: 0.9, roam: 0.6, mage: 0.6, dpt: 0.5 };
 
@@ -34,7 +34,7 @@ export function offenseRate(s, h) {
       const cd = Math.max(sp.cdMin ?? 1, (sp.cooldown || 1) - (h.cdReduction || 0));
       d += s._calcSpellDmg(h, sp, e) / Math.max(1, cd) * manaFactor;
     }
-    const aa = s._reduceDmg(Math.floor(h.ad * 0.25 * (1 + crit * (critMult - 1))), 'physical', e);
+    const aa = s._reduceDmg(Math.floor(h.ad * AA_AD_RATIO * (1 + crit * (critMult - 1))), 'physical', e);
     d += aa * (1 + (h.extraAutoAttacks || 0));
     total += d * (1 + (h.lifeSteal || 0) / 200);
   }

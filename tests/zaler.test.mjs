@@ -170,7 +170,7 @@ test('Stank : 60 AD, 320 mana, Appel 140 + 0,9 AD ; Gros Calibre sans effets à 
   stank.ap = 100; stank.critChance = 0;
   makeCurrent(g, stank);
   assert.ok(g.autoAttack(a));
-  assert.equal(b.maxHP - b.currentHP, Math.floor(Math.floor(60 * 0.25) * 0.5), 'splash = 50 % de l\'AA seulement');
+  assert.equal(b.maxHP - b.currentHP, Math.floor(Math.floor(60 * 0.5) * 0.5), 'splash = 50 % de l\'AA seulement (AA = 0,5×AD depuis 1.7.1)');
 });
 
 test('1.6.0 — Trinité 3 × AD de base ; Gantelet 3 × armure + 2 × AD de base ; Faux Bleue 3 × AD de base', () => {

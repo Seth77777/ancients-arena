@@ -12,7 +12,7 @@
 // Approximations assumées : ligne de vue ignorée (prudent), ralentissements ignorés.
 // ============================================================
 
-import { MAP_SIZE, WALL_GRID } from '../../engine/index.js';
+import { MAP_SIZE, WALL_GRID, AA_AD_RATIO } from '../../engine/index.js';
 
 const N = MAP_SIZE, N2 = N * N, FAR = 0x7fff;
 const NB = [];
@@ -75,7 +75,7 @@ export function enemyAttacks(state, enemy, target) {
   // Attaques de base (0,25 × AD, critique en espérance)
   const crit = Math.min(100, enemy.critChance || 0) / 100;
   const critMult = enemy.items.includes('lame_d_infini') ? 3.9 : 3;   // = _aaCritMult (1.7.0), sans Faëna
-  const aaRaw = Math.floor(enemy.ad * 0.25 * (1 + crit * (critMult - 1)));
+  const aaRaw = Math.floor(enemy.ad * AA_AD_RATIO * (1 + crit * (critMult - 1)));
   const aa = state._reduceDmg(aaRaw, 'physical', target);
   const nAA = 1 + (enemy.extraAutoAttacks || 0);
   if (aa > 0) list.push({ range: enemy.po || 1, dmg: aa * nAA });

@@ -176,7 +176,7 @@ window.I18N_PACKS = window.I18N_PACKS || {};
     ['{0} — Faucille Noire : +25g (hors zone)', '{0} — 칠흑의 낫 : +25g (구역 밖)'],
     ['{0} — Faucille Spectrale : +75g ({1:n}/600)', '{0} — 유령의 낫 : +75g ({1}/600)'],
     ['{0} — Couronne de la Reine : +{1}g (hors zone)', '{0} — 여왕의 관 : +{1}g (구역 밖)'],
-    ['{0} — Le Voyageur ({1}) : +30g', '{0} — 여행자 ({1}) : +30g'],
+    ['{0} — Zone de butin : +{1} mana', '{0} — 전리품 칸 : 마나 +{1}'],
     ['{0} — Armure de la Vie : +{1} HP (pas de dégâts)', '{0} — 생명의 갑옷 : +{1} HP (피해 없음)'],
     ['{0} — {1} : −{2} dégâts {3}', '{0} — {1} : {3} 피해 −{2}'],
     ['{0} (J{1}) +{2}g (Zone {3})', '{0} ({1}P) +{2}g ({3})'],

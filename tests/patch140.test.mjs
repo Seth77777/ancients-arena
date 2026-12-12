@@ -288,8 +288,8 @@ test('objets 1.4.0 : Anneau du Mage Mineur, Anneau Magique, Faux Noire, Voyageur
   assert.equal(h3.gold - gold3, 25);
   assert.equal(E.EQUIPMENT.black_scythe.stats.goldPerTurn, undefined);
 
-  // Le Voyageur : 30g aux alliés ≤ 6 cases même en zone ; Compagnon : 40g pour un Support
-  assert.equal(E.EQUIPMENT.le_voyageur.stats.goldPerTurn, 30);
+  // Le Voyageur : supprimé en 1.7.1
+  assert.equal(E.EQUIPMENT.le_voyageur, undefined);
   assert.equal(E.EQUIPMENT.soldier_dagger.passive.includes('25 HP'), true);
 });
 

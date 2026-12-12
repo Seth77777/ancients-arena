@@ -1568,8 +1568,8 @@ class Renderer {
         list.forEach(r => {
           const item  = EQUIPMENT[r.id];
           const owned = hero.items.includes(item.id);
-          const craftable  = item.recipe.length > 0 && this.game._hasComponents(hero, item.recipe);
-          const bootsFreed = craftable ? item.recipe.filter(cId => EQUIPMENT[cId]?.isBoots).length : 0;
+          // Bottes déjà portées libérées par la recette, même sans tous les composants (1.7.1)
+          const bootsFreed = this.game._bootsFreed(hero, item.recipe);
           const blocked = !owned && ((item.isStarter && hasStarter) || (item.isBoots && bootsInInv - bootsFreed >= 1));
           _addCard(item, { owned, bootsBlocked: blocked });
           const card = grid.lastElementChild;
@@ -1589,8 +1589,8 @@ class Renderer {
       items.forEach(item => {
         if (item.tier !== lastTier) { _tierHeader(item.tier); lastTier = item.tier; }
         const owned      = hero.items.includes(item.id);
-        const craftable  = item.recipe.length > 0 && this.game._hasComponents(hero, item.recipe);
-        const bootsFreed = craftable ? item.recipe.filter(cId => EQUIPMENT[cId]?.isBoots).length : 0;
+        // Bottes déjà portées libérées par la recette, même sans tous les composants (1.7.1)
+        const bootsFreed = this.game._bootsFreed(hero, item.recipe);
         _addCard(item, { owned, bootsBlocked: !owned && bootsInInv - bootsFreed >= 1 });
       });
       return;
